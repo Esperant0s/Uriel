@@ -1657,7 +1657,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ---- the search results page (app/search.js) ----
   const searchPart = /** @type {UrielSearchPart} */ ({});
-  window.UrielApp.search({ Tm, bindHorizontalWheel, el, escapeHtml, fetchArtistCardForSearch, getAdv, importSharedPlaylist, openAlbum, renderTracks, showToast, state, switchView, syncHomeAmbientVisibility, updateRowFade }, searchPart);
+  window.UrielApp.search({ T, Tm, bindHorizontalWheel, el, escapeHtml, fetchArtistCardForSearch, getAdv, importSharedPlaylist, openAlbum, renderTracks, showToast, state, switchView, syncHomeAmbientVisibility, updateRowFade }, searchPart);
   const { performSearch } = searchPart;
 
   // ---- selecting several songs (app/multiSelect.js) ----
