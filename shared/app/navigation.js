@@ -61,7 +61,12 @@ window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, ex
       if (!keep) exitMultiSelect(false);
     }
 
-    requestAnimationFrame(() => {
+    // the page changes in this frame (it used to wait for the next one); the page being left fades out on top
+    const main = /** @type {HTMLElement | null} */ (document.querySelector('.main-content'));
+    const old = /** @type {HTMLElement | null} */ (document.querySelector('.content-view.active'));
+    const oldBox = old && main ? { top: old.offsetTop - main.scrollTop, left: old.offsetLeft, width: old.offsetWidth } : null;
+    document.querySelectorAll('.content-view.leaving').forEach((v) => endLeaving(/** @type {HTMLElement} */ (v)));
+    {
       document.querySelectorAll('.no-enter-anim').forEach(c => c.classList.remove('no-enter-anim'));
       [el.viewDiscover, el.viewFavorites, el.viewAlbums, document.getElementById('view-artists'), el.viewLocal, el.viewHistory, el.viewQueue, el.viewPlaylistDetail, el.viewAlbum, el.viewArtist, el.viewSettings].forEach(v => {
         if (v) v.classList.remove('active');
@@ -128,7 +133,20 @@ window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, ex
           highlightPlayingRow();
           if (typeof syncHomeAmbientVisibility === 'function') syncHomeAmbientVisibility();
           updateFxVisibility();
-    });
+    }
+    if (old && oldBox && main && !old.classList.contains('active') && !document.documentElement.classList.contains('force-reduced-motion')) {
+      old.classList.add('leaving');
+      old.style.top = `${oldBox.top + main.scrollTop}px`;
+      old.style.left = `${oldBox.left}px`;
+      old.style.width = `${oldBox.width}px`;
+      old._leaveTimer = window.setTimeout(() => endLeaving(old), 160);
+    }
+  }
+
+  function endLeaving(/** @type {HTMLElement} */ v) {
+    clearTimeout(v._leaveTimer);
+    v.classList.remove('leaving');
+    v.style.top = v.style.left = v.style.width = '';
   }
 
   function applyStackedRadius(/** @type {Element | Element[] | null} */ container, /** @type {string | null} */ itemSelector, /** @type {boolean} */ horizontal) {

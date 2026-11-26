@@ -910,16 +910,26 @@ body:not(.mini) #nav-local:not(.nav-collapsed) { overflow: visible; }
 }
 .content-view.leaving {
   display: block;
-  animation: m3ContainerClose 280ms cubic-bezier(0.3, 0, 1, 1) both;
+  position: absolute;
+  pointer-events: none;
+  animation: m3ContainerClose 150ms linear both;
+}
+/* long lists come in without the scale: scaling a page that tall was slow to draw */
+#view-favorites.active, #view-local.active, #view-history.active, #view-playlist-detail.active {
+  animation-name: m3ContainerOpenFlat;
 }
 
 @keyframes m3ContainerOpen {
   from { opacity: 0; transform: translateY(16px) scale(0.96); }
   to { opacity: 1; transform: none; }
 }
+@keyframes m3ContainerOpenFlat {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
 @keyframes m3ContainerClose {
-  from { opacity: 1; transform: translateY(0) scale(1); }
-  to { opacity: 0; transform: translateY(8px) scale(0.98); }
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 @keyframes m3FadeUp {
   from { opacity: 0; transform: translateY(10px); }
