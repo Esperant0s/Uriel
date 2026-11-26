@@ -5,16 +5,68 @@
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielNavigationPart} out */
 window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, exitMultiSelect, highlightPlayingRow, isSpotifyHome, loadForYou, multiSel, openPanelDrawer, refreshYtSignin, renderArtistsTab, renderBlockedSettings, renderFavoritesView, renderHistoryView, renderLocalView, renderQueueView, renderSavedAlbums, renderSpotifyHome, state, syncHomeAmbientVisibility, updateDeviceMusicUI, updateDownloadCaptionPath, updateDownloadFolderUI, updateFxVisibility, updateMusicFolderUI, updateOfflineStorageUI }, out) {
+  // Back history. Opening an album, artist or playlist page remembers the page it was opened from, with how far
+  // down it was scrolled; Back opens that again. Picking a page in the side nav starts the history over.
+  const DETAIL_VIEWS = ['album', 'artist', 'playlist-detail'];
+  /** @type {{ view: string, reopen: (() => void) | null, scrollTop: number }[]} */
+  const backStack = [];
+  // opens the album, artist or playlist on screen again (null for the other pages)
+  /** @type {(() => void) | null} */
+  let reopenCurrent = null;
+  let goingBack = false;
+
+  // called by a page that is about to open, with how to open it again later
+  function rememberView(/** @type {() => void} */ reopen) {
+    if (!goingBack) {
+      const main = document.querySelector('.main-content');
+      backStack.push({ view: state.currentView, reopen: reopenCurrent, scrollTop: main ? main.scrollTop : 0 });
+      if (backStack.length > 30) backStack.shift();
+    }
+    reopenCurrent = reopen;
+  }
+
+  function canGoBack() { return backStack.length > 0; }
+
+  function goBack() {
+    const entry = backStack.pop();
+    goingBack = true;
+    if (entry && entry.reopen) entry.reopen(); else switchView(entry ? entry.view : 'discover');
+    goingBack = false;
+    if (entry) restoreScroll(entry.scrollTop);
+  }
+
+  // an artist or album may still be loading its songs: keep trying for a moment until the page is tall enough to
+  // scroll that far
+  function restoreScroll(/** @type {number} */ top) {
+    const main = document.querySelector('.main-content');
+    if (!main || !top) return;
+    let tries = 0;
+    const attempt = () => {
+      main.scrollTop = top;
+      if (Math.abs(main.scrollTop - top) > 2 && ++tries < 30) setTimeout(attempt, 50);
+    };
+    setTimeout(attempt, 0);
+  }
+
   function switchView(/** @type {string} */ viewName) {
     // the queue lives in the drawer now, not in its own page
     if (viewName === 'queue') { openPanelDrawer('queue'); return; }
+    if (!DETAIL_VIEWS.includes(viewName)) {
+      reopenCurrent = null;
+      if (!goingBack) backStack.length = 0;
+    }
     state.currentView = viewName;
     if (multiSel.active) {
       const keep = (viewName === 'playlist-detail' && multiSel.context === 'playlist') || (viewName === 'favorites' && multiSel.context === 'favorites');
       if (!keep) exitMultiSelect(false);
     }
 
-    requestAnimationFrame(() => {
+    // the page changes in this frame (it used to wait for the next one); the page being left fades out on top
+    const main = /** @type {HTMLElement | null} */ (document.querySelector('.main-content'));
+    const old = /** @type {HTMLElement | null} */ (document.querySelector('.content-view.active'));
+    const oldBox = old && main ? { top: old.offsetTop - main.scrollTop, left: old.offsetLeft, width: old.offsetWidth } : null;
+    document.querySelectorAll('.content-view.leaving').forEach((v) => endLeaving(/** @type {HTMLElement} */ (v)));
+    {
       document.querySelectorAll('.no-enter-anim').forEach(c => c.classList.remove('no-enter-anim'));
       [el.viewDiscover, el.viewFavorites, el.viewAlbums, document.getElementById('view-artists'), el.viewLocal, el.viewHistory, el.viewQueue, el.viewPlaylistDetail, el.viewAlbum, el.viewArtist, el.viewSettings].forEach(v => {
         if (v) v.classList.remove('active');
@@ -81,7 +133,20 @@ window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, ex
           highlightPlayingRow();
           if (typeof syncHomeAmbientVisibility === 'function') syncHomeAmbientVisibility();
           updateFxVisibility();
-    });
+    }
+    if (old && oldBox && main && !old.classList.contains('active') && !document.documentElement.classList.contains('force-reduced-motion')) {
+      old.classList.add('leaving');
+      old.style.top = `${oldBox.top + main.scrollTop}px`;
+      old.style.left = `${oldBox.left}px`;
+      old.style.width = `${oldBox.width}px`;
+      old._leaveTimer = window.setTimeout(() => endLeaving(old), 160);
+    }
+  }
+
+  function endLeaving(/** @type {HTMLElement} */ v) {
+    clearTimeout(v._leaveTimer);
+    v.classList.remove('leaving');
+    v.style.top = v.style.left = v.style.width = '';
   }
 
   function applyStackedRadius(/** @type {Element | Element[] | null} */ container, /** @type {string | null} */ itemSelector, /** @type {boolean} */ horizontal) {
@@ -187,6 +252,6 @@ window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, ex
   }
 
   /** @type {UrielNavigationPart} */
-  const api = { switchView, refreshStacks, updateNavIndicator };
+  const api = { switchView, rememberView, goBack, canGoBack, refreshStacks, updateNavIndicator };
   Object.assign(out, api);
 };

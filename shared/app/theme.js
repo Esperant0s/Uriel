@@ -481,6 +481,8 @@ window.UrielApp.theme = function ({ activeSiteTheme, coverAnalysisCache, current
         body: ['theme-light', 'theme-dark', 'intensity-zero'].filter((c) => document.body.classList.contains(c)),
         mesh,
       }));
+      const bg = getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-background').trim();
+      if (bg && window.electronAPI && window.electronAPI.setWindowBackground) window.electronAPI.setWindowBackground(bg);
     } catch (e) {}
   }
   function saveThemeBootSoon() { if (!themeBootTimer) themeBootTimer = setTimeout(saveThemeBoot, 1500); }
@@ -489,7 +491,7 @@ window.UrielApp.theme = function ({ activeSiteTheme, coverAnalysisCache, current
   // Auto-theme palettes touch dozens of CSS vars at once; a root view transition
   // crossfades the whole old/new palette instead of snapping.
   function smoothThemeSwap(/** @type {() => void} */ fn) {
-    if (!document.startViewTransition || document.hidden || document.body.classList.contains('perf') || matchMedia('(prefers-reduced-motion: reduce)').matches) return fn();
+    if (!document.startViewTransition || document.hidden || document.body.classList.contains('perf') || document.documentElement.classList.contains('force-reduced-motion')) return fn();
     const root = document.documentElement;
     root.classList.add('theme-vt');
     const vt = document.startViewTransition(fn);

@@ -38,7 +38,23 @@ const tapped = (e: Event): Element | null => (e.target instanceof Element ? e.ta
   new MutationObserver(sync).observe(panel, { attributes: true, attributeFilter: ['class'] });
   sync();
 
-  const openSheet = () => { if (panel.classList.contains('hidden')) lyricsBtn.click(); };
+  // Opening it, the mini player's cover grows into the sheet's big one while the page behind steps back a little
+  // (a view transition, styled in mobile.css under .np-vt)
+  const miniCover = document.getElementById('playbar-artwork-wrapper');
+  const bigCover = document.getElementById('cover-container');
+  const openSheet = () => {
+    if (!panel.classList.contains('hidden')) return;
+    const root = document.documentElement;
+    if (!document.startViewTransition || !miniCover || !bigCover || root.classList.contains('force-reduced-motion') || document.body.classList.contains('perf')) { lyricsBtn.click(); return; }
+    miniCover.style.viewTransitionName = 'np-cover';
+    const vt = document.startViewTransition(() => {
+      miniCover.style.viewTransitionName = '';
+      bigCover.style.viewTransitionName = 'np-cover';
+      root.classList.add('np-vt');
+      lyricsBtn.click();
+    });
+    vt.finished.finally(() => { bigCover.style.viewTransitionName = ''; root.classList.remove('np-vt'); });
+  };
   const closeSheet = () => { if (!panel.classList.contains('hidden')) press('btn-close-right-panel'); };
 
   // tapping the mini player (but not its buttons) opens the sheet
@@ -50,7 +66,7 @@ const tapped = (e: Event): Element | null => (e.target instanceof Element ? e.ta
   });
 
   // swipe down on the sheet's top area to close it
-  let startY: number | null = null;
+  let startY: number | null = null, startT = 0;
   panel.addEventListener('touchstart', (e) => {
     const t = e.touches[0];
     // a finger on a seek bar or slider is seeking, not closing the sheet (#21), and one on a queue row's grip is
@@ -61,24 +77,31 @@ const tapped = (e: Event): Element | null => (e.target instanceof Element ? e.ta
     // (the queue used to slide away with the finger as soon as you scrolled it back up)
     const scroller = on && on.closest('#lyrics-container, #drawer-queue-scroll');
     startY = scroller && scroller.scrollTop > 0 ? null : t.clientY;
+    startT = e.timeStamp;
   }, { passive: true });
   // one transform write per frame, and no CSS transition while the finger drags (it lagged behind)
   let dragY = 0, dragRaf = 0;
   panel.addEventListener('touchmove', (e) => {
     if (startY === null) return;
-    dragY = Math.max(0, e.touches[0].clientY - startY);
-    if (dragY > 0 && !panel.classList.contains('is-dragging')) panel.classList.add('is-dragging');
-    if (!dragRaf) dragRaf = requestAnimationFrame(() => { dragRaf = 0; if (startY !== null) panel.style.transform = dragY > 0 ? `translateY(${dragY}px)` : ''; });
+    const dy = e.touches[0].clientY - startY;
+    // pulling up past the top gives a little, like a rubber band, instead of stopping dead
+    dragY = dy > 0 ? dy : -Math.min(40, -dy / 4);
+    if (dragY !== 0 && !panel.classList.contains('is-dragging')) panel.classList.add('is-dragging');
+    if (!dragRaf) dragRaf = requestAnimationFrame(() => { dragRaf = 0; if (startY !== null) panel.style.transform = dragY !== 0 ? `translateY(${dragY}px)` : ''; });
   }, { passive: true });
-  panel.addEventListener('touchend', (e) => {
+  const endDrag = (e: TouchEvent) => {
     if (startY === null) return;
     const dy = e.changedTouches[0].clientY - startY;
+    const speed = dy / Math.max(1, e.timeStamp - startT);
     if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = 0; }
     panel.classList.remove('is-dragging');
     panel.style.transform = '';
     startY = null;
-    if (dy > 110) closeSheet();
-  });
+    // a long pull or a quick flick down closes it; a cancelled touch (a call, the system gesture) only springs back
+    if (e.type === 'touchend' && dy > 0 && (dy > 110 || speed > 0.5)) closeSheet();
+  };
+  panel.addEventListener('touchend', endDrag);
+  panel.addEventListener('touchcancel', endDrag);
 
   // Picked images and videos (background, banner, song covers) are saved as file URLs, and those change when
   // iOS moves the app container (every update or reinstall). Rebuild each saved one from its file name, then
@@ -201,17 +224,11 @@ const tapped = (e: Event): Element | null => (e.target instanceof Element ? e.ta
     mirror();
   }
 
-  // slowly drifting colour glow behind Now Playing (cover colours, plain gradients: cheap to draw)
-  const ambient = document.createElement('div');
-  ambient.className = 'np-ambient';
-  ambient.innerHTML = '<i></i><i></i><i></i>';
-  panel.prepend(ambient);
-
   // swipe the cover left/right to skip, with the cover following your finger
   const cover = document.getElementById('cover-container');
   if (cover) {
-    let x0: number | null = null, y0 = 0, dx = 0, horizontal: boolean | null = null;
-    cover.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; horizontal = null; cover.style.transition = 'none'; }, { passive: true });
+    let x0: number | null = null, y0 = 0, t0 = 0, dx = 0, horizontal: boolean | null = null;
+    cover.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = e.timeStamp; dx = 0; horizontal = null; cover.style.transition = 'none'; }, { passive: true });
     cover.addEventListener('touchmove', (e) => {
       if (x0 === null) return;
       dx = e.touches[0].clientX - x0;
@@ -219,11 +236,12 @@ const tapped = (e: Event): Element | null => (e.target instanceof Element ? e.ta
       if (horizontal === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) horizontal = Math.abs(dx) > Math.abs(dy);
       if (horizontal) cover.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`;
     }, { passive: true });
-    cover.addEventListener('touchend', () => {
+    const endSwipe = (e: TouchEvent) => {
       if (x0 === null) return;
       x0 = null;
       cover.style.transition = 'transform .32s cubic-bezier(.2,.8,.2,1), opacity .32s';
-      if (horizontal && Math.abs(dx) > 70) {
+      const speed = Math.abs(dx) / Math.max(1, e.timeStamp - t0);
+      if (e.type === 'touchend' && horizontal && (Math.abs(dx) > 70 || (Math.abs(dx) > 20 && speed > 0.5))) {
         const dir = dx < 0 ? -1 : 1;
         cover.style.transform = `translateX(${dir * window.innerWidth}px) rotate(${dir * 12}deg)`;
         cover.style.opacity = '0';
@@ -237,7 +255,9 @@ const tapped = (e: Event): Element | null => (e.target instanceof Element ? e.ta
       } else {
         cover.style.transform = '';
       }
-    });
+    };
+    cover.addEventListener('touchend', endSwipe);
+    cover.addEventListener('touchcancel', endSwipe);
   }
 
   // swipe the mini player's song left/right to skip, like the cover in Now Playing

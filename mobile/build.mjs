@@ -71,7 +71,7 @@ await build({ entryPoints: [join(root, 'mobile', 'mobile-ui.ts')], outfile: join
 let html = readFileSync(join(shared, 'index.html'), 'utf8');
 html = html
   .replace('<meta name="viewport"', '<meta name="viewport-desktop"')
-  .replace('<head>', '<head>\n  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">')
+  .replace('<head>', '<head>\n  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">')
   .replace('<link rel="stylesheet" href="styles.css">', '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="mobile.css">')
   .replace('<script src="audio-engine.js"></script>', '<script src="mobile-bridge.js"></script>\n  <script src="audio-engine.js"></script>')
   .replace('<script src="app.js"></script>', '<script src="app.js"></script>\n  <script src="mobile-ui.js"></script>');

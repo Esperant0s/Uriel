@@ -3,7 +3,7 @@
 // Download (the whole album). Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielAlbumPart} out */
-window.UrielApp.album = function ({ Lib, T, Tf, Tm, createTrackRow, escapeHtml, getCoverDominantColors, getSavedAlbums, getTrackCanonicalId, highlightPlayingRow, openArtistProfile, openDownloadAllModal, openTrackArtist, playAlbumFrom, playTrack, resolveAlbumTrack, setSavedAlbums, showAlbumExtras, showToast, state, switchView, updateFade }, out) {
+window.UrielApp.album = function ({ Lib, T, Tf, Tm, createTrackRow, escapeHtml, getCoverDominantColors, getSavedAlbums, getTrackCanonicalId, goBack, highlightPlayingRow, openArtistProfile, openDownloadAllModal, openTrackArtist, playAlbumFrom, playTrack, rememberView, resolveAlbumTrack, setSavedAlbums, showAlbumExtras, showToast, state, switchView, updateFade }, out) {
   // ---- Download a whole album (#19): the playlist download (openDownloadAllModal) with the album's songs.
   // Songs already on this device (downloaded, or in the offline cache) are left out; when that is all of them
   // the button shows a check. While it runs the button counts the songs.
@@ -97,7 +97,7 @@ window.UrielApp.album = function ({ Lib, T, Tf, Tm, createTrackRow, escapeHtml, 
     const isMix = album.type === 'Daily Mix';
     const kind = album.type || 'Album';
 
-    state.previousView = state.currentView;
+    rememberView(() => openAlbum(album));
     switchView('album');
     showAlbumExtras(album);
     resetAlbumDownload();

@@ -50,6 +50,7 @@ const api = {
   getProxy: () => ipcRenderer.invoke('get-app-proxy'),
   setProxy: (/** @type {string} */ url) => ipcRenderer.invoke('set-app-proxy', url),
   setHwAccel: (/** @type {boolean} */ v) => ipcRenderer.send('set-hw-accel', v),
+  setWindowBackground: (/** @type {string} */ color) => ipcRenderer.send('set-window-bg', color),
   trimMemory: () => { try { webFrame.clearCache(); } catch (e) {} },
   onMediaCommand: (cb) => ipcRenderer.on('media-command', (e, cmd) => cb(cmd)),
   toggleMiniWindow: () => ipcRenderer.invoke('toggle-mini-window'),
