@@ -1371,9 +1371,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     return getTrackCanonicalId(a) === getTrackCanonicalId(b);
   }
 
+  // each song's normalised title, artist and album, made once: a filter keystroke on a few thousand songs ran
+  // normalizeSearch on all of them again. Made again when a field changes (a rename edits the song in place).
+  /** @type {WeakMap<UrielTrack, { title: unknown, artist: unknown, album: unknown, text: string }>} */
+  const searchTextCache = new WeakMap();
   function matchesTrackQuery(/** @type {UrielTrack} */ track, /** @type {string} */ query) {
     if (!query) return true;
-    return normalizeSearch(track && track.title).includes(query) || normalizeSearch(track && track.artist).includes(query);
+    if (!track) return false;
+    let c = searchTextCache.get(track);
+    if (!c || c.title !== track.title || c.artist !== track.artist || c.album !== track.album) {
+      // a line break between them: the query is one line, so it never matches across two fields
+      c = { title: track.title, artist: track.artist, album: track.album, text: [track.title, track.artist, track.album].map(normalizeSearch).join('\n') };
+      searchTextCache.set(track, c);
+    }
+    return c.text.includes(query);
   }
 
   // a song's own pictures and banner effects (Track art dialog), kept in uriel_track_art by song id
