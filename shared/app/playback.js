@@ -184,7 +184,8 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
     if (queueList) {
       // a tap on a song in the queue itself keeps the queue's order
       const newList = queueList !== state.queue;
-      state.queue = [...queueList];
+      // the same array stays, so a My Wave or radio top-up still loading for it keeps its place
+      if (newList) state.queue = [...queueList];
       if (startIndex >= 0 && startIndex < state.queue.length && isSameTrack(state.queue[startIndex], track)) {
         state.queueIndex = startIndex;
       } else {
