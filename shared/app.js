@@ -999,7 +999,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---- "Available offline" marks (app/offline.js) ----
   const offlinePart = /** @type {UrielOfflinePart} */ ({});
   window.UrielApp.offline({ capMap, el, getTrackCanonicalId, state }, offlinePart);
-  const { offlineKey, offlineState, checkOffline, offlineChanged } = offlinePart;
+  const { offlineKey, offlineState, checkOffline, offlineChanged, showDownloadProgress, downloadProgressOf } = offlinePart;
   const OFFLINE_ICON = offlinePart.OFFLINE_ICON;
 
   // ---- painting the theme: cover colours, the mesh, the cover background, light and dark (app/theme.js) ----
@@ -1678,7 +1678,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function createTrackRow(/** @type {UrielTrack} */ track, /** @type {number} */ idx, /** @type {string} */ currentCanonicalId, /** @type {string} */ context, /** @type {UrielTrack[]} */ tracks, /** @type {HTMLElement} */ container) { return trackRowsPart.createTrackRow(track, idx, currentCanonicalId, context, tracks, container); }
   function renderTracks(/** @type {HTMLElement} */ container, /** @type {UrielTrack[]} */ tracks, context = 'search') { return trackRowsPart.renderTracks(container, tracks, context); }
   function highlightPlayingRow() { return trackRowsPart.highlightPlayingRow(); }
-  window.UrielApp.trackRows({ canReorder, checkOffline, copyText, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, showUndoToast, songRadioEnabled, sortTracksFor, startMultiSelect, startSongRadio, state, T, Tf, THUMB_FALLBACK, trackSortModeFor, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, trackRowsPart);
+  window.UrielApp.trackRows({ canReorder, checkOffline, copyText, downloadProgressOf, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, showUndoToast, songRadioEnabled, sortTracksFor, startMultiSelect, startSongRadio, state, T, Tf, THUMB_FALLBACK, trackSortModeFor, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, trackRowsPart);
   const { showActionMenu } = trackRowsPart;
   const { isFavoriteSong } = trackRowsPart;
 
@@ -2089,7 +2089,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function downloadedInFolder(/** @type {UrielTrack[]} */ tracks) { return downloadsPart.downloadedInFolder(tracks); }
   // the song the download dialog is open for (the dialog's Trim pane works on it)
   function getTrackToDownload() { return downloadsPart.getTrackToDownload(); }
-  window.UrielApp.downloads({ I18N, T, Tf, Tm, audioEngine, closeModal, el, formatDuration, isPhoneApp, isSameTrack, multiSel, offlineChanged, openModal, prepareTrimPane, refreshPlaylistDownloads, showDownloadPane, showToast, sortTracksFor, state, toolsReady }, downloadsPart);
+  window.UrielApp.downloads({ I18N, T, Tf, Tm, audioEngine, closeModal, el, formatDuration, isPhoneApp, isSameTrack, multiSel, offlineChanged, openModal, prepareTrimPane, refreshPlaylistDownloads, showDownloadPane, showDownloadProgress, showToast, sortTracksFor, state, toolsReady }, downloadsPart);
 
   updateFavoritesBadge();
   fetch(`http://127.0.0.1:${state.serverPort}/api/library`).then(r => r.json()).then(data => {

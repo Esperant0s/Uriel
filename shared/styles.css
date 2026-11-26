@@ -8752,6 +8752,9 @@ body.perf #playlist-detail-desc.playlist-inline-desc { transition: none !importa
 .offline-badge svg { width: 100%; height: 100%; }
 .offline-badge circle { fill: var(--md-sys-color-primary); }
 .offline-badge path { stroke: var(--md-sys-color-on-primary, #fff); }
+/* downloading: a ring that fills up (offline.js showDownloadProgress) */
+.offline-badge.downloading { border-radius: 50%; background: conic-gradient(var(--md-sys-color-primary) calc(var(--dl, 0) * 1turn), color-mix(in srgb, var(--md-sys-color-primary) 25%, transparent) 0); -webkit-mask: radial-gradient(circle, transparent 4px, #000 4.5px); mask: radial-gradient(circle, transparent 4px, #000 4.5px); }
+.offline-badge.downloading svg { display: none; }
 .track-row-artist-wrap .track-row-artist { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .explicit-badge { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; min-width: 14px; margin-right: 6px; border-radius: 3px; font-size: 9px; font-weight: 800; line-height: 1; flex-shrink: 0; vertical-align: middle; user-select: none; background: var(--md-sys-color-on-surface-variant); color: var(--md-sys-color-surface-container-low, #121212) !important; }
 body.hide-explicit-badges .explicit-badge { display: none !important; }

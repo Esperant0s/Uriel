@@ -746,6 +746,8 @@ declare global {
     offlineState(t: UrielTrack): boolean;
     checkOffline(tracks: UrielTrack[]): void;
     offlineChanged(track?: UrielTrack, on?: boolean): void;
+    showDownloadProgress(track: UrielTrack, fraction: number | null): void;
+    downloadProgressOf(t: UrielTrack): number | undefined;
   }
   interface UrielMultiSelectPart {
     multiSel: { active: boolean; context: string; tracks: Map<string, UrielTrack> };
