@@ -2236,8 +2236,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.UrielApp.sleepTimer({ Tm, audioEngine, el, pauseSmooth, showToast, state }, sleepTimerPart);
 
   /** @type {ReturnType<typeof setTimeout> | null} */
-  /** @type {ReturnType<typeof setTimeout> | null} */
   let queueSaveTimer = null;
+  // the whole queue is written only after it changed; the place in the song has its own small key
+  let queueDirty = true;
 
   function saveQueueState() {
     if (!state._queueRestored) return;
@@ -2246,21 +2247,30 @@ document.addEventListener('DOMContentLoaded', async () => {
       // (going to the background before playing used to save 0, and the song then started over)
       const loaded = el.nativeAudio && el.nativeAudio.src;
       const position = loaded ? (Number.isFinite(el.nativeAudio.currentTime) ? el.nativeAudio.currentTime : 0) : (Number(state.queueRestorePosition) || 0);
-      // up to 1000 songs around the current one: a queue made from a long Liked Songs list was megabytes, filled
-      // the browser storage and made every save fail and retry (seconds, on each pause and on closing)
-      const all = Array.isArray(state.queue) ? state.queue : [];
-      const idx = Math.max(0, state.queueIndex);
-      const from = all.length > 1000 ? Math.max(0, Math.min(idx - 100, all.length - 1000)) : 0;
-      localStorage.setItem('uriel_queue_state', JSON.stringify({
-        queue: from || all.length > 1000 ? all.slice(from, from + 1000) : all,
-        queueIndex: state.queueIndex - from,
-        currentTrack: state.currentTrack,
-        position
-      }));
+      if (queueDirty) {
+        // up to 1000 songs around the current one: a queue made from a long Liked Songs list was megabytes, filled
+        // the browser storage and made every save fail and retry (seconds, on each pause and on closing)
+        const all = Array.isArray(state.queue) ? state.queue : [];
+        const idx = Math.max(0, state.queueIndex);
+        const from = all.length > 1000 ? Math.max(0, Math.min(idx - 100, all.length - 1000)) : 0;
+        const kept = from || all.length > 1000 ? all.slice(from, from + 1000) : all;
+        // the order from before shuffle, as places in the saved queue: unshuffling matches songs by object
+        const at = new Map(kept.map((t, i) => [t, i]));
+        const unshuffled = state.unshuffledQueue ? state.unshuffledQueue.filter((t) => at.has(t)).map((t) => at.get(t)) : null;
+        localStorage.setItem('uriel_queue_state', JSON.stringify({
+          queue: kept,
+          queueIndex: state.queueIndex - from,
+          currentTrack: state.currentTrack,
+          unshuffled
+        }));
+        queueDirty = false;
+      }
+      localStorage.setItem('uriel_queue_position', String(position));
     } catch (e) {}
   }
 
   function scheduleQueueSave() {
+    queueDirty = true;
     if (queueSaveTimer) clearTimeout(queueSaveTimer);
     queueSaveTimer = setTimeout(saveQueueState, 600);
   }
@@ -2279,7 +2289,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       : 0;
     state.queueHistory = [state.queueIndex];
     const track = saved.currentTrack && typeof saved.currentTrack === 'object' ? saved.currentTrack : state.queue[state.queueIndex];
-    state.queueRestorePosition = Number(saved.position) || 0;
+    // saved.position is from before the place had its own key
+    state.queueRestorePosition = Number(localStorage.getItem('uriel_queue_position') || saved.position) || 0;
+    if (Array.isArray(saved.unshuffled)) state.unshuffledQueue = saved.unshuffled.map((/** @type {number} */ i) => state.queue[i]).filter(Boolean);
     state.currentTrack = track || null;
     if (state.currentTrack) updateNowPlayingUI(state.currentTrack);
     onTrackAudioTrackChange();
