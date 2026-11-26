@@ -4,7 +4,7 @@
 // Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielPlaylistsPart} out */
-window.UrielApp.playlists = function ({ showRecommendations, canReorder, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, openModal, playTrack, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, saveLibrary, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, syncSortDropdown, T, Tf, Tm, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, out) {
+window.UrielApp.playlists = function ({ showRecommendations, canReorder, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, openModal, playTrack, renderFavoritesView, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, saveLibrary, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, showUndoToast, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, syncSortDropdown, T, Tf, Tm, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, out) {
   function renderPlaylistCover(/** @type {HTMLElement} */ container, /** @type {UrielPlaylist} */ playlist, size = 64) {
     if (!container) return;
     container.innerHTML = '';
@@ -511,18 +511,29 @@ window.UrielApp.playlists = function ({ showRecommendations, canReorder, closeMo
     });
     on('multi-select-remove', () => {
       const n = multiSel.tracks.size;
-      if (!n || !window.confirm(n === 1 ? T('Remove 1 song?') : Tf('Remove {0} songs?', n))) return;
+      if (!n) return;
+      const picked = new Set(multiSel.tracks.keys());
+      const text = n === 1 ? Tm('Removed 1 song') : Tm('Removed {0} songs', n);
       if (multiSel.context === 'favorites') {
-        state.favorites = state.favorites.filter((/** @type {UrielTrack} */ f) => !multiSel.tracks.has(getTrackCanonicalId(f)));
-        saveLibrary('favorites');
-        updateFavoritesBadge();
-        updateFavoriteIcon();
+        const removed = takeOut(state.favorites, (t) => picked.has(getTrackCanonicalId(t)));
+        const favoritesChanged = () => {
+          saveLibrary('favorites');
+          updateFavoritesBadge();
+          updateFavoriteIcon();
+        };
+        favoritesChanged();
+        showUndoToast(text, () => {
+          removed.forEach(([i, t]) => state.favorites.splice(Math.min(i, state.favorites.length), 0, t));
+          favoritesChanged();
+          if (state.currentView === 'favorites') renderFavoritesView();
+        });
       } else {
         const pl = state.playlists.find((/** @type {UrielPlaylist} */ p) => p.id === state.currentPlaylistId);
         if (pl) {
-          pl.tracks = pl.tracks.filter((/** @type {UrielTrack} */ t) => !multiSel.tracks.has(getTrackCanonicalId(t)));
+          const removed = takeOut(pl.tracks, (t) => picked.has(getTrackCanonicalId(t)));
           saveLibrary('playlists');
           renderPlaylistsList();
+          showUndoToast(text, () => putBack(pl, removed));
         }
       }
       multiSel.tracks.clear();
@@ -536,12 +547,32 @@ window.UrielApp.playlists = function ({ showRecommendations, canReorder, closeMo
     const pl = state.playlists.find((/** @type {UrielPlaylist} */ p) => p.id === state.currentPlaylistId);
     if (!pl) return;
     const at = pl.tracks.indexOf(track);
-    if (at >= 0) pl.tracks.splice(at, 1);
-    else pl.tracks = pl.tracks.filter((/** @type {UrielTrack} */ t) => !isSameTrack(t, track));
+    const removed = takeOut(pl.tracks, at >= 0 ? (t) => t === track : (t) => isSameTrack(t, track), at >= 0);
+    playlistSongsChanged(pl);
+    showUndoToast(Tm('Removed from "{0}"', pl.name), () => putBack(pl, removed));
+  }
+
+  // takes the songs that match out of a list in place, and says where each one was, for Undo
+  function takeOut(/** @type {UrielTrack[]} */ list, /** @type {(t: UrielTrack) => boolean} */ match, onlyFirst = false) {
+    /** @type {[number, UrielTrack][]} */
+    const removed = [];
+    for (let i = 0; i < list.length; i++) {
+      if (!match(list[i])) continue;
+      removed.push([i, list[i]]);
+      if (onlyFirst) break;
+    }
+    for (let k = removed.length - 1; k >= 0; k--) list.splice(removed[k][0], 1);
+    return removed;
+  }
+  function putBack(/** @type {UrielPlaylist} */ pl, /** @type {[number, UrielTrack][]} */ removed) {
+    removed.forEach(([i, t]) => pl.tracks.splice(Math.min(i, pl.tracks.length), 0, t));
+    playlistSongsChanged(pl);
+  }
+  // only the list is drawn again, where it was scrolled to: opening the whole playlist again redid its cover
+  // colours and suggestions for one song
+  function playlistSongsChanged(/** @type {UrielPlaylist} */ pl) {
     saveLibrary('playlists');
-    // only the list is drawn again, where it was scrolled to: opening the whole playlist again redid its cover
-    // colours and suggestions for one song
-    renderPlaylistTracks(pl);
+    if (state.currentView === 'playlist-detail' && state.currentPlaylistId === pl.id) renderPlaylistTracks(pl);
     renderPlaylistsList();
   }
 
