@@ -3,18 +3,38 @@
 // and the counts beside them. Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielLibraryPart} out */
-window.UrielApp.library = function ({ showRecommendations, artistPlays, el, isFavoriteSong, isPhoneApp, matchesTrackQuery, renderArtistsTab, renderPlaylistsList, renderSavedAlbums, renderTracks, scheduleQueueSave, showToast, state, Tm, tokenUrl }, out) {
+window.UrielApp.library = function ({ showRecommendations, artistPlays, checkOffline, el, getTrackCanonicalId, isFavoriteSong, isPhoneApp, matchesTrackQuery, renderArtistsTab, renderPlaylistsList, renderSavedAlbums, renderTracks, saveLibrary, scheduleQueueSave, showToast, showUndoToast, offlineState, state, Tm, tokenUrl }, out) {
   function toggleFavoriteTrack(/** @type {UrielTrack} */ track) {
     if (!track) return;
     const exists = isFavoriteSong(track);
     
     if (exists) {
-      state.favorites = state.favorites.filter((/** @type {UrielTrack} */ f) => !isSameSong(f, track));
+      // every copy of the song goes, and Undo puts each back where it was
+      /** @type {[number, UrielTrack][]} */
+      const removed = [];
+      state.favorites = state.favorites.filter((/** @type {UrielTrack} */ f, /** @type {number} */ i) => {
+        if (!isSameSong(f, track)) return true;
+        removed.push([i, f]);
+        return false;
+      });
+      showUndoToast(Tm('Removed from favorites'), () => {
+        if (isFavoriteSong(track)) return;
+        removed.forEach(([i, f]) => state.favorites.splice(i, 0, f));
+        favoritesChanged();
+        const id = getTrackCanonicalId(track);
+        /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.track-row')).forEach((row) => {
+          const svg = row.dataset.canonicalId === id && row.querySelector('.btn-row-fav svg');
+          if (svg) svg.setAttribute('fill', 'currentColor');
+        });
+      });
     } else {
       state.favorites.unshift(stampAddedAt(track));
     }
-    
-    localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
+    favoritesChanged();
+  }
+
+  function favoritesChanged() {
+    saveLibrary('favorites');
     updateFavoritesBadge();
     updateFavoriteIcon();
     if (state.currentView === 'favorites') renderFavoritesView();
@@ -36,19 +56,45 @@ window.UrielApp.library = function ({ showRecommendations, artistPlays, el, isFa
   }
 
   /** @type {Record<string, string>} */
-  const TRACK_SORT_KEYS = { favorites: 'uriel_favorites_sort', playlist: 'uriel_playlist_sort' };
+  const TRACK_SORT_KEYS = { favorites: 'uriel_favorites_sort', playlist: 'uriel_playlist_sort', local: 'uriel_local_sort' };
+
+  // each playlist keeps its own order (the open one's), in one map by playlist id; uriel_playlist_sort is the
+  // order all playlists shared before, still used by the ones never sorted since
+  function playlistSorts() {
+    try { return JSON.parse(localStorage.getItem('uriel_playlist_sorts') || '{}') || {}; } catch (e) { return {}; }
+  }
 
   function getTrackSortMode(/** @type {string} */ kind) {
-    const stored = localStorage.getItem(TRACK_SORT_KEYS[kind]) || '';
+    let stored = '';
+    if (kind === 'playlist' && state.currentPlaylistId) stored = playlistSorts()[state.currentPlaylistId] || '';
+    if (!stored) stored = localStorage.getItem(TRACK_SORT_KEYS[kind]) || '';
     return TRACK_SORT_MODES.includes(stored) ? stored : 'manual';
   }
 
   function setTrackSortMode(/** @type {string} */ kind, /** @type {string} */ mode) {
-    localStorage.setItem(TRACK_SORT_KEYS[kind], TRACK_SORT_MODES.includes(mode) ? mode : 'manual');
+    const value = TRACK_SORT_MODES.includes(mode) ? mode : 'manual';
+    if (kind === 'playlist' && state.currentPlaylistId) {
+      const all = playlistSorts();
+      all[state.currentPlaylistId] = value;
+      localStorage.setItem('uriel_playlist_sorts', JSON.stringify(all));
+      return;
+    }
+    localStorage.setItem(TRACK_SORT_KEYS[kind], value);
   }
 
+  // the last sort of each list, so a row click or a redraw doesn't sort a few thousand songs again. The manual
+  // order is only a copy and can be dragged around in the middle, so it isn't kept.
+  /** @type {WeakMap<UrielTrack[], { mode: string, length: number, first: UrielTrack, last: UrielTrack, sorted: UrielTrack[] }>} */
+  let sortCache = new WeakMap();
+  window.addEventListener('uriel:library', () => { sortCache = new WeakMap(); });
   function sortTracksFor(/** @type {string} */ kind, /** @type {UrielTrack[]} */ tracks) {
-    return sortTracks(tracks, getTrackSortMode(kind));
+    const mode = getTrackSortMode(kind);
+    if (mode === 'manual' || !Array.isArray(tracks)) return sortTracks(tracks, mode);
+    const c = sortCache.get(tracks);
+    if (c && c.mode === mode && c.length === tracks.length && c.first === tracks[0] && c.last === tracks[tracks.length - 1]) return c.sorted;
+    const sorted = sortTracks(tracks, mode);
+    sortCache.set(tracks, { mode, length: tracks.length, first: tracks[0], last: tracks[tracks.length - 1], sorted });
+    return sorted;
   }
 
   function stampAddedAt(/** @type {UrielTrack} */ track) {
@@ -57,19 +103,42 @@ window.UrielApp.library = function ({ showRecommendations, artistPlays, el, isFa
 
   function renderFavoritesView() {
     const query = el.favoritesSearchInput ? normalizeSearch(el.favoritesSearchInput.value) : '';
-    let filtered = state.favorites;
+    // sorted first: the sort of the whole list is kept, and filtering keeps its order
+    let filtered = sortTracksFor('favorites', state.favorites);
     if (query) {
       filtered = filtered.filter((/** @type {UrielTrack} */ t) => matchesTrackQuery(t, query));
     }
-    filtered = sortTracksFor('favorites', filtered);
+    const downloadedOnly = !!favDownloadedChip && favDownloadedChip.classList.contains('active');
+    if (downloadedOnly) {
+      // the songs not asked about yet are asked now; the list draws again as the answers come (uriel:offline)
+      checkOffline(filtered);
+      filtered = filtered.filter((/** @type {UrielTrack} */ t) => offlineState(t));
+    }
     if (el.favoritesSort) { el.favoritesSort.value = getTrackSortMode('favorites'); syncSortDropdown('favorites'); }
-    if (el.favoritesSubtitle) el.favoritesSubtitle.textContent = query ? `${filtered.length} of ${state.favorites.length} songs` : `${state.favorites.length} songs saved`;
+    if (el.favoritesSubtitle) el.favoritesSubtitle.textContent = query || downloadedOnly ? `${filtered.length} of ${state.favorites.length} songs` : `${state.favorites.length} songs saved`;
     if (el.favoritesTracksList) renderTracks(el.favoritesTracksList, filtered, 'favorites');
-    if (!query) showRecommendations('favorites');
+    if (!query && !downloadedOnly) showRecommendations('favorites');
   }
 
+  // Favourites: only the songs that play without internet (var: the view can render before this line has run)
+  var favDownloadedChip = document.getElementById('favorites-downloaded-chip');
+  if (favDownloadedChip) {
+    const chip = favDownloadedChip;
+    chip.addEventListener('click', () => {
+      chip.setAttribute('aria-pressed', String(chip.classList.toggle('active')));
+      renderFavoritesView();
+    });
+  }
+  let offlineRedraw = 0;
+  window.addEventListener('uriel:offline', () => {
+    if (offlineRedraw || state.currentView !== 'favorites' || !favDownloadedChip || !favDownloadedChip.classList.contains('active')) return;
+    offlineRedraw = requestAnimationFrame(() => { offlineRedraw = 0; renderFavoritesView(); });
+  });
+
   if (el.favoritesSearchInput) {
-    el.favoritesSearchInput.addEventListener('input', () => renderFavoritesView());
+    // a short wait, so fast typing draws the list once rather than per letter
+    let favFilterTimer = 0;
+    el.favoritesSearchInput.addEventListener('input', () => { clearTimeout(favFilterTimer); favFilterTimer = window.setTimeout(renderFavoritesView, 120); });
   }
 
   // Sort menus of Favorites and playlists: a Material dropdown in front of the <select> (still the value), with
@@ -158,8 +227,16 @@ window.UrielApp.library = function ({ showRecommendations, artistPlays, el, isFa
     setupSortDropdown(kind, sel);
   });
 
+  // (var: the view can render before this line has run)
+  var historySearchInput = /** @type {HTMLInputElement | null} */ (document.getElementById('history-search-input'));
   function renderHistoryView() {
-    if (el.historyTracksList) renderTracks(el.historyTracksList, state.history, 'history');
+    const query = historySearchInput ? normalizeSearch(historySearchInput.value) : '';
+    const list = query ? state.history.filter((/** @type {UrielTrack} */ t) => matchesTrackQuery(t, query)) : state.history;
+    if (el.historyTracksList) renderTracks(el.historyTracksList, list, 'history');
+  }
+  if (historySearchInput) {
+    let historyFilterTimer = 0;
+    historySearchInput.addEventListener('input', () => { clearTimeout(historyFilterTimer); historyFilterTimer = window.setTimeout(renderHistoryView, 120); });
   }
 
   let queueRerender = 0;
@@ -219,11 +296,20 @@ window.UrielApp.library = function ({ showRecommendations, artistPlays, el, isFa
     }, 15000);
   }
 
+  // the server's localVersion when the list was last fetched: it changes with every import, removal, rename or
+  // scan, so going back to My files only fetches a few thousand songs again when one of those happened
+  /** @type {number | null} */
+  let localListVersion = null;
   async function renderLocalView(forceFetch = true) {
     if (forceFetch || !state.localTracks) {
       try {
-        const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/library`);
-        state.localTracks = await res.json();
+        const info = await (await fetch(`http://127.0.0.1:${state.serverPort}/api/device-music`)).json();
+        const version = info && typeof info.localVersion === 'number' ? info.localVersion : null;
+        if (!state.localTracks || version === null || version !== localListVersion) {
+          const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/library`);
+          state.localTracks = await res.json();
+          localListVersion = version;
+        }
       } catch (e) {
         if (!Array.isArray(state.localTracks)) state.localTracks = [];
       }
@@ -231,7 +317,8 @@ window.UrielApp.library = function ({ showRecommendations, artistPlays, el, isFa
     updateLocalBadge();
     scheduleLocalCoverRefresh();
     const query = el.localSearchInput ? normalizeSearch(el.localSearchInput.value) : '';
-    let filtered = state.localTracks || [];
+    let filtered = sortTracksFor('local', state.localTracks || []);
+    if (localSort) { localSort.value = getTrackSortMode('local'); syncSortDropdown('local'); }
     if (query) {
       filtered = filtered.filter((/** @type {UrielTrack} */ t) => matchesTrackQuery(t, query));
     }
@@ -260,8 +347,21 @@ window.UrielApp.library = function ({ showRecommendations, artistPlays, el, isFa
     }
   }
 
+  // (var: the view can render before this line has run)
+  var localSort = /** @type {HTMLSelectElement | null} */ (document.getElementById('local-sort'));
+  if (localSort) {
+    const sel = localSort;
+    sel.addEventListener('change', () => {
+      setTrackSortMode('local', sel.value);
+      renderLocalView(false);
+    });
+    sel.value = getTrackSortMode('local');
+    setupSortDropdown('local', sel);
+  }
+
   if (el.localSearchInput) {
-    el.localSearchInput.addEventListener('input', () => renderLocalView(false));
+    let localFilterTimer = 0;
+    el.localSearchInput.addEventListener('input', () => { clearTimeout(localFilterTimer); localFilterTimer = window.setTimeout(() => renderLocalView(false), 120); });
   }
 
   /** @param {{ folder?: boolean }} [opts] */

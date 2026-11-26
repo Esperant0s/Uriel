@@ -222,6 +222,8 @@ declare global {
     _renderedQueue?: unknown[] | null;
     _renderedLen?: number;
     _rowHeight?: number;
+    _letterScroller?: HTMLElement | null;
+    _letterPlace?: () => void;
     _morphAnim?: Animation | null;
     _m3cHoverBound?: boolean;
     _focusedIndex?: number;
@@ -745,6 +747,8 @@ declare global {
     offlineState(t: UrielTrack): boolean;
     checkOffline(tracks: UrielTrack[]): void;
     offlineChanged(track?: UrielTrack, on?: boolean): void;
+    showDownloadProgress(track: UrielTrack, fraction: number | null): void;
+    downloadProgressOf(t: UrielTrack): number | undefined;
   }
   interface UrielMultiSelectPart {
     multiSel: { active: boolean; context: string; tracks: Map<string, UrielTrack> };

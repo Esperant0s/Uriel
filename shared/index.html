@@ -282,6 +282,14 @@
             <section class="sp-section" id="sp-quick-sec" hidden>
               <div class="sp-quick" id="sp-quick"></div>
             </section>
+            <section class="sp-section" id="sp-recent-sec" hidden>
+              <h2><svg class="sp-ico" viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.25 2.52.77-1.28-3.52-2.09V8H12z"/></svg><span>Recently played</span></h2>
+              <div class="sp-row" id="sp-recent"></div>
+            </section>
+            <section class="sp-section" id="sp-added-sec" hidden>
+              <h2><svg class="sp-ico" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg><span>Recently added</span></h2>
+              <div class="sp-row" id="sp-added"></div>
+            </section>
             <section class="sp-section" id="sp-made-sec" hidden>
               <h2><svg class="sp-ico" viewBox="0 0 24 24"><path d="M4 10a1 1 0 0 1 1 1v2a1 1 0 0 1-2 0v-2a1 1 0 0 1 1-1zm4-4a1 1 0 0 1 1 1v10a1 1 0 1 1-2 0V7a1 1 0 0 1 1-1zm4-4a1 1 0 0 1 1 1v18a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1zm4 4a1 1 0 0 1 1 1v10a1 1 0 1 1-2 0V7a1 1 0 0 1 1-1zm4 4a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1z"/></svg><span>Made for you</span><button class="btn-icon-pill sp-head-btn" id="btn-regen-mixes" type="button" aria-label="New mixes" title="New mixes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg></button></h2>
               <div class="sp-row" id="sp-made"></div>
@@ -351,6 +359,7 @@
         <div class="view-search-box" id="favorites-search-box">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg>
           <input type="text" class="view-search-input" id="favorites-search-input" placeholder="Search favorites..." autocomplete="off">
+          <button type="button" class="chip-btn view-search-chip" id="favorites-downloaded-chip" aria-pressed="false" title="Show only songs that play without internet" data-i18n-attr="title">Downloaded</button>
         </div>
         <div class="tracks-list" id="favorites-tracks-list">
           <div class="empty-hint">No favorite songs yet. Click the heart icon on any song to save it.</div>
@@ -401,6 +410,23 @@
             <h2>My files</h2>
             <span class="view-subtitle" id="local-subtitle">0 songs in library</span>
           </div>
+          <select class="pill-select" id="local-sort" title="Sort my files" aria-label="Sort my files" hidden>
+            <option value="manual">Default order</option>
+            <option value="added-desc">Date added (newest)</option>
+            <option value="title-asc">Title (A-Z)</option>
+            <option value="title-desc">Title (Z-A)</option>
+            <option value="artist-asc">Artist (A-Z)</option>
+            <option value="album-asc">Album</option>
+            <option value="duration-asc">Duration (shortest)</option>
+          </select>
+          <div class="m3-dropdown sort-dropdown" id="local-sort-dropdown">
+            <button class="m3-dropdown-trigger" id="local-sort-trigger" type="button" title="Sort my files" aria-label="Sort my files" aria-haspopup="listbox">
+              <svg class="sort-dropdown-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="7" y1="12" x2="17" y2="12"></line><line x1="10" y1="18" x2="14" y2="18"></line></svg>
+              <span id="local-sort-label">Default order</span>
+              <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="m3-dropdown-menu" id="local-sort-menu" role="listbox" aria-label="Sort my files"></div>
+          </div>
           <div class="local-add-actions">
             <button class="btn-outline-pill" id="btn-add-local-folder" hidden>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
@@ -432,6 +458,10 @@
           <h2>History</h2>
           <button class="btn-outline-pill btn-encore" id="btn-open-encore"><svg viewBox="0 0 1024 1024" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M512 32Q570 454 992 512Q570 570 512 992Q454 570 32 512Q454 454 512 32Z"/></svg>Uriel Encore</button>
           <button class="btn-outline-pill" id="btn-clear-history">Clear history</button>
+        </div>
+        <div class="view-search-box" id="history-search-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg>
+          <input type="text" class="view-search-input" id="history-search-input" placeholder="Search history..." autocomplete="off">
         </div>
         <div class="tracks-list" id="history-tracks-list">
           <div class="empty-hint">No recently played songs.</div>
@@ -514,6 +544,7 @@
         <div class="view-search-box" id="playlist-search-box">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg>
           <input type="text" class="view-search-input" id="playlist-search-input" placeholder="Search in playlist..." autocomplete="off">
+          <button type="button" class="chip-btn view-search-chip" id="playlist-downloaded-chip" aria-pressed="false" title="Show only songs that play without internet" data-i18n-attr="title">Downloaded</button>
         </div>
         <div class="tracks-list" id="playlist-tracks-list"></div>
       </section>

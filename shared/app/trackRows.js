@@ -4,7 +4,7 @@
 // calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielTrackRowsPart} out */
-window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, queuePlayNext, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, showUndoToast, songRadioEnabled, sortTracksFor, startSongRadio, state, T, Tf, THUMB_FALLBACK, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, out) {
+window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, downloadProgressOf, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, queuePlayNext, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, showUndoToast, songRadioEnabled, sortTracksFor, startMultiSelect, startSongRadio, state, T, Tf, THUMB_FALLBACK, trackSortModeFor, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, out) {
   function createTrackRow(/** @type {UrielTrack} */ track, /** @type {number} */ idx, /** @type {string} */ currentCanonicalId, /** @type {string} */ context, /** @type {UrielTrack[]} */ tracks, /** @type {HTMLElement} */ container) {
       const row = document.createElement('div');
       row.className = 'track-row';
@@ -27,6 +27,16 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, drag
       row.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         openTrackContextMenu(e.clientX, e.clientY, track, context, row);
+      });
+      // phones (touch.js): a swipe right, and a hold kept on past the menu
+      row.addEventListener('uriel:swipe-next', () => queueNext(track));
+      row.addEventListener('uriel:hold-select', (e) => {
+        if (context !== 'favorites' && context !== 'playlist') return;
+        e.preventDefault();
+        startMultiSelect(context);
+        toggleTrackSelection(track, null);
+        const id = getTrackCanonicalId(track);
+        /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.track-row.selectable')).forEach((r) => { if (r.dataset.canonicalId === id) r.classList.add('selected'); });
       });
 
       const isMatch = currentCanonicalId && canonicalId === currentCanonicalId;
@@ -51,12 +61,14 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, drag
       const explicitTag = window.UrielLibrary && window.UrielLibrary.isTrackExplicit(track) ? '<span class="explicit-badge" title="Explicit">E</span>' : '';
       // the "plays without internet" mark (offlineBadge): shown now for local songs, after a check for the others
       const offline = offlineState(track);
-      const offlineTag = `<span class="offline-badge" title="Available offline" data-i18n-attr="title" data-offline-key="${escapeHtml(offlineKey(track))}"${track.platform === 'local' ? ' data-local' : ''}${offline ? '' : ' hidden'}>${OFFLINE_ICON}</span>`;
+      // a ring filling up while the song downloads (offline.js showDownloadProgress)
+      const dl = downloadProgressOf(track);
+      const offlineTag = `<span class="offline-badge${dl !== undefined ? ' downloading' : ''}" title="Available offline" data-i18n-attr="title" data-offline-key="${escapeHtml(offlineKey(track))}"${track.platform === 'local' ? ' data-local' : ''}${dl !== undefined ? ` style="--dl:${dl}"` : ''}${offline || dl !== undefined ? '' : ' hidden'}>${OFFLINE_ICON}</span>`;
       const artistSpan = showArtist ? `<span class="track-row-artist" title="View artist" data-i18n-attr="title">${escapeHtml(track.artist || 'unknown artist')}</span>` : '';
 
       row.innerHTML = `
       <span class="track-row-index">${(isAlbum && track.no) ? track.no : (idx + 1)}</span>
-      ${!isAlbum ? `<img class="track-row-thumb${shownThumbs.has(rowListThumb) ? ' is-loaded' : ''}" src="${escapeHtml(rowListThumb)}" data-full="${escapeHtml(rowThumb || '')}" data-saved="${escapeHtml(track.thumbnail || '')}" data-art="${escapeHtml(JSON.stringify(trackArtCandidates(track)))}" alt="" onerror="${THUMB_FALLBACK}">` : ''}
+      ${!isAlbum ? `<img class="track-row-thumb${shownThumbs.has(rowListThumb) ? ' is-loaded' : ''}" decoding="async" src="${escapeHtml(rowListThumb)}" data-full="${escapeHtml(rowThumb || '')}" data-saved="${escapeHtml(track.thumbnail || '')}" data-art="${escapeHtml(JSON.stringify(trackArtCandidates(track)))}" alt="" onerror="${THUMB_FALLBACK}">` : ''}
       <div class="track-row-info">
       <span class="track-row-title">${escapeHtml(rowTitle(track))}</span>
       <span class="track-row-artist-wrap">${offlineTag}${explicitTag}${artistSpan}</span>
@@ -202,18 +214,15 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, drag
           btnRemLocal.addEventListener('click', async (e) => {
             e.stopPropagation();
             const keepsFile = track.source && track.source !== 'imported';
-            const ask = keepsFile
-              ? Tf('Remove "{0}" from My files? The file stays on this device.', track.title || '')
-              : Tf('Remove "{0}" from My files? Uriel\'s copy of the file is deleted.', track.title || '');
-            if (!window.confirm(ask)) return;
-            try {
+            const removeOnServer = async () => {
               const removed = await fetch(`http://127.0.0.1:${state.serverPort}/api/library-remove`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ id: track.id })
               });
-              // the server refused: keep the row, it would come back on the next refresh anyway
               if (!removed.ok) throw new Error(`library-remove answered ${removed.status}`);
+            };
+            const dropRow = () => {
               if (Array.isArray(state.localTracks)) {
                 state.localTracks = state.localTracks.filter(t => t.id !== track.id);
               }
@@ -225,7 +234,7 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, drag
               row.remove();
               if (state.currentView === 'local') {
                 if (!state.localTracks || state.localTracks.length === 0) {
-                  renderLocalView();
+                  renderLocalView(false);
                 } else if (el.localSubtitle) {
                   const query = el.localSearchInput ? el.localSearchInput.value.trim().toLowerCase() : '';
                   el.localSubtitle.textContent = query
@@ -233,6 +242,31 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, drag
                     : `${state.localTracks.length} songs in library`;
                 }
               }
+            };
+            // the file stays where it is: gone from the list at once, with Undo, and taken out on the server
+            // when the message closes
+            if (keepsFile) {
+              const at = Array.isArray(state.localTracks) ? state.localTracks.findIndex(t => t.id === track.id) : -1;
+              dropRow();
+              showUndoToast(Tm('Removed from My files'), () => {
+                if (Array.isArray(state.localTracks) && at >= 0) state.localTracks.splice(Math.min(at, state.localTracks.length), 0, track);
+                updateLocalBadge();
+                if (state.currentView === 'local') renderLocalView(false);
+              }, () => {
+                removeOnServer().catch((err) => {
+                  console.warn('Remove local track error:', err);
+                  showToast(Tm("Couldn't remove from library"), 'error');
+                  if (state.currentView === 'local') renderLocalView(true);
+                });
+              });
+              return;
+            }
+            // Uriel's own copy of the file is deleted, which Undo couldn't bring back: asked first
+            if (!window.confirm(Tf('Remove "{0}" from My files? Uriel\'s copy of the file is deleted.', track.title || ''))) return;
+            try {
+              // the server refused: keep the row, it would come back on the next refresh anyway
+              await removeOnServer();
+              dropRow();
               showToast(Tm('Removed from library'));
             } catch (err) {
               console.warn('Remove local track error:', err);
@@ -281,6 +315,12 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, drag
     });
   }
 
+  function queueNext(/** @type {UrielTrack} */ track) {
+    if (!state.queue.length || state.queueIndex < 0) { playTrack(track); return; }
+    queuePlayNext([track]);
+    showToast(Tm('Playing next'), 'success');
+  }
+
   function openTrackContextMenu(/** @type {number} */ x, /** @type {number} */ y, /** @type {UrielTrack} */ track, /** @type {string} */ context, /** @type {HTMLElement} */ row) {
     closeTrackContextMenu();
     const isFav = isFavoriteSong(track);
@@ -289,11 +329,7 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, drag
     /** @type {{ label: string, run: () => void, danger?: boolean }[]} */
     const items = [
       { label: 'Play', run: () => row.click() },
-      { label: 'Play next', run: () => {
-        if (!state.queue.length || state.queueIndex < 0) { playTrack(track); return; }
-        queuePlayNext([track]);
-        showToast(Tm('Playing next'), 'success');
-      } },
+      { label: 'Play next', run: () => queueNext(track) },
       { label: 'Add to queue', run: () => {
         // only songs still to come count: one that already played is queued again
         const upcoming = state.queue.findIndex((/** @type {UrielTrack} */ t, /** @type {number} */ i) => i > state.queueIndex && isSameTrack(t, track));
@@ -416,6 +452,7 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, drag
     // pulled a list scrolled far down back up, so a redraw (Add to queue, shuffle) jumped to other songs
     container.style.minHeight = `${container.offsetHeight}px`;
     container.innerHTML = '';
+    if (container._letterScroller) { container._letterScroller.remove(); container._letterScroller = null; }
     
     if (!tracks || tracks.length === 0) {
       container.style.paddingTop = '0px';
@@ -428,7 +465,24 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, drag
         local: 'Your library is empty. Add some music to get started',
         queue: 'Queue is empty. Play a song to start.'
       };
-      container.innerHTML = `<div class="empty-hint" data-i18n>${emptyMessages[context] || 'No songs to show'}</div>`;
+      // the view's own filter (its search box, the Downloaded chip) can be what hides every song
+      const view = container.closest('.content-view');
+      const filterInput = /** @type {HTMLInputElement | null} */ (view && view.querySelector('.view-search-input'));
+      const filterChip = /** @type {HTMLElement | null} */ (view && view.querySelector('.view-search-chip.active'));
+      const filtered = context !== 'search' && context !== 'queue' && ((filterInput && filterInput.value.trim()) || filterChip);
+      /** @type {[string, () => void] | null} */
+      let action = null;
+      if (filtered) action = ['Clear filter', () => {
+        if (filterInput && filterInput.value) { filterInput.value = ''; filterInput.dispatchEvent(new Event('input')); }
+        if (filterChip) filterChip.click();
+      }];
+      else if (context === 'search') action = ['Clear search', () => { if (el.searchClearBtn) el.searchClearBtn.click(); if (el.searchInput) el.searchInput.focus(); }];
+      else if (context === 'queue') action = ['Play My Wave', () => { const b = document.getElementById('btn-play-my-wave'); if (b) b.click(); }];
+      else if (context === 'favorites' || context === 'playlist' || context === 'history') action = ['Find songs', () => { if (el.searchInput) el.searchInput.focus(); }];
+      const message = filtered ? 'No songs match' : (emptyMessages[context] || 'No songs to show');
+      container.innerHTML = `<div class="empty-hint empty-hint-action"><span data-i18n>${message}</span>${action ? `<button type="button" class="btn-outline-pill">${escapeHtml(T(action[0]))}</button>` : ''}</div>`;
+      const btn = container.querySelector('.empty-hint-action button');
+      if (btn && action) btn.addEventListener('click', action[1]);
       container.style.minHeight = '';
       return;
     }
@@ -524,8 +578,72 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, drag
     container._lastEndIndex = -1;
     renderChunk();
     container.style.minHeight = '';
+    renderLetterScroller(container, tracks, context, scrollParent, () => itemHeight);
     if (TABLE_CONTEXTS.has(context)) requestAnimationFrame(() => alignTableHead(container));
   }
+
+  // A to Z down the side of a long list sorted by title, artist or album: a letter jumps to the first song
+  // starting with it. Rows are drawn only near the screen, so the place comes from the row height, not a row.
+  /** @type {Record<string, string>} */
+  const LETTER_FIELDS = { 'title-asc': 'title', 'title-desc': 'title', 'artist-asc': 'artist', 'album-asc': 'album' };
+  function renderLetterScroller(/** @type {HTMLElement} */ container, /** @type {UrielTrack[]} */ tracks, /** @type {string} */ context, /** @type {Element | null} */ scrollParent, /** @type {() => number} */ rowHeight) {
+    const kind = context === 'favorites' || context === 'playlist' || context === 'local' ? context : '';
+    const key = kind && LETTER_FIELDS[trackSortModeFor(kind)];
+    if (!key || !scrollParent || tracks.length < 100) return;
+    /** @type {Map<string, number>} */
+    const firstAt = new Map();
+    tracks.forEach((t, i) => {
+      const c = normalizeSearch(String(/** @type {Record<string, unknown>} */ (t)[key] || '')).charAt(0).toUpperCase();
+      const letter = c >= 'A' && c <= 'Z' ? c : '#';
+      if (!firstAt.has(letter)) firstAt.set(letter, i);
+    });
+    if (firstAt.size < 3) return;
+    const bar = document.createElement('div');
+    bar.className = 'letter-scroller';
+    bar.setAttribute('aria-hidden', 'true');
+    bar.innerHTML = [...firstAt.keys()].map((l) => `<span data-letter="${l}">${l}</span>`).join('');
+    const place = () => {
+      const r = scrollParent.getBoundingClientRect();
+      bar.style.top = `${r.top + 8}px`;
+      bar.style.height = `${Math.max(0, r.height - 16)}px`;
+      bar.style.left = `${r.right - 26}px`;
+    };
+    const jump = (/** @type {PointerEvent} */ e) => {
+      const spans = /** @type {HTMLElement[]} */ ([...bar.children]);
+      // the letter nearest the finger: they sit in the middle of the strip, above and below it count too
+      let span = spans[0];
+      let best = Infinity;
+      for (const s of spans) {
+        const r = s.getBoundingClientRect();
+        const d = Math.abs(e.clientY - (r.top + r.height / 2));
+        if (d < best) { best = d; span = s; }
+      }
+      const at = firstAt.get(span.dataset.letter || '');
+      if (at === undefined) return;
+      const top = container.getBoundingClientRect().top - scrollParent.getBoundingClientRect().top + scrollParent.scrollTop;
+      scrollParent.scrollTop = top + at * rowHeight();
+      spans.forEach((s) => s.classList.toggle('on', s === span));
+    };
+    bar.addEventListener('pointerdown', (e) => { e.preventDefault(); bar.setPointerCapture(e.pointerId); bar.classList.add('dragging'); jump(e); });
+    bar.addEventListener('pointermove', (e) => { if (bar.hasPointerCapture(e.pointerId)) jump(e); });
+    const stop = () => { bar.classList.remove('dragging'); bar.querySelectorAll('.on').forEach((s) => s.classList.remove('on')); };
+    bar.addEventListener('pointerup', stop);
+    bar.addEventListener('pointercancel', stop);
+    // on the page itself: a view keeps a transform from its entrance, which a fixed element would be placed
+    // inside of. Shown only while its list is on screen (a list in a view that isn't open never is).
+    document.body.appendChild(bar);
+    bar.hidden = true;
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!bar.isConnected) { seen.disconnect(); return; }
+      bar.hidden = !entry.isIntersecting;
+      if (entry.isIntersecting) place();
+    });
+    seen.observe(container);
+    container._letterScroller = bar;
+    container._letterPlace = place;
+    place();
+  }
+  window.addEventListener('resize', () => document.querySelectorAll('.tracks-list').forEach((l) => { if (l._letterScroller && l._letterPlace) l._letterPlace(); }));
 
   // the header's columns go where the first row's are (the buttons at the end of a row differ by list)
   function alignTableHead(/** @type {HTMLElement} */ container) {

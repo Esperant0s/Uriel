@@ -124,6 +124,42 @@ window.UrielApp.home = function ({ state, Lib, escapeHtml, getAdv, playTrack, sa
     });
   }
 
+  // Two full rows under the quick picks: the songs played last, and the ones added last to favourites,
+  // playlists and My files (a song added in two places shows once)
+  function renderSongShelf(/** @type {string} */ id, /** @type {UrielTrack[]} */ songs) {
+    const sec = document.getElementById(`${id}-sec`);
+    const row = document.getElementById(id);
+    if (!sec || !row) return;
+    const seen = new Set();
+    /** @type {UrielTrack[]} */
+    const list = [];
+    for (const t of songs) {
+      const k = t && (getTrackCanonicalId(t) || `${t.artist}::${t.title}`);
+      if (!k || seen.has(k) || isBlocked(t)) continue;
+      seen.add(k);
+      list.push(t);
+      if (list.length >= 20) break;
+    }
+    sec.hidden = !getAdv('jump_back', true) || list.length < 3;
+    if (sec.hidden) return;
+    row.innerHTML = '';
+    list.forEach((t, i) => row.appendChild(spCard({
+      cover: spThumb(t),
+      title: t.title || 'Untitled',
+      sub: t.artist || '',
+      explicit: Lib.isTrackExplicit(t),
+      onClick: () => { state.myWaveActive = false; playTrack(t, [...list], i); }
+    })));
+    finishRow(row);
+  }
+  function renderRecentShelves() {
+    renderSongShelf('sp-recent', state.history || []);
+    const added = [...(state.favorites || []), ...(state.playlists || []).flatMap((p) => p.tracks || []), ...(state.localTracks || [])]
+      .filter((t) => t && t.addedAt)
+      .sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+    renderSongShelf('sp-added', added);
+  }
+
   // ---- Daily Mixes: a few of the artists you play most each, with songs like theirs (library-pages.js) ----
   const readDailyMixes = () => {
     const v = safeJson(DAILY_MIXES_KEY, null);
@@ -390,6 +426,7 @@ window.UrielApp.home = function ({ state, Lib, escapeHtml, getAdv, playTrack, sa
   function renderSpotifyHome() {
     if (!homeReady() || !isSpotifyHome()) return;
     renderQuickAccess();
+    renderRecentShelves();
     renderMadeForYou();
     renderTrending();
     renderFollowedArtists();

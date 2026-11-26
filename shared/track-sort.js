@@ -5,6 +5,8 @@ const TRACK_SORT_MODES = ['manual', 'added-desc', 'added-asc', 'title-asc', 'tit
 /** @typedef {{ id?: string | number, videoId?: string, url?: string, platform?: string, title?: string, artist?: string, duration?: number, addedAt?: number }} TsSong */
 const field = (/** @type {unknown} */ o, /** @type {string} */ key) => (o && typeof o === 'object' ? /** @type {Record<string, unknown>} */ (o)[key] : undefined);
 const textField = (/** @type {unknown} */ o, /** @type {string} */ key) => { const v = field(o, key); return typeof v === 'string' ? v.trim() : ''; };
+// one collator for every compare: localeCompare with options builds a new one each call
+const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 
 /** @param {unknown} a @param {unknown} b @param {string} key */
 function compareText(a, b, key) {
@@ -13,7 +15,7 @@ function compareText(a, b, key) {
   if (!av && !bv) return 0;
   if (!av) return 1;
   if (!bv) return -1;
-  return av.localeCompare(bv, undefined, { sensitivity: 'base', numeric: true });
+  return collator.compare(av, bv);
 }
 
 // Z to A, still with the songs that have no title at the end
@@ -22,7 +24,7 @@ function compareTextDesc(a, b, key) {
   const av = textField(a, key);
   const bv = textField(b, key);
   if (!av || !bv) return compareText(a, b, key);
-  return bv.localeCompare(av, undefined, { sensitivity: 'base', numeric: true });
+  return collator.compare(bv, av);
 }
 
 const addedTime = (/** @type {TsSong | null | undefined} */ t) => (t && typeof t.addedAt === 'number' ? t.addedAt : 0);
