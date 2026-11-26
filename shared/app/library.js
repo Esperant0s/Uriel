@@ -80,7 +80,9 @@ window.UrielApp.library = function ({ showRecommendations, artistPlays, el, isFa
   }
 
   if (el.favoritesSearchInput) {
-    el.favoritesSearchInput.addEventListener('input', () => renderFavoritesView());
+    // a short wait, so fast typing draws the list once rather than per letter
+    let favFilterTimer = 0;
+    el.favoritesSearchInput.addEventListener('input', () => { clearTimeout(favFilterTimer); favFilterTimer = window.setTimeout(renderFavoritesView, 120); });
   }
 
   // Sort menus of Favorites and playlists: a Material dropdown in front of the <select> (still the value), with
@@ -272,7 +274,8 @@ window.UrielApp.library = function ({ showRecommendations, artistPlays, el, isFa
   }
 
   if (el.localSearchInput) {
-    el.localSearchInput.addEventListener('input', () => renderLocalView(false));
+    let localFilterTimer = 0;
+    el.localSearchInput.addEventListener('input', () => { clearTimeout(localFilterTimer); localFilterTimer = window.setTimeout(() => renderLocalView(false), 120); });
   }
 
   /** @param {{ folder?: boolean }} [opts] */

@@ -696,8 +696,10 @@ window.UrielApp.playlists = function ({ showRecommendations, canReorder, closeMo
   }
 
   if (el.playlistSearchInput) {
+    let playlistFilterTimer = 0;
     el.playlistSearchInput.addEventListener('input', () => {
-      if (state.currentPlaylistId) openPlaylistDetail(state.currentPlaylistId);
+      clearTimeout(playlistFilterTimer);
+      playlistFilterTimer = window.setTimeout(() => { if (state.currentPlaylistId) openPlaylistDetail(state.currentPlaylistId); }, 120);
     });
   }
   if (el.btnBackPlaylists) el.btnBackPlaylists.addEventListener('click', () => switchView('discover'));
