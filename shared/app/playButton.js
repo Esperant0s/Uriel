@@ -7,6 +7,8 @@ window.UrielApp.playButton = function ({ el }, out) {
   function setPlayPauseState(/** @type {boolean} */ playing, animate = true) {
     const btn = el.btnPlayPause;
     const tvkBtn = /** @type {HTMLButtonElement} */ (document.getElementById('btn-tvk-play'));
+    // play / canplay / playing all land here: cancelling the morph for the same state cut it off halfway
+    if (animate && (!btn || btn.classList.contains('playing') === !!playing) && (!tvkBtn || tvkBtn.classList.contains('playing') === !!playing)) return;
 
     const tvkPlay = document.getElementById('tvk-play-icon');
     const tvkPause = document.getElementById('tvk-pause-icon');
