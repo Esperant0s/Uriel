@@ -3,7 +3,7 @@
 // and the counts beside them. Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielLibraryPart} out */
-window.UrielApp.library = function ({ showRecommendations, artistPlays, el, getTrackCanonicalId, isFavoriteSong, isPhoneApp, matchesTrackQuery, renderArtistsTab, renderPlaylistsList, renderSavedAlbums, renderTracks, saveLibrary, scheduleQueueSave, showToast, showUndoToast, state, Tm, tokenUrl }, out) {
+window.UrielApp.library = function ({ showRecommendations, artistPlays, checkOffline, el, getTrackCanonicalId, isFavoriteSong, isPhoneApp, matchesTrackQuery, renderArtistsTab, renderPlaylistsList, renderSavedAlbums, renderTracks, saveLibrary, scheduleQueueSave, showToast, showUndoToast, offlineState, state, Tm, tokenUrl }, out) {
   function toggleFavoriteTrack(/** @type {UrielTrack} */ track) {
     if (!track) return;
     const exists = isFavoriteSong(track);
@@ -108,11 +108,32 @@ window.UrielApp.library = function ({ showRecommendations, artistPlays, el, getT
     if (query) {
       filtered = filtered.filter((/** @type {UrielTrack} */ t) => matchesTrackQuery(t, query));
     }
+    const downloadedOnly = !!favDownloadedChip && favDownloadedChip.classList.contains('active');
+    if (downloadedOnly) {
+      // the songs not asked about yet are asked now; the list draws again as the answers come (uriel:offline)
+      checkOffline(filtered);
+      filtered = filtered.filter((/** @type {UrielTrack} */ t) => offlineState(t));
+    }
     if (el.favoritesSort) { el.favoritesSort.value = getTrackSortMode('favorites'); syncSortDropdown('favorites'); }
-    if (el.favoritesSubtitle) el.favoritesSubtitle.textContent = query ? `${filtered.length} of ${state.favorites.length} songs` : `${state.favorites.length} songs saved`;
+    if (el.favoritesSubtitle) el.favoritesSubtitle.textContent = query || downloadedOnly ? `${filtered.length} of ${state.favorites.length} songs` : `${state.favorites.length} songs saved`;
     if (el.favoritesTracksList) renderTracks(el.favoritesTracksList, filtered, 'favorites');
-    if (!query) showRecommendations('favorites');
+    if (!query && !downloadedOnly) showRecommendations('favorites');
   }
+
+  // Favourites: only the songs that play without internet (var: the view can render before this line has run)
+  var favDownloadedChip = document.getElementById('favorites-downloaded-chip');
+  if (favDownloadedChip) {
+    const chip = favDownloadedChip;
+    chip.addEventListener('click', () => {
+      chip.setAttribute('aria-pressed', String(chip.classList.toggle('active')));
+      renderFavoritesView();
+    });
+  }
+  let offlineRedraw = 0;
+  window.addEventListener('uriel:offline', () => {
+    if (offlineRedraw || state.currentView !== 'favorites' || !favDownloadedChip || !favDownloadedChip.classList.contains('active')) return;
+    offlineRedraw = requestAnimationFrame(() => { offlineRedraw = 0; renderFavoritesView(); });
+  });
 
   if (el.favoritesSearchInput) {
     // a short wait, so fast typing draws the list once rather than per letter

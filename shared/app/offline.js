@@ -39,6 +39,8 @@ window.UrielApp.offline = function ({ capMap, el, getTrackCanonicalId, state }, 
           const badges = badgesByKey();
           batch.forEach(([k, t], i) => { offlineKnown.set(k, !!data.downloaded[i]); offlineSeen.set(k, t); if (data.downloaded[i]) (badges.get(k) || []).forEach((b) => { b.hidden = false; }); });
           capMap(offlineKnown, 5000);
+          // lists showing only downloaded songs draw again with the new answers
+          window.dispatchEvent(new Event('uriel:offline'));
           capMap(offlineSeen, 5000);
           // the songs on the device changed since earlier answers (a scan finished, a song was imported)
           if (data.localVersion !== undefined) {

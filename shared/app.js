@@ -1716,7 +1716,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function renderLocalView(forceFetch = true) { return libraryPart.renderLocalView(forceFetch); }
   /** @template {{ name: string }} I @param {string} kind @param {I[]} items @returns {I[]} */
   function sortedLibrary(kind, items) { return libraryPart.sortedLibrary(kind, items); }
-  window.UrielApp.library({ showRecommendations, artistPlays, el, getTrackCanonicalId, isFavoriteSong, isPhoneApp, matchesTrackQuery, renderArtistsTab, renderPlaylistsList, renderSavedAlbums, renderTracks, saveLibrary, scheduleQueueSave, showToast, showUndoToast, state, Tm, tokenUrl }, libraryPart);
+  window.UrielApp.library({ showRecommendations, artistPlays, checkOffline, el, getTrackCanonicalId, isFavoriteSong, isPhoneApp, matchesTrackQuery, renderArtistsTab, renderPlaylistsList, renderSavedAlbums, renderTracks, saveLibrary, scheduleQueueSave, showToast, showUndoToast, offlineState, state, Tm, tokenUrl }, libraryPart);
   const { updateFavoritesBadge, getTrackSortMode, setTrackSortMode, stampAddedAt, syncSortDropdown, setupSortDropdown, getLibrarySort, importLocalFiles } = libraryPart;
 
   // ---- "Recommended for you" under playlists and Liked songs (app/recommendations.js) ----
@@ -1744,8 +1744,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!isPhoneApp) return false;
     if (list === 'queue') return true;
     if (list === 'playlists') return getLibrarySort('playlists') === 'custom';
-    if (list === 'favorites') return !(el.favoritesSearchInput && el.favoritesSearchInput.value.trim()) && getTrackSortMode('favorites') === 'manual';
-    if (list === 'playlist') return !(el.playlistSearchInput && el.playlistSearchInput.value.trim()) && getTrackSortMode('playlist') === 'manual';
+    // a filtered list (search, Downloaded) moves songs by their place in the whole list: not then
+    const filtered = (/** @type {string} */ id) => { const c = document.getElementById(id); return !!c && c.classList.contains('active'); };
+    if (list === 'favorites') return !(el.favoritesSearchInput && el.favoritesSearchInput.value.trim()) && !filtered('favorites-downloaded-chip') && getTrackSortMode('favorites') === 'manual';
+    if (list === 'playlist') return !(el.playlistSearchInput && el.playlistSearchInput.value.trim()) && !filtered('playlist-downloaded-chip') && getTrackSortMode('playlist') === 'manual';
     return false;
   }
   function dragGrip() {
@@ -1764,7 +1766,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function importSharedPlaylist(/** @type {string} */ text) { return playlistsPart.importSharedPlaylist(text); }
   function removeTrackFromCurrentPlaylist(/** @type {UrielTrack} */ track) { return playlistsPart.removeTrackFromCurrentPlaylist(track); }
   function openAddToPlaylistModal(/** @type {UrielTrack | null} */ track, /** @type {UrielTrack[] | null} */ many = null) { return playlistsPart.openAddToPlaylistModal(track, many); }
-  window.UrielApp.playlists({ showRecommendations, canReorder, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, openModal, playTrack, renderFavoritesView, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, saveLibrary, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, showUndoToast, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, syncSortDropdown, T, Tf, Tm, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, playlistsPart);
+  window.UrielApp.playlists({ showRecommendations, canReorder, checkOffline, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, offlineState, openModal, playTrack, renderFavoritesView, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, saveLibrary, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, showUndoToast, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, syncSortDropdown, T, Tf, Tm, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, playlistsPart);
   const { renderPlaylistCover, createPlaylist } = playlistsPart;
   const { refreshPlaylistDownloads, deleteCurrentPlaylist } = playlistsPart;
 

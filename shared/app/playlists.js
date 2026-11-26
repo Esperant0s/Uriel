@@ -4,7 +4,7 @@
 // Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielPlaylistsPart} out */
-window.UrielApp.playlists = function ({ showRecommendations, canReorder, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, openModal, playTrack, renderFavoritesView, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, saveLibrary, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, showUndoToast, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, syncSortDropdown, T, Tf, Tm, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, out) {
+window.UrielApp.playlists = function ({ showRecommendations, canReorder, checkOffline, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, offlineState, openModal, playTrack, renderFavoritesView, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, saveLibrary, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, showUndoToast, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, syncSortDropdown, T, Tf, Tm, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, out) {
   function renderPlaylistCover(/** @type {HTMLElement} */ container, /** @type {UrielPlaylist} */ playlist, size = 64) {
     if (!container) return;
     container.innerHTML = '';
@@ -172,11 +172,37 @@ window.UrielApp.playlists = function ({ showRecommendations, canReorder, closeMo
     if (query) {
       filtered = filtered.filter((/** @type {UrielTrack} */ t) => matchesTrackQuery(t, query));
     }
+    const downloadedOnly = !!plDownloadedChip && plDownloadedChip.classList.contains('active');
+    if (downloadedOnly) {
+      checkOffline(filtered);
+      filtered = filtered.filter((/** @type {UrielTrack} */ t) => offlineState(t));
+    }
     const totalSec = (pl.tracks || []).reduce((/** @type {number} */ acc, /** @type {UrielTrack} */ t) => acc + (t.duration || 0), 0);
     const durStr = totalSec > 0 ? ` • ${formatDuration(totalSec)}` : '';
-    if (el.playlistDetailCount) el.playlistDetailCount.textContent = (query ? `${filtered.length} of ${pl.tracks.length} songs` : `${pl.tracks.length} songs`) + durStr;
+    if (el.playlistDetailCount) el.playlistDetailCount.textContent = (query || downloadedOnly ? `${filtered.length} of ${pl.tracks.length} songs` : `${pl.tracks.length} songs`) + durStr;
     if (el.playlistTracksList) renderTracks(el.playlistTracksList, filtered, 'playlist');
   }
+
+  // only the songs that play without internet; drawn again as the answers about them come
+  // (var: a playlist can open before this line has run)
+  var plDownloadedChip = document.getElementById('playlist-downloaded-chip');
+  if (plDownloadedChip) {
+    const chip = plDownloadedChip;
+    chip.addEventListener('click', () => {
+      chip.setAttribute('aria-pressed', String(chip.classList.toggle('active')));
+      const pl = state.playlists.find((/** @type {UrielPlaylist} */ p) => p.id === state.currentPlaylistId);
+      if (pl) renderPlaylistTracks(pl);
+    });
+  }
+  let offlineRedraw = 0;
+  window.addEventListener('uriel:offline', () => {
+    if (offlineRedraw || state.currentView !== 'playlist-detail' || !plDownloadedChip || !plDownloadedChip.classList.contains('active')) return;
+    offlineRedraw = requestAnimationFrame(() => {
+      offlineRedraw = 0;
+      const pl = state.playlists.find((/** @type {UrielPlaylist} */ p) => p.id === state.currentPlaylistId);
+      if (pl) renderPlaylistTracks(pl);
+    });
+  });
 
   function openPlaylistDetail(/** @type {string} */ playlistId) {
     const pl = state.playlists.find((/** @type {UrielPlaylist} */ p) => p.id === playlistId);

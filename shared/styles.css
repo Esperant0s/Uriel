@@ -1481,6 +1481,7 @@ body.perf .my-wave-ambient-light {
 .view-search-input::placeholder {
   color: var(--md-sys-color-outline);
 }
+.view-search-chip { flex-shrink: 0; margin: -4px -10px -4px 0; padding: 4px 12px; font-size: calc(12px * var(--font-scale, 1)); }
 
 .tracks-list {
   display: flex;
