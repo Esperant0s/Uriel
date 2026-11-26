@@ -38,7 +38,23 @@ const tapped = (e: Event): Element | null => (e.target instanceof Element ? e.ta
   new MutationObserver(sync).observe(panel, { attributes: true, attributeFilter: ['class'] });
   sync();
 
-  const openSheet = () => { if (panel.classList.contains('hidden')) lyricsBtn.click(); };
+  // Opening it, the mini player's cover grows into the sheet's big one while the page behind steps back a little
+  // (a view transition, styled in mobile.css under .np-vt)
+  const miniCover = document.getElementById('playbar-artwork-wrapper');
+  const bigCover = document.getElementById('cover-container');
+  const openSheet = () => {
+    if (!panel.classList.contains('hidden')) return;
+    const root = document.documentElement;
+    if (!document.startViewTransition || !miniCover || !bigCover || root.classList.contains('force-reduced-motion') || document.body.classList.contains('perf')) { lyricsBtn.click(); return; }
+    miniCover.style.viewTransitionName = 'np-cover';
+    const vt = document.startViewTransition(() => {
+      miniCover.style.viewTransitionName = '';
+      bigCover.style.viewTransitionName = 'np-cover';
+      root.classList.add('np-vt');
+      lyricsBtn.click();
+    });
+    vt.finished.finally(() => { bigCover.style.viewTransitionName = ''; root.classList.remove('np-vt'); });
+  };
   const closeSheet = () => { if (!panel.classList.contains('hidden')) press('btn-close-right-panel'); };
 
   // tapping the mini player (but not its buttons) opens the sheet

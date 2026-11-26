@@ -171,6 +171,14 @@ html.is-mobile #right-panel {
   box-shadow: none !important;
 }
 html.is-mobile #right-panel.hidden { transform: translateY(100%) !important; opacity: 1 !important; }
+/* opening Now Playing (mobile-ui.ts): the sheet rises over the page, which steps back, and the cover grows into place */
+html.np-vt #right-panel { transition: none !important; }
+html.np-vt::view-transition-old(root), html.np-vt::view-transition-new(root) { mix-blend-mode: normal; animation-duration: .42s; animation-fill-mode: both; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+html.np-vt::view-transition-old(root) { animation-name: np-recede; transform-origin: 50% 40%; }
+html.np-vt::view-transition-new(root) { animation-name: np-rise; }
+html.np-vt::view-transition-group(np-cover) { animation-duration: .42s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+@keyframes np-recede { to { transform: scale(.93); opacity: .5; } }
+@keyframes np-rise { from { transform: translateY(100%); } }
 html.is-mobile #right-panel::before {
   content: '';
   position: absolute; top: calc(var(--safe-top) + 4px); left: 50%;
