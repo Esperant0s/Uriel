@@ -278,6 +278,11 @@ class PlayerService : MediaSessionService() {
                 report()
                 main.removeCallbacks(tick)
                 if (player.isPlaying) main.postDelayed(tick, TICK_MS)
+                // the visualizer and the call check sleep while paused, and start again here
+                main.removeCallbacks(vizTick)
+                if (player.isPlaying && effects.spectrum != null) main.post(vizTick)
+                main.removeCallbacks(callCheck)
+                if (mixing && (player.playWhenReady || pausedForCall)) main.post(callCheck)
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -408,7 +413,7 @@ class PlayerService : MediaSessionService() {
             val inCall = mode == AudioManager.MODE_RINGTONE || mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION
             if (inCall && exo.playWhenReady) { pausedForCall = true; exo.pause() }
             else if (!inCall && pausedForCall) { pausedForCall = false; exo.play() }
-            main.postDelayed(this, 1000)
+            if (exo.playWhenReady || pausedForCall) main.postDelayed(this, 1000)
         }
     }
 
@@ -445,7 +450,7 @@ class PlayerService : MediaSessionService() {
                     sp.barsAt(wanted)?.let { p.onViz(it) }
                 }
             }
-            main.postDelayed(this, 50)
+            if (exo.isPlaying) main.postDelayed(this, 50)
         }
     }
 
