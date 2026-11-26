@@ -121,7 +121,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     'Playlists', 'Favorites', 'In playlists', 'Queue', 'History', 'Library', 'Online', 'Discover', 'View', 'Audio', 'Your stats',
     'Repeat: playlist', 'Repeat: this song', 'Start radio', 'Radio · {0}', 'Radio · {0} and {1} more', 'Sleep timer: {0} min', 'Sleep timer: end of song']);
 
-  /** @type {{ message: UrielText, type: string, duration: number | null, undo?: () => void }[]} */
+  /** @type {{ message: UrielText, type: string, duration: number | null, undo?: () => void, done?: () => void }[]} */
   const toastQueue = [];
   const MAX_QUEUED_TOASTS = 10;
   let isToastActive = false;
@@ -132,7 +132,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   function showToast(/** @type {UrielText | null | undefined} */ message, type = 'info', /** @type {number | null} */ duration = null) {
     if (!message) return;
     if (toastQueue.length >= MAX_QUEUED_TOASTS) {
-      toastQueue.shift();
+      const dropped = toastQueue.shift();
+      if (dropped && dropped.done) dropped.done();
     }
     toastQueue.push({ message, type, duration });
     if (!isToastActive) {
@@ -147,9 +148,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // a message with an Undo button (a removed favourite or playlist song). It goes ahead of the waiting messages
-  // and closes the one on screen, so Undo is there while the change is still fresh.
-  function showUndoToast(/** @type {UrielText} */ text, /** @type {() => void} */ onUndo) {
-    toastQueue.unshift({ message: text, type: 'info', duration: 6000, undo: onUndo });
+  // and closes the one on screen, so Undo is there while the change is still fresh. onDone: when it closed
+  // without Undo, for a change that is only made then.
+  function showUndoToast(/** @type {UrielText} */ text, /** @type {() => void} */ onUndo, /** @type {(() => void) | undefined} */ onDone = undefined) {
+    toastQueue.unshift({ message: text, type: 'info', duration: 6000, undo: onUndo, done: onDone });
     if (dismissShownToast) dismissShownToast();
     else if (!isToastActive) processToastQueue();
   }
@@ -166,7 +168,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       isToastActive = false;
       return;
     }
-    const { message, type, duration, undo } = /** @type {typeof toastQueue[number]} */ (toastQueue.shift());
+    const { message, type, duration, undo, done: onDone } = /** @type {typeof toastQueue[number]} */ (toastQueue.shift());
+    let undone = false;
 
     const toast = document.createElement('div');
     toast.className = `uriel-toast ${type}${duration && !undo ? ' wide' : ''}`;
@@ -193,7 +196,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       btn.className = 'toast-action';
       btn.textContent = T('Undo');
       // the click goes on to the toast, which closes it
-      btn.addEventListener('click', () => undo());
+      btn.addEventListener('click', () => { undone = true; undo(); });
       toast.appendChild(btn);
     }
 
@@ -210,6 +213,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       dismissed = true;
       dismissShownToast = null;
       if (timer) clearTimeout(timer);
+      if (onDone && !undone) onDone();
       toast.classList.add('leaving');
       let done = false;
       const finish = () => {
@@ -1674,7 +1678,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function createTrackRow(/** @type {UrielTrack} */ track, /** @type {number} */ idx, /** @type {string} */ currentCanonicalId, /** @type {string} */ context, /** @type {UrielTrack[]} */ tracks, /** @type {HTMLElement} */ container) { return trackRowsPart.createTrackRow(track, idx, currentCanonicalId, context, tracks, container); }
   function renderTracks(/** @type {HTMLElement} */ container, /** @type {UrielTrack[]} */ tracks, context = 'search') { return trackRowsPart.renderTracks(container, tracks, context); }
   function highlightPlayingRow() { return trackRowsPart.highlightPlayingRow(); }
-  window.UrielApp.trackRows({ canReorder, checkOffline, copyText, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, songRadioEnabled, sortTracksFor, startSongRadio, state, T, Tf, THUMB_FALLBACK, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, trackRowsPart);
+  window.UrielApp.trackRows({ canReorder, checkOffline, copyText, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, showUndoToast, songRadioEnabled, sortTracksFor, startSongRadio, state, T, Tf, THUMB_FALLBACK, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, trackRowsPart);
   const { showActionMenu } = trackRowsPart;
   const { isFavoriteSong } = trackRowsPart;
 

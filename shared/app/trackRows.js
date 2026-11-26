@@ -4,7 +4,7 @@
 // calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielTrackRowsPart} out */
-window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, songRadioEnabled, sortTracksFor, startSongRadio, state, T, Tf, THUMB_FALLBACK, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, out) {
+window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, showUndoToast, songRadioEnabled, sortTracksFor, startSongRadio, state, T, Tf, THUMB_FALLBACK, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, out) {
   function createTrackRow(/** @type {UrielTrack} */ track, /** @type {number} */ idx, /** @type {string} */ currentCanonicalId, /** @type {string} */ context, /** @type {UrielTrack[]} */ tracks, /** @type {HTMLElement} */ container) {
       const row = document.createElement('div');
       row.className = 'track-row';
@@ -202,18 +202,15 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, drag
           btnRemLocal.addEventListener('click', async (e) => {
             e.stopPropagation();
             const keepsFile = track.source && track.source !== 'imported';
-            const ask = keepsFile
-              ? Tf('Remove "{0}" from My files? The file stays on this device.', track.title || '')
-              : Tf('Remove "{0}" from My files? Uriel\'s copy of the file is deleted.', track.title || '');
-            if (!window.confirm(ask)) return;
-            try {
+            const removeOnServer = async () => {
               const removed = await fetch(`http://127.0.0.1:${state.serverPort}/api/library-remove`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ id: track.id })
               });
-              // the server refused: keep the row, it would come back on the next refresh anyway
               if (!removed.ok) throw new Error(`library-remove answered ${removed.status}`);
+            };
+            const dropRow = () => {
               if (Array.isArray(state.localTracks)) {
                 state.localTracks = state.localTracks.filter(t => t.id !== track.id);
               }
@@ -225,7 +222,7 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, drag
               row.remove();
               if (state.currentView === 'local') {
                 if (!state.localTracks || state.localTracks.length === 0) {
-                  renderLocalView();
+                  renderLocalView(false);
                 } else if (el.localSubtitle) {
                   const query = el.localSearchInput ? el.localSearchInput.value.trim().toLowerCase() : '';
                   el.localSubtitle.textContent = query
@@ -233,6 +230,31 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, drag
                     : `${state.localTracks.length} songs in library`;
                 }
               }
+            };
+            // the file stays where it is: gone from the list at once, with Undo, and taken out on the server
+            // when the message closes
+            if (keepsFile) {
+              const at = Array.isArray(state.localTracks) ? state.localTracks.findIndex(t => t.id === track.id) : -1;
+              dropRow();
+              showUndoToast(Tm('Removed from My files'), () => {
+                if (Array.isArray(state.localTracks) && at >= 0) state.localTracks.splice(Math.min(at, state.localTracks.length), 0, track);
+                updateLocalBadge();
+                if (state.currentView === 'local') renderLocalView(false);
+              }, () => {
+                removeOnServer().catch((err) => {
+                  console.warn('Remove local track error:', err);
+                  showToast(Tm("Couldn't remove from library"), 'error');
+                  if (state.currentView === 'local') renderLocalView(true);
+                });
+              });
+              return;
+            }
+            // Uriel's own copy of the file is deleted, which Undo couldn't bring back: asked first
+            if (!window.confirm(Tf('Remove "{0}" from My files? Uriel\'s copy of the file is deleted.', track.title || ''))) return;
+            try {
+              // the server refused: keep the row, it would come back on the next refresh anyway
+              await removeOnServer();
+              dropRow();
               showToast(Tm('Removed from library'));
             } catch (err) {
               console.warn('Remove local track error:', err);
