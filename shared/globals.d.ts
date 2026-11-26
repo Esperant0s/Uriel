@@ -222,6 +222,8 @@ declare global {
     _renderedQueue?: unknown[] | null;
     _renderedLen?: number;
     _rowHeight?: number;
+    _letterScroller?: HTMLElement | null;
+    _letterPlace?: () => void;
     _morphAnim?: Animation | null;
     _m3cHoverBound?: boolean;
     _focusedIndex?: number;

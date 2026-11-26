@@ -4,7 +4,7 @@
 // calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielTrackRowsPart} out */
-window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, showUndoToast, songRadioEnabled, sortTracksFor, startSongRadio, state, T, Tf, THUMB_FALLBACK, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, out) {
+window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, showUndoToast, songRadioEnabled, sortTracksFor, startSongRadio, state, T, Tf, THUMB_FALLBACK, trackSortModeFor, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, out) {
   function createTrackRow(/** @type {UrielTrack} */ track, /** @type {number} */ idx, /** @type {string} */ currentCanonicalId, /** @type {string} */ context, /** @type {UrielTrack[]} */ tracks, /** @type {HTMLElement} */ container) {
       const row = document.createElement('div');
       row.className = 'track-row';
@@ -427,6 +427,7 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, drag
     // pulled a list scrolled far down back up, so a redraw (Add to queue, shuffle) jumped to other songs
     container.style.minHeight = `${container.offsetHeight}px`;
     container.innerHTML = '';
+    if (container._letterScroller) { container._letterScroller.remove(); container._letterScroller = null; }
     
     if (!tracks || tracks.length === 0) {
       container.style.paddingTop = '0px';
@@ -535,8 +536,72 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, drag
     container._lastEndIndex = -1;
     renderChunk();
     container.style.minHeight = '';
+    renderLetterScroller(container, tracks, context, scrollParent, () => itemHeight);
     if (TABLE_CONTEXTS.has(context)) requestAnimationFrame(() => alignTableHead(container));
   }
+
+  // A to Z down the side of a long list sorted by title, artist or album: a letter jumps to the first song
+  // starting with it. Rows are drawn only near the screen, so the place comes from the row height, not a row.
+  /** @type {Record<string, string>} */
+  const LETTER_FIELDS = { 'title-asc': 'title', 'title-desc': 'title', 'artist-asc': 'artist', 'album-asc': 'album' };
+  function renderLetterScroller(/** @type {HTMLElement} */ container, /** @type {UrielTrack[]} */ tracks, /** @type {string} */ context, /** @type {Element | null} */ scrollParent, /** @type {() => number} */ rowHeight) {
+    const kind = context === 'favorites' || context === 'playlist' || context === 'local' ? context : '';
+    const key = kind && LETTER_FIELDS[trackSortModeFor(kind)];
+    if (!key || !scrollParent || tracks.length < 100) return;
+    /** @type {Map<string, number>} */
+    const firstAt = new Map();
+    tracks.forEach((t, i) => {
+      const c = normalizeSearch(String(/** @type {Record<string, unknown>} */ (t)[key] || '')).charAt(0).toUpperCase();
+      const letter = c >= 'A' && c <= 'Z' ? c : '#';
+      if (!firstAt.has(letter)) firstAt.set(letter, i);
+    });
+    if (firstAt.size < 3) return;
+    const bar = document.createElement('div');
+    bar.className = 'letter-scroller';
+    bar.setAttribute('aria-hidden', 'true');
+    bar.innerHTML = [...firstAt.keys()].map((l) => `<span data-letter="${l}">${l}</span>`).join('');
+    const place = () => {
+      const r = scrollParent.getBoundingClientRect();
+      bar.style.top = `${r.top + 8}px`;
+      bar.style.height = `${Math.max(0, r.height - 16)}px`;
+      bar.style.left = `${r.right - 26}px`;
+    };
+    const jump = (/** @type {PointerEvent} */ e) => {
+      const spans = /** @type {HTMLElement[]} */ ([...bar.children]);
+      // the letter nearest the finger: they sit in the middle of the strip, above and below it count too
+      let span = spans[0];
+      let best = Infinity;
+      for (const s of spans) {
+        const r = s.getBoundingClientRect();
+        const d = Math.abs(e.clientY - (r.top + r.height / 2));
+        if (d < best) { best = d; span = s; }
+      }
+      const at = firstAt.get(span.dataset.letter || '');
+      if (at === undefined) return;
+      const top = container.getBoundingClientRect().top - scrollParent.getBoundingClientRect().top + scrollParent.scrollTop;
+      scrollParent.scrollTop = top + at * rowHeight();
+      spans.forEach((s) => s.classList.toggle('on', s === span));
+    };
+    bar.addEventListener('pointerdown', (e) => { e.preventDefault(); bar.setPointerCapture(e.pointerId); bar.classList.add('dragging'); jump(e); });
+    bar.addEventListener('pointermove', (e) => { if (bar.hasPointerCapture(e.pointerId)) jump(e); });
+    const stop = () => { bar.classList.remove('dragging'); bar.querySelectorAll('.on').forEach((s) => s.classList.remove('on')); };
+    bar.addEventListener('pointerup', stop);
+    bar.addEventListener('pointercancel', stop);
+    // on the page itself: a view keeps a transform from its entrance, which a fixed element would be placed
+    // inside of. Shown only while its list is on screen (a list in a view that isn't open never is).
+    document.body.appendChild(bar);
+    bar.hidden = true;
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!bar.isConnected) { seen.disconnect(); return; }
+      bar.hidden = !entry.isIntersecting;
+      if (entry.isIntersecting) place();
+    });
+    seen.observe(container);
+    container._letterScroller = bar;
+    container._letterPlace = place;
+    place();
+  }
+  window.addEventListener('resize', () => document.querySelectorAll('.tracks-list').forEach((l) => { if (l._letterScroller && l._letterPlace) l._letterPlace(); }));
 
   // the header's columns go where the first row's are (the buttons at the end of a row differ by list)
   function alignTableHead(/** @type {HTMLElement} */ container) {

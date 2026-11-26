@@ -8997,6 +8997,13 @@ body.perf .dl-mode-tab, body.perf .cc-float-time { transition: none !important; 
 #search-results-container[data-filter="albums"] #search-artist-card-container,
 #search-results-container[data-filter="albums"] #search-tracks-list { display: none !important; }
 
+/* A to Z down the side of a long sorted list (trackRows.js) */
+.letter-scroller { position: fixed; z-index: 5; width: 22px; display: flex; flex-direction: column; justify-content: center; align-items: center; touch-action: none; user-select: none; cursor: pointer; }
+.letter-scroller span { flex: 0 1 18px; min-height: 0; display: flex; align-items: center; font-size: 10px; font-weight: 600; line-height: 1; color: var(--md-sys-color-on-surface-variant); }
+.letter-scroller:hover span, .letter-scroller.dragging span { color: var(--md-sys-color-on-surface); }
+.letter-scroller span.on { color: var(--md-sys-color-primary); transform: scale(1.4); }
+.letter-scroller[hidden] { display: none; }
+
 /* Search: the top result and More results */
 .search-top-result { display: flex; align-items: center; gap: 16px; max-width: 520px; margin-bottom: 20px; padding: 16px; border-radius: 24px; background: var(--md-sys-color-surface-container); cursor: pointer; transition: background .15s; }
 .search-top-result:hover, .search-top-result:focus-visible { background: var(--md-sys-color-surface-container-high); }
