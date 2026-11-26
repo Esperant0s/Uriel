@@ -9005,6 +9005,10 @@ body.perf .dl-mode-tab, body.perf .cc-float-time { transition: none !important; 
 .letter-scroller span.on { color: var(--md-sys-color-primary); transform: scale(1.4); }
 .letter-scroller[hidden] { display: none; }
 
+/* phones: a song row swiped right far enough to play next (touch.js); sideways moves are left to the page */
+html.is-mobile .track-row { touch-action: pan-y; }
+.track-row.swipe-ready { box-shadow: inset 4px 0 0 var(--md-sys-color-primary); }
+
 /* Search: the top result and More results */
 .search-top-result { display: flex; align-items: center; gap: 16px; max-width: 520px; margin-bottom: 20px; padding: 16px; border-radius: 24px; background: var(--md-sys-color-surface-container); cursor: pointer; transition: background .15s; }
 .search-top-result:hover, .search-top-result:focus-visible { background: var(--md-sys-color-surface-container-high); }
