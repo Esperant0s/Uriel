@@ -328,10 +328,6 @@ function clampBoundsToDisplay(bounds) {
       }
     });
 
-    mainWindow.on('blur', () => {
-      if (global.gc) global.gc();
-    });
-
     mainWindow.on('restore', () => {
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('window-visibility', true);
