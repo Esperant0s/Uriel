@@ -37,7 +37,29 @@ window.UrielApp.sleepTimer = function ({ Tm, audioEngine, el, pauseSmooth, showT
     el.sleepTimerStatus.textContent = `${mins}:${String(secs).padStart(2, '0')}`;
   }
 
+  // Android plays through the native player, which turns itself down behind the lock screen too
+  function fadeOutNative() {
+    const a = el.nativeAudio;
+    const from = a.volume;
+    const started = Date.now();
+    const step = () => {
+      const k = Math.min(1, (Date.now() - started) / 4000);
+      a.volume = from * (1 - k);
+      if (k < 1) {
+        setTimeout(step, 100);
+        return;
+      }
+      pauseSmooth();
+      setTimeout(() => { a.volume = from; }, 300);
+    };
+    step();
+  }
+
   function fadeOutAndPause() {
+    if (el.nativeAudio && el.nativeAudio.backend === 'native') {
+      fadeOutNative();
+      return;
+    }
     const from = state.isMuted ? 0 : state.volume;
     // nobody hears a fade in the background, and background timers run late: stop right away
     if (!from || !audioEngine || !audioEngine.setVolume || document.hidden) {
