@@ -36,7 +36,8 @@ window.UrielApp.offline = function ({ capMap, el, getTrackCanonicalId, state }, 
         });
         const data = await res.json();
         if (data && data.success && Array.isArray(data.downloaded)) {
-          batch.forEach(([k, t], i) => { offlineKnown.set(k, !!data.downloaded[i]); offlineSeen.set(k, t); if (data.downloaded[i]) showOfflineBadges(k, true); });
+          const badges = badgesByKey();
+          batch.forEach(([k, t], i) => { offlineKnown.set(k, !!data.downloaded[i]); offlineSeen.set(k, t); if (data.downloaded[i]) (badges.get(k) || []).forEach((b) => { b.hidden = false; }); });
           capMap(offlineKnown, 5000);
           capMap(offlineSeen, 5000);
           // the songs on the device changed since earlier answers (a scan finished, a song was imported)
@@ -70,6 +71,17 @@ window.UrielApp.offline = function ({ capMap, el, getTrackCanonicalId, state }, 
   }
   window.addEventListener('focus', checkLocalVersion);
   setTimeout(checkLocalVersion, 15000);
+  // every badge drawn, by song: looked up once per answer instead of going over all of them for each song
+  function badgesByKey() {
+    /** @type {Map<string, HTMLElement[]>} */
+    const map = new Map();
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.offline-badge[data-offline-key]')).forEach((b) => {
+      const k = b.dataset.offlineKey || '';
+      const list = map.get(k);
+      if (list) list.push(b); else map.set(k, [b]);
+    });
+    return map;
+  }
   function showOfflineBadges(/** @type {string} */ key, /** @type {boolean} */ on) {
     /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.offline-badge[data-offline-key]')).forEach((b) => { if (b.dataset.offlineKey === key) b.hidden = !on; });
   }
