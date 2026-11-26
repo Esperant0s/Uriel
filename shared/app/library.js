@@ -232,11 +232,20 @@ window.UrielApp.library = function ({ showRecommendations, artistPlays, el, isFa
     }, 15000);
   }
 
+  // the server's localVersion when the list was last fetched: it changes with every import, removal, rename or
+  // scan, so going back to My files only fetches a few thousand songs again when one of those happened
+  /** @type {number | null} */
+  let localListVersion = null;
   async function renderLocalView(forceFetch = true) {
     if (forceFetch || !state.localTracks) {
       try {
-        const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/library`);
-        state.localTracks = await res.json();
+        const info = await (await fetch(`http://127.0.0.1:${state.serverPort}/api/device-music`)).json();
+        const version = info && typeof info.localVersion === 'number' ? info.localVersion : null;
+        if (!state.localTracks || version === null || version !== localListVersion) {
+          const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/library`);
+          state.localTracks = await res.json();
+          localListVersion = version;
+        }
       } catch (e) {
         if (!Array.isArray(state.localTracks)) state.localTracks = [];
       }
