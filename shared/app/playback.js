@@ -875,6 +875,7 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
       if (pos) el.nativeAudio.currentTime = pos;
     });
 
+    let warmedUpToken = -1;
     el.nativeAudio.addEventListener('playing', () => {
       notePlayedThisSession(state.currentTrack);
       resumeAt = null;
@@ -886,7 +887,10 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
       updatePlayPauseButton(true, false);
       // phones warm up the next two songs (staggered) so skipping or a slow network never leaves a gap;
       // the computer looks up the next two from prefetchNextQueueTrack, once this one has played 10 s (#16)
-      const upcoming = !isPhoneApp ? [] : [1, 2].map(ahead => state.queue && state.queue[state.queueIndex + ahead]);
+      // once per song: 'playing' also fires after every pause and buffering
+      const warmUp = isPhoneApp && warmedUpToken !== state.loadToken;
+      warmedUpToken = state.loadToken;
+      const upcoming = !warmUp ? [] : [1, 2].map(ahead => state.queue && state.queue[state.queueIndex + ahead]);
       upcoming.forEach((nextTrack, k) => {
         if (nextTrack && nextTrack.url && nextTrack.platform !== 'local') {
           setTimeout(() => {
