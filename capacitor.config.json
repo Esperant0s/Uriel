@@ -3,7 +3,8 @@
   "appName": "Uriel",
   "webDir": "mobile/www",
   "android": {
-    "path": "mobile/android"
+    "path": "mobile/android",
+    "zoomEnabled": true
   },
   "backgroundColor": "#121214",
   "ios": {
