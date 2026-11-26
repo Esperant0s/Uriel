@@ -208,12 +208,6 @@ const tapped = (e: Event): Element | null => (e.target instanceof Element ? e.ta
     mirror();
   }
 
-  // slowly drifting colour glow behind Now Playing (cover colours, plain gradients: cheap to draw)
-  const ambient = document.createElement('div');
-  ambient.className = 'np-ambient';
-  ambient.innerHTML = '<i></i><i></i><i></i>';
-  panel.prepend(ambient);
-
   // swipe the cover left/right to skip, with the cover following your finger
   const cover = document.getElementById('cover-container');
   if (cover) {
