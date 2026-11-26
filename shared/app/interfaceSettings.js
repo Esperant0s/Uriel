@@ -185,13 +185,21 @@ window.UrielApp.interfaceSettings = function ({ applyFont, applyScale, applySyst
     fit();
   })();
 
-  function applySearchPos(/** @type {string | undefined} */ wanted) {
+  function applySearchPos(/** @type {string | undefined} */ wanted, animate = false) {
     let pos = wanted || '';
     if (!['left', 'middle', 'right'].includes(pos)) pos = 'middle';
     const topNav = document.querySelector('.top-nav');
     if (topNav) {
+      // the box slides to its new place with a transform; animating left and width laid out the top bar every
+      // frame, and made the box trail behind while the window was resized
+      const box = animate ? topNav.querySelector('.search-box-wrapper') : null;
+      const before = box ? box.getBoundingClientRect().left : 0;
       topNav.classList.remove('search-pos-left', 'search-pos-middle', 'search-pos-right');
       topNav.classList.add(`search-pos-${pos}`);
+      const dx = box ? before - box.getBoundingClientRect().left : 0;
+      if (box && dx && !document.documentElement.classList.contains('force-reduced-motion')) {
+        box.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: 350, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
+      }
     }
     const select = /** @type {HTMLSelectElement} */ (document.getElementById('select-search-pos'));
     if (select) select.value = pos;
@@ -222,7 +230,7 @@ window.UrielApp.interfaceSettings = function ({ applyFont, applyScale, applySyst
         e.stopPropagation();
         const val = opt.dataset.value;
         localStorage.setItem('uriel_search_pos', String(val));
-        applySearchPos(val);
+        applySearchPos(val, true);
         searchPosDropdown.classList.remove('open');
       });
     });
