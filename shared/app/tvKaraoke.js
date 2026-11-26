@@ -326,6 +326,7 @@ window.UrielApp.tvKaraoke = function ({ applyTrackBannerFx, audioEngine, el, ens
   function openTvKaraoke() {
     if (!el.tvKaraoke || !el.lyricsContainer) return;
     if (state.isTvKaraokeOpen) return;
+    initTvk();
     state.isTvKaraokeOpen = true;
     if (!viz.animationFrameId) { viz.hasDrawnPausedFrame = false; startVisualizers(); }
 
@@ -677,7 +678,11 @@ window.UrielApp.tvKaraoke = function ({ applyTrackBannerFx, audioEngine, el, ens
     if (valTvkVisOpacitySetting) valTvkVisOpacitySetting.textContent = `${visOpacity}%`;
   }
 
+  // set up on first use (TV karaoke opening, or Settings, which has some of its controls), not at start-up
+  let tvkReady = false;
   function initTvk() {
+    if (tvkReady) return;
+    tvkReady = true;
     applyTvk();
     syncTvkUI();
 

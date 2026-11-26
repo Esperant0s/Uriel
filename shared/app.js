@@ -1940,7 +1940,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ---- Settings: the categories, back on phones, and search (app/settings.js) ----
   const settingsPart = /** @type {UrielSettingsPart} */ ({});
-  function enterSettings() { return settingsPart.enterSettings(); }
+  function enterSettings() { initTvk(); return settingsPart.enterSettings(); }
   window.UrielApp.settings({ el, refreshStacks, reloadPluginsList }, settingsPart);
 
   // ---- Ctrl+Shift+R turns every plugin off (app/themes.js) ----
@@ -2259,10 +2259,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   checkToolsStatus(false);
   setLyricsEmpty(true);
   updateLyricsTranslationUI();
-  enterSettings();
   refreshStacks();
   requestAnimationFrame(() => requestAnimationFrame(refreshStacks));
-  initTvk();
   if (typeof m3cInit === 'function') m3cInit();
   requestAnimationFrame(() => requestAnimationFrame(() => updateNavIndicator(false)));
 
