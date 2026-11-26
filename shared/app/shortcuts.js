@@ -11,6 +11,15 @@ window.UrielApp.shortcuts = function ({ applyAudioSettings, closeModal, closeTvK
     return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!node.isContentEditable;
   }
 
+  // A button or switch reached with Tab gets Space like any other page. One that was just clicked with the
+  // mouse keeps focus too, but then Space should still play and pause.
+  function isFocusedControl(/** @type {EventTarget | null} */ target) {
+    const node = /** @type {HTMLElement} */ (target);
+    return !!node
+      && node.matches('button, a[href], summary, [role="button"], [role="switch"], [role="tab"], [role="menuitem"]')
+      && node.matches(':focus-visible');
+  }
+
   function adjustVolume(/** @type {number} */ delta) {
     state.volume = Math.max(0, Math.min(1, Math.round((state.volume + delta) * 100) / 100));
     state.isMuted = false;
@@ -20,7 +29,7 @@ window.UrielApp.shortcuts = function ({ applyAudioSettings, closeModal, closeTvK
   }
 
   window.addEventListener('keyup', (e) => {
-    if (e.code === 'Space' && !isTextInput(e.target)) {
+    if (e.code === 'Space' && !isTextInput(e.target) && !isFocusedControl(e.target)) {
       e.preventDefault();
     }
   }, true);
@@ -81,6 +90,7 @@ window.UrielApp.shortcuts = function ({ applyAudioSettings, closeModal, closeTvK
     }
 
     if (e.code === 'Space') {
+      if (isFocusedControl(e.target)) return;
       e.preventDefault();
       if (syncState && syncState.active && syncState.currentIndex < syncState.lines.length) {
         handleSyncLineClick(syncState.currentIndex);
