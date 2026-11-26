@@ -503,6 +503,25 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   migrateAddedAt();
 
+  // Favourites, playlists and history are written once a burst of changes is over: each heart or playlist edit
+  // wrote the whole list (thousands of songs) to storage right away. Written at once when the app is hidden, as
+  // a phone can stop it soon after. (function and var: parts can save while they start)
+  /** @type {Set<'favorites' | 'playlists' | 'history'>} */
+  var pendingLibrarySaves = new Set();
+  var librarySaveTimer = 0;
+  function flushLibrarySaves() {
+    clearTimeout(librarySaveTimer);
+    librarySaveTimer = 0;
+    for (const key of pendingLibrarySaves) localStorage.setItem(`devsize_${key}`, JSON.stringify(state[key]));
+    pendingLibrarySaves.clear();
+  }
+  function saveLibrary(/** @type {'favorites' | 'playlists' | 'history'} */ key) {
+    pendingLibrarySaves.add(key);
+    if (!librarySaveTimer) librarySaveTimer = window.setTimeout(flushLibrarySaves, 250);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushLibrarySaves(); });
+  window.addEventListener('pagehide', flushLibrarySaves);
+
   applyFont(state.riffFont);
 
   if (window.electronAPI && window.electronAPI.getServerPort) {
@@ -1671,7 +1690,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function renderLocalView(forceFetch = true) { return libraryPart.renderLocalView(forceFetch); }
   /** @template {{ name: string }} I @param {string} kind @param {I[]} items @returns {I[]} */
   function sortedLibrary(kind, items) { return libraryPart.sortedLibrary(kind, items); }
-  window.UrielApp.library({ showRecommendations, artistPlays, el, isFavoriteSong, isPhoneApp, matchesTrackQuery, renderArtistsTab, renderPlaylistsList, renderSavedAlbums, renderTracks, scheduleQueueSave, showToast, state, Tm, tokenUrl }, libraryPart);
+  window.UrielApp.library({ showRecommendations, artistPlays, el, isFavoriteSong, isPhoneApp, matchesTrackQuery, renderArtistsTab, renderPlaylistsList, renderSavedAlbums, renderTracks, saveLibrary, scheduleQueueSave, showToast, state, Tm, tokenUrl }, libraryPart);
   const { updateFavoritesBadge, getTrackSortMode, setTrackSortMode, stampAddedAt, syncSortDropdown, setupSortDropdown, getLibrarySort, importLocalFiles } = libraryPart;
 
   // ---- "Recommended for you" under playlists and Liked songs (app/recommendations.js) ----
@@ -1719,7 +1738,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function importSharedPlaylist(/** @type {string} */ text) { return playlistsPart.importSharedPlaylist(text); }
   function removeTrackFromCurrentPlaylist(/** @type {UrielTrack} */ track) { return playlistsPart.removeTrackFromCurrentPlaylist(track); }
   function openAddToPlaylistModal(/** @type {UrielTrack | null} */ track, /** @type {UrielTrack[] | null} */ many = null) { return playlistsPart.openAddToPlaylistModal(track, many); }
-  window.UrielApp.playlists({ showRecommendations, canReorder, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, openModal, playTrack, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, syncSortDropdown, T, Tf, Tm, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, playlistsPart);
+  window.UrielApp.playlists({ showRecommendations, canReorder, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, openModal, playTrack, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, saveLibrary, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, syncSortDropdown, T, Tf, Tm, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, playlistsPart);
   const { renderPlaylistCover, createPlaylist } = playlistsPart;
   const { refreshPlaylistDownloads, deleteCurrentPlaylist } = playlistsPart;
 
@@ -2336,7 +2355,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     pl.tracks = dedupeTracks(pl.tracks, isSameTrack, getTrackCanonicalId);
     const removed = before - pl.tracks.length;
     if (!removed) return;
-    localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+    saveLibrary('playlists');
     openPlaylistDetail(pl.id);
     renderPlaylistsList();
     showToast(removed === 1 ? Tm('Removed 1 duplicate') : Tm('Removed {0} duplicates', removed));
@@ -2487,7 +2506,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   emitPluginEvent('ready');
 
   // ---- Core API for the iPhone interface (mobile/ui), which draws its own screens on this engine ----
-  const savePlaylists = () => { localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists)); renderPlaylistsList(); window.dispatchEvent(new Event('uriel:library')); };
+  const savePlaylists = () => { saveLibrary('playlists'); renderPlaylistsList(); window.dispatchEvent(new Event('uriel:library')); };
   window.UrielCore = {
     state,
     audio: el.nativeAudio,
@@ -2538,7 +2557,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     closeModal: (/** @type {HTMLElement | null} */ m) => closeModal(m),
     importPlaylist(/** @type {string} */ name, /** @type {UrielTrack[]} */ tracks, { cover = '', description = '' } = {}) {
       const pl = createPlaylist(name, tracks || [], cover, { open: false });
-      if (pl && description) { pl.description = description; localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists)); }
+      if (pl && description) { pl.description = description; saveLibrary('playlists'); }
       if (pl) window.dispatchEvent(new Event('uriel:library'));
       return pl;
     },

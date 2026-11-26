@@ -3,7 +3,7 @@
 // and the counts beside them. Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielLibraryPart} out */
-window.UrielApp.library = function ({ showRecommendations, artistPlays, el, isFavoriteSong, isPhoneApp, matchesTrackQuery, renderArtistsTab, renderPlaylistsList, renderSavedAlbums, renderTracks, scheduleQueueSave, showToast, state, Tm, tokenUrl }, out) {
+window.UrielApp.library = function ({ showRecommendations, artistPlays, el, isFavoriteSong, isPhoneApp, matchesTrackQuery, renderArtistsTab, renderPlaylistsList, renderSavedAlbums, renderTracks, saveLibrary, scheduleQueueSave, showToast, state, Tm, tokenUrl }, out) {
   function toggleFavoriteTrack(/** @type {UrielTrack} */ track) {
     if (!track) return;
     const exists = isFavoriteSong(track);
@@ -14,7 +14,7 @@ window.UrielApp.library = function ({ showRecommendations, artistPlays, el, isFa
       state.favorites.unshift(stampAddedAt(track));
     }
     
-    localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
+    saveLibrary('favorites');
     updateFavoritesBadge();
     updateFavoriteIcon();
     if (state.currentView === 'favorites') renderFavoritesView();
