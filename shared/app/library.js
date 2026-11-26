@@ -227,8 +227,16 @@ window.UrielApp.library = function ({ showRecommendations, artistPlays, checkOff
     setupSortDropdown(kind, sel);
   });
 
+  // (var: the view can render before this line has run)
+  var historySearchInput = /** @type {HTMLInputElement | null} */ (document.getElementById('history-search-input'));
   function renderHistoryView() {
-    if (el.historyTracksList) renderTracks(el.historyTracksList, state.history, 'history');
+    const query = historySearchInput ? normalizeSearch(historySearchInput.value) : '';
+    const list = query ? state.history.filter((/** @type {UrielTrack} */ t) => matchesTrackQuery(t, query)) : state.history;
+    if (el.historyTracksList) renderTracks(el.historyTracksList, list, 'history');
+  }
+  if (historySearchInput) {
+    let historyFilterTimer = 0;
+    historySearchInput.addEventListener('input', () => { clearTimeout(historyFilterTimer); historyFilterTimer = window.setTimeout(renderHistoryView, 120); });
   }
 
   let queueRerender = 0;
