@@ -786,6 +786,8 @@ window.UrielApp.lyricsView = function ({ capMap, lyricsSourcePref, el, fetchAndU
           if (lineEl._lyricDist !== dist) {
             lineEl._lyricDist = dist;
             lineEl.style.setProperty('--dist', String(dist));
+            // only the few lines around the sung one are blurred; a blur on every line was costly to draw
+            lineEl.classList.toggle('far', dist > 3);
           }
         }
         if (idx === activeIndex) {

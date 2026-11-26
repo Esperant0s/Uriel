@@ -2258,9 +2258,10 @@ body.no-page-glow .artist-hero { background: var(--md-sys-color-surface-containe
   overflow-wrap: anywhere;
   word-break: normal;
   opacity: max(.25, calc(1 - var(--dist, 0) * .2));
-  filter: blur(calc(min(var(--dist, 0), 4) * .8px));
+  filter: blur(calc(min(var(--dist, 0), 3) * .8px));
   transition: opacity var(--lyric-duration, 0.45s) var(--lyric-ease, cubic-bezier(0.65, 0, 0.35, 1)), filter var(--lyric-duration, 0.45s) var(--lyric-ease, cubic-bezier(0.65, 0, 0.35, 1)), transform var(--lyric-duration, 0.45s) var(--lyric-ease, cubic-bezier(0.65, 0, 0.35, 1));
 }
+.lyric-line.far { filter: none; }
 .lyric-line:hover {
   opacity: 1;
   filter: none;
