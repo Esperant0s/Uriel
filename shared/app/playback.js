@@ -182,6 +182,8 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
     visualizerPart.resetScrubber();
 
     state.loadToken++;
+    // the song before ended by itself: this one starts at full volume, with no fade-in in between
+    playback.gaplessToken = state._isNaturalEnding ? state.loadToken : -1;
     state.queueRestorePosition = 0; // a place in the song before this one (Play reads it before it gets here)
     const currentToken = state.loadToken;
     if (advancing || SKIP_CONTEXTS.has(context || '')) skipOnFailToken = currentToken;
@@ -609,7 +611,10 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
     }
     if (curToken !== smoothFadeToken) return;
 
-    if (playback.crossfadeFadeInPending) {
+    // only its first start: a play after a pause still fades in
+    const gapless = playback.gaplessToken === state.loadToken;
+    playback.gaplessToken = -1;
+    if (playback.crossfadeFadeInPending || gapless) {
       if (audioEngine && audioEngine.fadeGain && audioEngine.ctx) {
         try {
           audioEngine.fadeGain.gain.cancelScheduledValues(audioEngine.ctx.currentTime);
@@ -651,7 +656,7 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
       });
     }
 
-    if (!playback.crossfadeFadeInPending && audioEngine && audioEngine.fadeGain && audioEngine.ctx) {
+    if (!playback.crossfadeFadeInPending && !gapless && audioEngine && audioEngine.fadeGain && audioEngine.ctx) {
       try {
         const ct = audioEngine.ctx.currentTime;
         audioEngine.fadeGain.gain.setTargetAtTime(1, ct, 0.05);

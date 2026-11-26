@@ -612,6 +612,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // the playing song is fading out for Crossfade, and the next one should fade in when it starts
     crossfadeTriggered: false,
     crossfadeFadeInPending: false,
+    gaplessToken: -1,
     // the progress bar's knob is being dragged
     isDraggingScrubber: false,
     // bumped when another song starts, so an album still being looked up stops queueing itself
