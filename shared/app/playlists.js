@@ -408,20 +408,22 @@ window.UrielApp.playlists = function ({ showRecommendations, canReorder, closeMo
   const btnShufflePlaylist = document.getElementById('btn-shuffle-playlist');
   if (btnShufflePlaylist) btnShufflePlaylist.addEventListener('click', () => playOpenPlaylist(true));
 
+  // puts the songs that aren't favourites yet at the top, in their order. One index of the favourites for all
+  // of them: asking isFavoriteSong after each add built it again per song.
+  function addFavorites(/** @type {UrielTrack[]} */ tracks) {
+    const index = favoriteIndex(state.favorites);
+    const fresh = dedupeFavoriteTracks(tracks.filter((t) => t && !index.has(t)));
+    state.favorites.unshift(...fresh.map(stampAddedAt));
+    return fresh.length;
+  }
+
   (function setupFavAllPlaylist() {
     const btn = document.getElementById('btn-fav-all-playlist');
     if (!btn) return;
     btn.addEventListener('click', () => {
       const pl = state.playlists.find((/** @type {UrielPlaylist} */ p) => p.id === state.currentPlaylistId);
       if (!pl || !pl.tracks) return;
-      let added = 0;
-      for (let i = pl.tracks.length - 1; i >= 0; i--) {
-        const track = pl.tracks[i];
-        if (!isFavoriteSong(track)) {
-          state.favorites.unshift(stampAddedAt(track));
-          added++;
-        }
-      }
+      const added = addFavorites(pl.tracks);
       localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
       updateFavoritesBadge();
       updateFavoriteIcon();
@@ -482,10 +484,7 @@ window.UrielApp.playlists = function ({ showRecommendations, canReorder, closeMo
       rerenderMultiSelectView();
     });
     on('multi-select-fav', () => {
-      let added = 0;
-      multiSel.tracks.forEach((/** @type {UrielTrack} */ t) => {
-        if (!isFavoriteSong(t)) { state.favorites.unshift(stampAddedAt(t)); added++; }
-      });
+      const added = addFavorites(Array.from(multiSel.tracks.values()));
       localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
       updateFavoritesBadge();
       updateFavoriteIcon();
