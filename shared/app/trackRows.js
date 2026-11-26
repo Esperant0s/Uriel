@@ -4,7 +4,7 @@
 // calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielTrackRowsPart} out */
-window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, songRadioEnabled, sortTracksFor, startSongRadio, state, T, Tf, THUMB_FALLBACK, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, out) {
+window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, queuePlayNext, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, songRadioEnabled, sortTracksFor, startSongRadio, state, T, Tf, THUMB_FALLBACK, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, out) {
   function createTrackRow(/** @type {UrielTrack} */ track, /** @type {number} */ idx, /** @type {string} */ currentCanonicalId, /** @type {string} */ context, /** @type {UrielTrack[]} */ tracks, /** @type {HTMLElement} */ container) {
       const row = document.createElement('div');
       row.className = 'track-row';
@@ -276,12 +276,7 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, drag
       { label: 'Play', run: () => row.click() },
       { label: 'Play next', run: () => {
         if (!state.queue.length || state.queueIndex < 0) { playTrack(track); return; }
-        // in place: the queue stays the same array, so a My Wave top-up still loading for it keeps going
-        for (let i = state.queue.length - 1; i > state.queueIndex; i--) {
-          if (isSameTrack(state.queue[i], track)) state.queue.splice(i, 1);
-        }
-        state.queue.splice(state.queueIndex + 1, 0, track);
-        updateQueueBadge();
+        queuePlayNext([track]);
         showToast(Tm('Playing next'), 'success');
       } },
       { label: 'Add to queue', run: () => {

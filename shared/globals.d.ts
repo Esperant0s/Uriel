@@ -686,6 +686,7 @@ declare global {
   }
   interface UrielPlaybackPart {
     playTrack(track: UrielTrack, queueList?: UrielTrack[] | null, startIndex?: number, context?: string | null): Promise<void>;
+    queuePlayNext(tracks: UrielTrack[]): void;
     shuffleQueue(): void;
     unshuffleQueue(): void;
     pauseSmooth(): void;

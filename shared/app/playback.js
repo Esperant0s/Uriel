@@ -48,6 +48,24 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
     state.queueHistory = [0];
   }
 
+  // Play next a few times plays them in the order they were picked (first in, first out), until the song changes
+  let playNextCursor = { token: -1, queue: /** @type {UrielTrack[] | null} */ (null), at: 0 };
+  function queuePlayNext(/** @type {UrielTrack[]} */ tracks) {
+    const q = state.queue;
+    const c = playNextCursor;
+    let at = c.token === state.loadToken && c.queue === q && c.at > state.queueIndex && c.at <= q.length ? c.at : state.queueIndex + 1;
+    // a single song that was coming later moves up instead of playing twice
+    if (tracks.length === 1) {
+      for (let i = q.length - 1; i > state.queueIndex; i--) {
+        if (isSameTrack(q[i], tracks[0])) { q.splice(i, 1); if (i < at) at--; }
+      }
+    }
+    // in place: the queue stays the same array, so a My Wave top-up still loading for it keeps going
+    q.splice(at, 0, ...tracks);
+    playNextCursor = { token: state.loadToken, queue: q, at: at + tracks.length };
+    updateQueueBadge();
+  }
+
   // back to the order from before shuffle; songs added since keep their place after it
   function unshuffleQueue() {
     const before = state.unshuffledQueue;
@@ -1172,6 +1190,6 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
   window.addEventListener('pointercancel', (e) => endScrub(e, false));
 
   /** @type {UrielPlaybackPart} */
-  const api = { playTrack, shuffleQueue, unshuffleQueue, pauseSmooth, playSmooth, togglePlayPause, restoreQueueAt, adoptQueueAt, queueFinished, playNext, playPrev, prefetchNextQueueTrack, skipUnplayable, retryFresh, showPlayFailure };
+  const api = { playTrack, queuePlayNext, shuffleQueue, unshuffleQueue, pauseSmooth, playSmooth, togglePlayPause, restoreQueueAt, adoptQueueAt, queueFinished, playNext, playPrev, prefetchNextQueueTrack, skipUnplayable, retryFresh, showPlayFailure };
   Object.assign(out, api);
 };
