@@ -35,8 +35,8 @@ window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, ex
     if (entry) restoreScroll(entry.scrollTop);
   }
 
-  // the page is drawn a frame later, and an artist or album may still be loading its songs: keep trying for a
-  // moment until the page is tall enough to scroll that far
+  // an artist or album may still be loading its songs: keep trying for a moment until the page is tall enough to
+  // scroll that far
   function restoreScroll(/** @type {number} */ top) {
     const main = document.querySelector('.main-content');
     if (!main || !top) return;
@@ -45,7 +45,7 @@ window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, ex
       main.scrollTop = top;
       if (Math.abs(main.scrollTop - top) > 2 && ++tries < 30) setTimeout(attempt, 50);
     };
-    requestAnimationFrame(() => requestAnimationFrame(attempt));
+    setTimeout(attempt, 0);
   }
 
   function switchView(/** @type {string} */ viewName) {
