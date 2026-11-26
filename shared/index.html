@@ -401,6 +401,23 @@
             <h2>My files</h2>
             <span class="view-subtitle" id="local-subtitle">0 songs in library</span>
           </div>
+          <select class="pill-select" id="local-sort" title="Sort my files" aria-label="Sort my files" hidden>
+            <option value="manual">Default order</option>
+            <option value="added-desc">Date added (newest)</option>
+            <option value="title-asc">Title (A-Z)</option>
+            <option value="title-desc">Title (Z-A)</option>
+            <option value="artist-asc">Artist (A-Z)</option>
+            <option value="album-asc">Album</option>
+            <option value="duration-asc">Duration (shortest)</option>
+          </select>
+          <div class="m3-dropdown sort-dropdown" id="local-sort-dropdown">
+            <button class="m3-dropdown-trigger" id="local-sort-trigger" type="button" title="Sort my files" aria-label="Sort my files" aria-haspopup="listbox">
+              <svg class="sort-dropdown-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="7" y1="12" x2="17" y2="12"></line><line x1="10" y1="18" x2="14" y2="18"></line></svg>
+              <span id="local-sort-label">Default order</span>
+              <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="m3-dropdown-menu" id="local-sort-menu" role="listbox" aria-label="Sort my files"></div>
+          </div>
           <div class="local-add-actions">
             <button class="btn-outline-pill" id="btn-add-local-folder" hidden>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>

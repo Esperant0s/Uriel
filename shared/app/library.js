@@ -56,7 +56,7 @@ window.UrielApp.library = function ({ showRecommendations, artistPlays, el, getT
   }
 
   /** @type {Record<string, string>} */
-  const TRACK_SORT_KEYS = { favorites: 'uriel_favorites_sort', playlist: 'uriel_playlist_sort' };
+  const TRACK_SORT_KEYS = { favorites: 'uriel_favorites_sort', playlist: 'uriel_playlist_sort', local: 'uriel_local_sort' };
 
   function getTrackSortMode(/** @type {string} */ kind) {
     const stored = localStorage.getItem(TRACK_SORT_KEYS[kind]) || '';
@@ -273,7 +273,8 @@ window.UrielApp.library = function ({ showRecommendations, artistPlays, el, getT
     updateLocalBadge();
     scheduleLocalCoverRefresh();
     const query = el.localSearchInput ? normalizeSearch(el.localSearchInput.value) : '';
-    let filtered = state.localTracks || [];
+    let filtered = sortTracksFor('local', state.localTracks || []);
+    if (localSort) { localSort.value = getTrackSortMode('local'); syncSortDropdown('local'); }
     if (query) {
       filtered = filtered.filter((/** @type {UrielTrack} */ t) => matchesTrackQuery(t, query));
     }
@@ -300,6 +301,18 @@ window.UrielApp.library = function ({ showRecommendations, artistPlays, el, getT
         renderTracks(el.localTracksList, filtered, 'local');
       }
     }
+  }
+
+  // (var: the view can render before this line has run)
+  var localSort = /** @type {HTMLSelectElement | null} */ (document.getElementById('local-sort'));
+  if (localSort) {
+    const sel = localSort;
+    sel.addEventListener('change', () => {
+      setTrackSortMode('local', sel.value);
+      renderLocalView(false);
+    });
+    sel.value = getTrackSortMode('local');
+    setupSortDropdown('local', sel);
   }
 
   if (el.localSearchInput) {

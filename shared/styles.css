@@ -8721,9 +8721,9 @@ body.hide-artists-tab #nav-artists { display: none !important; }
 .sort-dropdown-icon { flex: none; color: var(--md-sys-color-on-surface-variant); }
 .sort-dropdown .m3-dropdown-menu { min-width: 210px; right: auto; z-index: 300; }
 .sort-dropdown .m3-dropdown-option { font-size: calc(13px * var(--font-scale, 1)); white-space: nowrap; }
-/* the Favorites header hides its title block (a div); the sort menu is a div too, at the right edge */
-#view-favorites .view-header > div.sort-dropdown { display: block !important; }
-#favorites-sort-dropdown .m3-dropdown-menu { left: auto; right: 0; }
+/* the Favorites and My files headers hide their title block (a div); the sort menu is a div too, at the right edge */
+#view-favorites .view-header > div.sort-dropdown, #view-local .view-header > div.sort-dropdown { display: block !important; }
+#favorites-sort-dropdown .m3-dropdown-menu, #local-sort-dropdown .m3-dropdown-menu { left: auto; right: 0; }
 /* Albums and Artists tabs, and the playlists list in the drawer (#19) */
 #albums-sort-dropdown .m3-dropdown-menu, #artists-sort-dropdown .m3-dropdown-menu { left: auto; right: 0; }
 #view-albums .view-header, #view-artists .view-header { gap: 12px; }

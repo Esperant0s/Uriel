@@ -7672,7 +7672,9 @@ const server = http.createServer(guardHandler(async (/** @type {import('http').I
         platform: 'local',
         title: item.title,
         artist: item.artist,
+        album: item.album || '',
         duration: Number(item.duration) || 0,
+        addedAt: Number(item.addedAt) || 0,
         // 'imported' (copied into Uriel) or where a found song is: 'music', 'downloads', 'device', 'files'
         source: item.source || 'imported',
         thumbnail: fs.existsSync(localCoverPath(item.id)) ? withToken(`${serverOrigin()}/api/local-cover?id=${encodeURIComponent(item.id)}`) : ''
