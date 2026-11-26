@@ -8997,6 +8997,19 @@ body.perf .dl-mode-tab, body.perf .cc-float-time { transition: none !important; 
 #search-results-container[data-filter="albums"] #search-artist-card-container,
 #search-results-container[data-filter="albums"] #search-tracks-list { display: none !important; }
 
+/* Search: the top result and More results */
+.search-top-result { display: flex; align-items: center; gap: 16px; max-width: 520px; margin-bottom: 20px; padding: 16px; border-radius: 24px; background: var(--md-sys-color-surface-container); cursor: pointer; transition: background .15s; }
+.search-top-result:hover, .search-top-result:focus-visible { background: var(--md-sys-color-surface-container-high); }
+.search-top-cover { width: 88px; height: 88px; flex-shrink: 0; border-radius: 16px; object-fit: cover; background: var(--md-sys-color-surface-container-highest); }
+.search-top-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.search-top-title { font-size: calc(22px * var(--font-scale, 1)); font-weight: 600; color: var(--md-sys-color-on-surface); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-top-sub { font-size: 14px; color: var(--md-sys-color-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-top-play { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.search-more-btn { display: block; margin: 16px auto 8px; }
+#search-results-container:not([data-filter="all"]) #search-top-result,
+#search-results-container[data-filter="artists"] .search-more-btn,
+#search-results-container[data-filter="albums"] .search-more-btn { display: none !important; }
+
 /* Search: recent searches under the empty box */
 .search-recents { position: absolute; top: calc(100% + 6px); left: 0; right: 0; padding: 6px; border-radius: 20px; background: var(--md-sys-color-surface-container-highest-solid); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); }
 .search-recents[hidden] { display: none; }
