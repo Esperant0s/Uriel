@@ -58,13 +58,28 @@ window.UrielApp.library = function ({ showRecommendations, artistPlays, el, getT
   /** @type {Record<string, string>} */
   const TRACK_SORT_KEYS = { favorites: 'uriel_favorites_sort', playlist: 'uriel_playlist_sort', local: 'uriel_local_sort' };
 
+  // each playlist keeps its own order (the open one's), in one map by playlist id; uriel_playlist_sort is the
+  // order all playlists shared before, still used by the ones never sorted since
+  function playlistSorts() {
+    try { return JSON.parse(localStorage.getItem('uriel_playlist_sorts') || '{}') || {}; } catch (e) { return {}; }
+  }
+
   function getTrackSortMode(/** @type {string} */ kind) {
-    const stored = localStorage.getItem(TRACK_SORT_KEYS[kind]) || '';
+    let stored = '';
+    if (kind === 'playlist' && state.currentPlaylistId) stored = playlistSorts()[state.currentPlaylistId] || '';
+    if (!stored) stored = localStorage.getItem(TRACK_SORT_KEYS[kind]) || '';
     return TRACK_SORT_MODES.includes(stored) ? stored : 'manual';
   }
 
   function setTrackSortMode(/** @type {string} */ kind, /** @type {string} */ mode) {
-    localStorage.setItem(TRACK_SORT_KEYS[kind], TRACK_SORT_MODES.includes(mode) ? mode : 'manual');
+    const value = TRACK_SORT_MODES.includes(mode) ? mode : 'manual';
+    if (kind === 'playlist' && state.currentPlaylistId) {
+      const all = playlistSorts();
+      all[state.currentPlaylistId] = value;
+      localStorage.setItem('uriel_playlist_sorts', JSON.stringify(all));
+      return;
+    }
+    localStorage.setItem(TRACK_SORT_KEYS[kind], value);
   }
 
   // the last sort of each list, so a row click or a redraw doesn't sort a few thousand songs again. The manual
