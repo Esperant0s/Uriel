@@ -163,6 +163,19 @@ window.UrielApp.playlists = function ({ showRecommendations, canReorder, closeMo
     return newPl;
   }
 
+  // the open playlist's song list and its count, without the rest of the page (cover, colours, suggestions)
+  function renderPlaylistTracks(/** @type {UrielPlaylist} */ pl) {
+    const query = el.playlistSearchInput ? normalizeSearch(el.playlistSearchInput.value) : '';
+    let filtered = sortTracksFor('playlist', pl.tracks);
+    if (query) {
+      filtered = filtered.filter((/** @type {UrielTrack} */ t) => matchesTrackQuery(t, query));
+    }
+    const totalSec = (pl.tracks || []).reduce((/** @type {number} */ acc, /** @type {UrielTrack} */ t) => acc + (t.duration || 0), 0);
+    const durStr = totalSec > 0 ? ` • ${formatDuration(totalSec)}` : '';
+    if (el.playlistDetailCount) el.playlistDetailCount.textContent = (query ? `${filtered.length} of ${pl.tracks.length} songs` : `${pl.tracks.length} songs`) + durStr;
+    if (el.playlistTracksList) renderTracks(el.playlistTracksList, filtered, 'playlist');
+  }
+
   function openPlaylistDetail(/** @type {string} */ playlistId) {
     const pl = state.playlists.find((/** @type {UrielPlaylist} */ p) => p.id === playlistId);
     if (!pl) return;
@@ -172,17 +185,10 @@ window.UrielApp.playlists = function ({ showRecommendations, canReorder, closeMo
     state.currentPlaylistId = playlistId;
     if (el.playlistDetailTitle) el.playlistDetailTitle.textContent = pl.name;
     const query = el.playlistSearchInput ? normalizeSearch(el.playlistSearchInput.value) : '';
-    let filtered = sortTracksFor('playlist', pl.tracks);
-    if (query) {
-      filtered = filtered.filter((/** @type {UrielTrack} */ t) => matchesTrackQuery(t, query));
-    }
     if (el.playlistSort) { el.playlistSort.value = getTrackSortMode('playlist'); syncSortDropdown('playlist'); }
     renderPlaylistDescription(pl);
     renderPlaylistDuplicateButton(pl);
     renderPlaylistSource(pl);
-    const totalSec = (pl.tracks || []).reduce((/** @type {number} */ acc, /** @type {UrielTrack} */ t) => acc + (t.duration || 0), 0);
-    const durStr = totalSec > 0 ? ` • ${formatDuration(totalSec)}` : '';
-    if (el.playlistDetailCount) el.playlistDetailCount.textContent = (query ? `${filtered.length} of ${pl.tracks.length} songs` : `${pl.tracks.length} songs`) + durStr;
     const detailCover = document.getElementById('playlist-detail-cover');
     if (detailCover) renderPlaylistCover(detailCover, pl, 160);
     const coverSrc = (pl && pl.cover) ? pl.cover : ((pl.tracks && pl.tracks[0]) ? getTrackThumbUrl(pl.tracks[0]) : '');
@@ -205,7 +211,7 @@ window.UrielApp.playlists = function ({ showRecommendations, canReorder, closeMo
       }
     }
     if (opening) { const main = document.querySelector('.main-content'); if (main) main.scrollTop = 0; }
-    if (el.playlistTracksList) renderTracks(el.playlistTracksList, filtered, 'playlist');
+    renderPlaylistTracks(pl);
     if (!query) showRecommendations('playlist', pl);
     switchView('playlist-detail');
     renderPlaylistsList();
@@ -531,7 +537,10 @@ window.UrielApp.playlists = function ({ showRecommendations, canReorder, closeMo
     if (at >= 0) pl.tracks.splice(at, 1);
     else pl.tracks = pl.tracks.filter((/** @type {UrielTrack} */ t) => !isSameTrack(t, track));
     localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
-    if (state.currentPlaylistId) openPlaylistDetail(state.currentPlaylistId);
+    // only the list is drawn again, where it was scrolled to: opening the whole playlist again redid its cover
+    // colours and suggestions for one song
+    renderPlaylistTracks(pl);
+    renderPlaylistsList();
   }
 
   function deleteCurrentPlaylist() {
