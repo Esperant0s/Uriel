@@ -3007,6 +3007,7 @@ html:not(.is-mobile) body:not(.mini) #btn-next { margin-right: 8px; }
 }
 .command-palette-hint {
   flex: none;
+  margin-left: auto;
   max-width: 45%;
   overflow: hidden;
   text-overflow: ellipsis;

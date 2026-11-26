@@ -3,7 +3,7 @@
 // calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps */
-window.UrielApp.shortcuts = function ({ applyAudioSettings, closeModal, closeTvKaraoke, el, goBack, handleSyncLineClick, openTvKaraoke, persistVolumeState, playNext, playPrev, resetTvIdleTimer, state, syncState, syncVolumeControls, toggleMiniWindow, togglePlayPause }) {
+window.UrielApp.shortcuts = function ({ applyAudioSettings, closeModal, closeTvKaraoke, el, goBack, handleSyncLineClick, openModal, openTvKaraoke, persistVolumeState, playNext, playPrev, resetTvIdleTimer, state, syncState, syncVolumeControls, toggleMiniWindow, togglePlayPause }) {
   function isTextInput(/** @type {EventTarget | null} */ target) {
     if (!target) return false;
     const node = /** @type {HTMLElement} */ (target);
@@ -26,6 +26,26 @@ window.UrielApp.shortcuts = function ({ applyAudioSettings, closeModal, closeTvK
     syncVolumeControls();
     persistVolumeState();
     applyAudioSettings();
+  }
+
+  // a button's keys show in its tooltip while the pointer is on it. Only then: the tooltip is translated text the
+  // language switch looks after, so it gets its own words back on leaving.
+  const BUTTON_KEYS = {
+    'btn-play-pause': 'Space', 'btn-next': 'Ctrl+→', 'btn-prev': 'Ctrl+←', 'btn-shuffle': 'H', 'btn-repeat': 'R',
+    'btn-toggle-lyrics-panel': 'L', 'btn-volume-mute': 'M', 'btn-mini-player': 'P', 'btn-tv-karaoke': 'F'
+  };
+  for (const [id, keys] of Object.entries(BUTTON_KEYS)) {
+    const btn = document.getElementById(id);
+    if (!btn) continue;
+    btn.setAttribute('aria-keyshortcuts', keys.replace('Ctrl', 'Control').replace('→', 'ArrowRight').replace('←', 'ArrowLeft'));
+    let plain = '';
+    btn.addEventListener('pointerenter', () => {
+      plain = btn.title;
+      if (plain) btn.title = `${plain} (${keys})`;
+    });
+    btn.addEventListener('pointerleave', () => {
+      if (plain && btn.title === `${plain} (${keys})`) btn.title = plain;
+    });
   }
 
   window.addEventListener('keyup', (e) => {
@@ -90,6 +110,12 @@ window.UrielApp.shortcuts = function ({ applyAudioSettings, closeModal, closeTvK
       } else {
         togglePlayPause();
       }
+      return;
+    }
+
+    if (!inInput && e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      openModal(document.getElementById('shortcuts-modal'));
       return;
     }
 

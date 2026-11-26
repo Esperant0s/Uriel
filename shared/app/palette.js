@@ -14,8 +14,19 @@ window.UrielApp.palette = function ({ T, Tf, closeModal, el, escapeHtml, getTrac
       { label: 'Open discover', hint: 'View', run: () => switchView('discover') },
       { label: 'Open settings', hint: 'View', run: () => switchView('settings') },
       { label: 'Audio settings', hint: 'Audio', run: () => openAudioTab('tempo') },
-      { label: 'Sleep timer', hint: 'Audio', run: () => openAudioTab('sleep') }
+      { label: 'Sleep timer', hint: 'Audio', run: () => openAudioTab('sleep') },
+      { label: 'Play / Pause', hint: 'Playback', keys: 'Space', run: () => press('btn-play-pause') },
+      { label: 'Next song', hint: 'Playback', keys: 'Ctrl+→', run: () => press('btn-next') },
+      { label: 'Previous song', hint: 'Playback', keys: 'Ctrl+←', run: () => press('btn-prev') },
+      { label: 'Shuffle', hint: 'Playback', keys: 'H', run: () => press('btn-shuffle') },
+      { label: 'Repeat', hint: 'Playback', keys: 'R', run: () => press('btn-repeat') },
+      { label: 'Lyrics', hint: 'View', keys: 'L', run: () => press('btn-toggle-lyrics-panel') },
+      { label: 'Keyboard shortcuts', hint: 'Help', keys: '?', run: () => openModal(document.getElementById('shortcuts-modal')) }
     ];
+  }
+  function press(/** @type {string} */ id) {
+    const btn = document.getElementById(id);
+    if (btn) btn.click();
   }
 
   function buildCommandPaletteRows(/** @type {string} */ query) {
@@ -23,7 +34,7 @@ window.UrielApp.palette = function ({ T, Tf, closeModal, el, escapeHtml, getTrac
     const rows = [];
     // actions are found by their name in the UI language or in English
     const actions = paletteActions().filter(a => !q || normalizeSearch(a.label).includes(q) || normalizeSearch(T(a.label)).includes(q));
-    for (const action of actions) rows.push({ group: 'Actions', label: T(action.label), hint: T(action.hint), run: action.run });
+    for (const action of actions) rows.push({ group: 'Actions', label: T(action.label), hint: T(action.hint), keys: action.keys, run: action.run });
     if (state.playlists.length) {
       const playlists = state.playlists
         .filter((/** @type {UrielPlaylist} */ p) => p && typeof p.name === 'string' && (!q || normalizeSearch(p.name).includes(q)))
@@ -110,6 +121,7 @@ window.UrielApp.palette = function ({ T, Tf, closeModal, el, escapeHtml, getTrac
       html += `<button type="button" class="command-palette-row${i === 0 ? ' active' : ''}" data-palette-index="${i}" style="--row-i:${delay}">
         <span class="command-palette-label">${escapeHtml(row.label)}</span>
         <span class="command-palette-hint">${escapeHtml(row.hint || '')}</span>
+        ${row.keys ? `<kbd class="command-palette-key">${escapeHtml(row.keys)}</kbd>` : ''}
       </button>`;
     });
     el.commandPaletteResults.innerHTML = html;

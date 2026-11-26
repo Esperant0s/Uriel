@@ -1999,7 +1999,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // ---- keyboard shortcuts (app/shortcuts.js) ----
-  window.UrielApp.shortcuts({ applyAudioSettings, closeModal, closeTvKaraoke, el, goBack, handleSyncLineClick, openTvKaraoke, persistVolumeState, playNext, playPrev, resetTvIdleTimer, state, syncState, syncVolumeControls, toggleMiniWindow, togglePlayPause });
+  window.UrielApp.shortcuts({ applyAudioSettings, closeModal, closeTvKaraoke, el, goBack, handleSyncLineClick, openModal, openTvKaraoke, persistVolumeState, playNext, playPrev, resetTvIdleTimer, state, syncState, syncVolumeControls, toggleMiniWindow, togglePlayPause });
 
   function createWavyProgress(/** @type {HTMLElement} */ container) {
     const W = 240, H = 12, WL = 16; let d = `M0 ${H/2}`;
