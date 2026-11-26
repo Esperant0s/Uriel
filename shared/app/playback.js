@@ -576,8 +576,7 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
     if ('mediaSession' in navigator) {
       navigator.mediaSession.playbackState = 'playing';
     }
-    sendStateToServer();
-    updateMediaSession();
+    // the server state and the media session are sent by the 'play' handler
 
     resumeCrossfadeTail();
     initAudioContext();
@@ -934,8 +933,6 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
         if ('mediaSession' in navigator) {
           navigator.mediaSession.playbackState = 'playing';
         }
-        sendStateToServer();
-        updateMediaSession();
       }
       updateMediaPositionState();
       viz.hasDrawnPausedFrame = false;
