@@ -240,7 +240,7 @@ html.is-mobile .track-row .btn-row-art,
 html.is-mobile .track-row .track-row-duration { display: none !important; }
 /* a 4th button squeezed playlist titles to ~100px and put "remove" one mis-tap away; it's in the "..." menu */
 html.is-mobile .track-row .btn-row-remove-playlist { display: none !important; }
-html.is-mobile .track-row .btn-icon-pill { width: 36px !important; height: 36px !important; }
+html.is-mobile .track-row .btn-icon-pill { width: 44px !important; height: 44px !important; }
 html.is-mobile .results-header { flex-wrap: wrap !important; gap: 4px 8px !important; align-items: baseline !important; }
 html.is-mobile .results-title { font-size: 22px !important; line-height: 1.2 !important; flex: 1 1 100% !important; }
 html.is-mobile .results-count { font-size: 13px !important; }
@@ -380,8 +380,8 @@ html.is-mobile #right-panel .lyric-line.active .lyric-word.active-word { color: 
 
 /* ---------- touch: everything tappable is at least ~40px ---------- */
 html.is-mobile .track-row .btn-icon-pill { width: 40px !important; height: 40px !important; background: transparent !important; }
-html.is-mobile .playbar .btn-icon-pill, html.is-mobile .playbar .control-btn { min-width: 40px !important; min-height: 40px !important; }
-html.is-mobile .chip-btn { min-height: 36px !important; }
+html.is-mobile .playbar .btn-icon-pill, html.is-mobile .playbar .control-btn { min-width: 44px !important; min-height: 44px !important; }
+html.is-mobile .chip-btn { min-height: 44px !important; }
 /* the source switch is cut off above and below, so its buttons need the full height themselves */
 html.is-mobile .platform-btn { min-width: 44px; min-height: 36px; justify-content: center; }
 
@@ -410,7 +410,7 @@ html.is-mobile #right-panel:not(.lyrics-empty) .right-panel-title { font-size: 1
 html.is-mobile #right-panel:not(.lyrics-empty) .lyrics-header { justify-content: flex-start !important; }
 html.is-mobile .right-panel-header-actions { display: flex !important; align-items: center !important; justify-content: flex-end !important; gap: 6px !important; width: 100% !important; }
 html.is-mobile .np-tools-moved { display: flex !important; gap: 6px !important; padding: 0 !important; margin-right: auto !important; background: transparent !important; }
-html.is-mobile .np-tools-moved .lyrics-action-btn { width: 36px !important; height: 36px !important; }
+html.is-mobile .np-tools-moved .lyrics-action-btn { width: 44px !important; height: 44px !important; }
 html.is-mobile #right-panel .lyrics-header:empty, html.is-mobile #right-panel .lyrics-header:not(:has(*)) { display: none !important; }
 
 /* like button in Now Playing */
