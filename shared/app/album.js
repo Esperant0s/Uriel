@@ -85,6 +85,9 @@ window.UrielApp.album = function ({ Lib, T, Tf, Tm, createTrackRow, escapeHtml, 
   }
 
   let currentAlbumRunId = 0;
+  // the songs of the last albums opened, so going back to one shows them at once instead of a spinner
+  /** @type {Map<string, { success: boolean, tracks: UrielTrack[], album?: UrielAlbum, error?: string }>} */
+  const albumTracksCache = new Map();
 
   // An album from iTunes (its songs are found on YouTube when played), or a Daily Mix (album.type 'Daily Mix',
   // its songs already in album.tracks, playable as they are)
@@ -175,12 +178,22 @@ window.UrielApp.album = function ({ Lib, T, Tf, Tm, createTrackRow, escapeHtml, 
         if (album.title) q.set('title', album.title);
         if (album.artist) q.set('artist', album.artist);
         if (album.source) q.set('source', album.source);
-        const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/album-tracks?${q}`);
-        const data = await res.json();
-        if (currentAlbumRunId !== runId) return;
+        const key = q.toString();
+        let data = albumTracksCache.get(key);
+        if (data) {
+          // most recently used goes to the end
+          albumTracksCache.delete(key);
+          albumTracksCache.set(key, data);
+        } else {
+          const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/album-tracks?${q}`);
+          data = await res.json();
+          if (currentAlbumRunId !== runId) return;
 
-        if (!data || !data.success || !Array.isArray(data.tracks) || data.tracks.length === 0) {
-          throw new Error(data && data.error ? data.error : 'Failed to load album songs');
+          if (!data || !data.success || !Array.isArray(data.tracks) || data.tracks.length === 0) {
+            throw new Error(data && data.error ? data.error : 'Failed to load album songs');
+          }
+          albumTracksCache.set(key, data);
+          if (albumTracksCache.size > 30) albumTracksCache.delete(/** @type {string} */ (albumTracksCache.keys().next().value));
         }
         tracks = /** @type {UrielTrack[]} */ (data.tracks);
         albumArtist = (data.album && data.album.artist) || albumArtist;
