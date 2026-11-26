@@ -1,8 +1,9 @@
 // @ts-check
 // Fast YouTube stream lookup for the computer: one request to YouTube's player API as the visionOS client
 // (the route the phone app uses, mobile/extract.ts) instead of starting yt-dlp, which takes seconds per
-// song. YouTube doesn't hand out every song this way, so the link is checked before it's used and the
-// caller falls back to yt-dlp when this returns null.
+// song. YouTube doesn't hand out every song this way, so the link is checked before it's used (not for the song
+// pressed play on: the app looks it up afresh, checked, when the link fails) and the caller falls back to yt-dlp
+// when this returns null.
 const https = require('https');
 
 const VOS_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
@@ -78,8 +79,8 @@ const BOT_PAUSE = 10 * 60 * 1000;
 let botUntil = 0;
 const botBlocked = () => Date.now() < botUntil;
 
-/** @param {string} id */
-async function lookup(id) {
+/** @param {string} id @param {{ probe?: boolean }} [o] */
+async function lookup(id, { probe = true } = {}) {
   if (!/^[\w-]{11}$/.test(String(id || ''))) return null;
   for (const force of [false, true]) {
     const v = await visitorId(force);
@@ -94,8 +95,10 @@ async function lookup(id) {
     // "Sign in to confirm you're not a bot": YouTube turns this address away for a while, for every video
     if (status === 'LOGIN_REQUIRED' && /not a bot/i.test(String(player.playabilityStatus.reason || ''))) botUntil = Date.now() + BOT_PAUSE;
     if (status !== 'OK') return null;
+    const formats = pickFormats(player);
+    if (!probe) return formats[0] ? { url: formats[0].url, headers: { 'User-Agent': VOS_UA }, itag: formats[0].itag } : null;
     // YouTube lists links it then refuses (403) for some songs: check the first one answers before using it
-    for (const f of pickFormats(player).slice(0, 2)) {
+    for (const f of formats.slice(0, 2)) {
       try {
         const probe = await request(f.url, { headers: { 'User-Agent': VOS_UA, Range: 'bytes=0-1023' }, timeout: 3000, maxBytes: 4096 });
         if (probe.status === 200 || probe.status === 206) return { url: f.url, headers: { 'User-Agent': VOS_UA }, itag: f.itag };

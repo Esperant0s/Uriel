@@ -83,12 +83,12 @@ function withYtDlpCookies(/** @type {string[]} */ args) {
   return [...args.slice(0, at), '--cookies', ytDlpCookiesFile, ...args.slice(at)];
 }
 
-async function fastYouTubeStream(/** @type {string} */ trackUrl, /** @type {string | null} */ id) {
+async function fastYouTubeStream(/** @type {string} */ trackUrl, /** @type {string | null} */ id, probe = true) {
   const vid = ytFast.videoId(id) || ytFast.videoId(trackUrl);
   if (!vid || outProxy) return null;
   const started = Date.now();
   try {
-    const r = await ytFast.lookup(vid);
+    const r = await ytFast.lookup(vid, { probe });
     if (YTDLP_DEBUG) logger.log('info', `yt-fast ${vid}: ${r ? 'itag ' + r.itag : 'no stream'} in ${Date.now() - started} ms`);
     if (!r) return null;
     rememberStreamHeaders(r.url, r.headers);
@@ -2674,7 +2674,7 @@ async function ytDlpLookup(/** @type {string} */ url, /** @type {string | null} 
 const fastTurnedAway = () => new Error("YouTube's fast lookup: confirm you're not a bot");
 
 // the song a stream is looked for; safe (computers): trackUrl may be given to yt-dlp as it is
-/** @typedef {{ id: string, cleanId: string, trackUrl: string, platform: string, title: string, artist: string, duration: number, meta?: DownloadMeta, safe?: boolean, youtube: boolean }} StreamSong */
+/** @typedef {{ id: string, cleanId: string, trackUrl: string, platform: string, title: string, artist: string, duration: number, meta?: DownloadMeta, safe?: boolean, youtube: boolean, fresh?: boolean }} StreamSong */
 /** @typedef {ReturnType<typeof createHealth>} StreamHealth */
 // one way of finding a stream (stream-resolver.js runs them in order)
 /** @typedef {{ name: string, source: string | null | ((s: StreamSong) => string | null), maxMs: number, canHandle: (s: StreamSong, health: StreamHealth) => boolean, attempt: (s: StreamSong, o: { health: StreamHealth, signal?: { aborted: boolean } }) => Promise<{ url?: string, local?: boolean } | null> }} StreamStrategy */
@@ -2684,7 +2684,8 @@ const fastTurnedAway = () => new Error("YouTube's fast lookup: confirm you're no
 const DESKTOP_STRATEGIES = [
   { name: 'fast', source: 'youtube-fast', maxMs: 10000, canHandle: (s) => !!s.safe && s.youtube,
     async attempt(s) {
-      const url = await fastYouTubeStream(s.trackUrl, s.cleanId);
+      // the song pressed play on goes without the link check; a retry (fresh) checks it
+      const url = await fastYouTubeStream(s.trackUrl, s.cleanId, !!s.fresh);
       if (url) return { url };
       if (ytFast.botBlocked()) throw fastTurnedAway();
       return null;
@@ -2920,7 +2921,7 @@ async function handleStreamInfo(/** @type {import('http').IncomingMessage} */ re
   let streamUrl = null;
   let blocked = false;
   try {
-    const found = await streamResolver.resolve({ id: cleanId || trackUrl, cleanId, trackUrl, platform, title, artist, duration, safe: isSafeMediaUrl(trackUrl), youtube: ytTarget.youtube }, { reason: 'play' });
+    const found = await streamResolver.resolve({ id: cleanId || trackUrl, cleanId, trackUrl, platform, title, artist, duration, safe: isSafeMediaUrl(trackUrl), youtube: ytTarget.youtube, fresh }, { reason: 'play' });
     streamUrl = found.url;
   } catch (e) { blocked = e instanceof ResolveError && e.code === 'blocked'; }
 
