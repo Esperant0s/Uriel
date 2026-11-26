@@ -452,7 +452,24 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, drag
         local: 'Your library is empty. Add some music to get started',
         queue: 'Queue is empty. Play a song to start.'
       };
-      container.innerHTML = `<div class="empty-hint" data-i18n>${emptyMessages[context] || 'No songs to show'}</div>`;
+      // the view's own filter (its search box, the Downloaded chip) can be what hides every song
+      const view = container.closest('.content-view');
+      const filterInput = /** @type {HTMLInputElement | null} */ (view && view.querySelector('.view-search-input'));
+      const filterChip = /** @type {HTMLElement | null} */ (view && view.querySelector('.view-search-chip.active'));
+      const filtered = context !== 'search' && context !== 'queue' && ((filterInput && filterInput.value.trim()) || filterChip);
+      /** @type {[string, () => void] | null} */
+      let action = null;
+      if (filtered) action = ['Clear filter', () => {
+        if (filterInput && filterInput.value) { filterInput.value = ''; filterInput.dispatchEvent(new Event('input')); }
+        if (filterChip) filterChip.click();
+      }];
+      else if (context === 'search') action = ['Clear search', () => { if (el.searchClearBtn) el.searchClearBtn.click(); if (el.searchInput) el.searchInput.focus(); }];
+      else if (context === 'queue') action = ['Play My Wave', () => { const b = document.getElementById('btn-play-my-wave'); if (b) b.click(); }];
+      else if (context === 'favorites' || context === 'playlist' || context === 'history') action = ['Find songs', () => { if (el.searchInput) el.searchInput.focus(); }];
+      const message = filtered ? 'No songs match' : (emptyMessages[context] || 'No songs to show');
+      container.innerHTML = `<div class="empty-hint empty-hint-action"><span data-i18n>${message}</span>${action ? `<button type="button" class="btn-outline-pill">${escapeHtml(T(action[0]))}</button>` : ''}</div>`;
+      const btn = container.querySelector('.empty-hint-action button');
+      if (btn && action) btn.addEventListener('click', action[1]);
       container.style.minHeight = '';
       return;
     }

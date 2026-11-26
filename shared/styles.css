@@ -9009,6 +9009,9 @@ body.perf .dl-mode-tab, body.perf .cc-float-time { transition: none !important; 
 html.is-mobile .track-row { touch-action: pan-y; }
 .track-row.swipe-ready { box-shadow: inset 4px 0 0 var(--md-sys-color-primary); }
 
+/* an empty list with what to do about it (trackRows.js) */
+.empty-hint-action { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+
 /* Search: the top result and More results */
 .search-top-result { display: flex; align-items: center; gap: 16px; max-width: 520px; margin-bottom: 20px; padding: 16px; border-radius: 24px; background: var(--md-sys-color-surface-container); cursor: pointer; transition: background .15s; }
 .search-top-result:hover, .search-top-result:focus-visible { background: var(--md-sys-color-surface-container-high); }
