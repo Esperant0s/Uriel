@@ -4,7 +4,7 @@
 // calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielTrackRowsPart} out */
-window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, queuePlayNext, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, songRadioEnabled, sortTracksFor, startSongRadio, state, T, Tf, THUMB_FALLBACK, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, out) {
+window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, queuePlayNext, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, showUndoToast, songRadioEnabled, sortTracksFor, startSongRadio, state, T, Tf, THUMB_FALLBACK, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, out) {
   function createTrackRow(/** @type {UrielTrack} */ track, /** @type {number} */ idx, /** @type {string} */ currentCanonicalId, /** @type {string} */ context, /** @type {UrielTrack[]} */ tracks, /** @type {HTMLElement} */ container) {
       const row = document.createElement('div');
       row.className = 'track-row';
@@ -268,9 +268,24 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, drag
     return c.index.has(track);
   }
 
+  function removeFromQueue(/** @type {number} */ i) {
+    const queue = state.queue;
+    const [removed] = queue.splice(i, 1);
+    if (i < state.queueIndex) state.queueIndex--;
+    updateQueueBadge();
+    showUndoToast(Tm('Removed from the queue'), () => {
+      if (state.queue !== queue) return;
+      queue.splice(i, 0, removed);
+      if (i <= state.queueIndex) state.queueIndex++;
+      updateQueueBadge();
+    });
+  }
+
   function openTrackContextMenu(/** @type {number} */ x, /** @type {number} */ y, /** @type {UrielTrack} */ track, /** @type {string} */ context, /** @type {HTMLElement} */ row) {
     closeTrackContextMenu();
     const isFav = isFavoriteSong(track);
+    // where it waits in the queue (not the song playing now)
+    const queuedAt = context === 'queue' ? state.queue.indexOf(track) : state.queue.findIndex((/** @type {UrielTrack} */ t, /** @type {number} */ i) => i > state.queueIndex && isSameTrack(t, track));
     /** @type {{ label: string, run: () => void, danger?: boolean }[]} */
     const items = [
       { label: 'Play', run: () => row.click() },
@@ -290,6 +305,7 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, drag
         updateQueueBadge();
         showToast(Tm('Added to queue'), 'success');
       } },
+      ...(queuedAt >= 0 && queuedAt !== state.queueIndex ? [{ label: 'Remove from queue', run: () => removeFromQueue(queuedAt) }] : []),
       ...(songRadioEnabled() ? [{ label: 'Start radio', run: () => startSongRadio([track]) }] : []),
       { label: 'Add to playlist…', run: () => openAddToPlaylistModal(track) },
       { label: isFav ? 'Remove from favorites' : 'Add to favorites', run: () => {

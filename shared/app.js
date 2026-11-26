@@ -1639,7 +1639,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function createTrackRow(/** @type {UrielTrack} */ track, /** @type {number} */ idx, /** @type {string} */ currentCanonicalId, /** @type {string} */ context, /** @type {UrielTrack[]} */ tracks, /** @type {HTMLElement} */ container) { return trackRowsPart.createTrackRow(track, idx, currentCanonicalId, context, tracks, container); }
   function renderTracks(/** @type {HTMLElement} */ container, /** @type {UrielTrack[]} */ tracks, context = 'search') { return trackRowsPart.renderTracks(container, tracks, context); }
   function highlightPlayingRow() { return trackRowsPart.highlightPlayingRow(); }
-  window.UrielApp.trackRows({ canReorder, checkOffline, copyText, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, queuePlayNext, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, songRadioEnabled, sortTracksFor, startSongRadio, state, T, Tf, THUMB_FALLBACK, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, trackRowsPart);
+  window.UrielApp.trackRows({ canReorder, checkOffline, copyText, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, queuePlayNext, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, showUndoToast, songRadioEnabled, sortTracksFor, startSongRadio, state, T, Tf, THUMB_FALLBACK, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, trackRowsPart);
   const { showActionMenu } = trackRowsPart;
   const { isFavoriteSong } = trackRowsPart;
 
@@ -1854,7 +1854,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---- the search engine buttons and the player bar's buttons and volume (app/playerBar.js) ----
   const playerBarPart = /** @type {UrielPlayerBarPart} */ ({});
   function setShuffle(/** @type {boolean} */ on) { return playerBarPart.setShuffle(on); }
-  window.UrielApp.playerBar({ applyAudioSettings, el, performSearch, persistSoundSettings, playNext, playPrev, renderHistoryView, renderQueueView, showPlayingInQueue, shuffleQueue, state, T, toggleFavoriteTrack, togglePlayPause, unshuffleQueue, updateQueueBadge }, playerBarPart);
+  window.UrielApp.playerBar({ applyAudioSettings, el, performSearch, persistSoundSettings, playNext, playPrev, renderHistoryView, renderQueueView, showPlayingInQueue, showUndoToast, shuffleQueue, state, T, Tm, toggleFavoriteTrack, togglePlayPause, unshuffleQueue, updateQueueBadge }, playerBarPart);
   const { setPlatform } = playerBarPart;
   const { updateEngineWidthVar, persistVolumeState, syncVolumeControls } = playerBarPart;
 

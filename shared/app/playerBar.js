@@ -4,7 +4,7 @@
 // calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielPlayerBarPart} out */
-window.UrielApp.playerBar = function ({ applyAudioSettings, el, performSearch, persistSoundSettings, playNext, playPrev, renderHistoryView, renderQueueView, showPlayingInQueue, shuffleQueue, state, T, toggleFavoriteTrack, togglePlayPause, unshuffleQueue, updateQueueBadge }, out) {
+window.UrielApp.playerBar = function ({ applyAudioSettings, el, performSearch, persistSoundSettings, playNext, playPrev, renderHistoryView, renderQueueView, showPlayingInQueue, showUndoToast, shuffleQueue, state, T, Tm, toggleFavoriteTrack, togglePlayPause, unshuffleQueue, updateQueueBadge }, out) {
   function setPlatform(/** @type {string} */ platform, triggerSearch = true) {
     if (!['youtube', 'ytmusic', 'soundcloud'].includes(platform)) platform = 'youtube';
     state.platform = platform;
@@ -231,12 +231,21 @@ window.UrielApp.playerBar = function ({ applyAudioSettings, el, performSearch, p
 
   if (el.btnClearQueue) {
     el.btnClearQueue.addEventListener('click', () => {
+      const { queue, queueIndex, queueHistory, unshuffledQueue } = state;
+      if (!queue.length) return;
       state.queue = [];
       state.queueIndex = -1;
       state.queueHistory = [];
       state.unshuffledQueue = null;
       updateQueueBadge();
       renderQueueView();
+      showUndoToast(Tm('Queue cleared'), () => {
+        // something played or was added since: that queue stays
+        if (state.queue.length) return;
+        Object.assign(state, { queue, queueIndex, queueHistory, unshuffledQueue });
+        updateQueueBadge();
+        renderQueueView();
+      });
     });
   }
 
