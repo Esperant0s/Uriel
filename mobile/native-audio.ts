@@ -90,8 +90,16 @@ class NativeAudio extends EventTarget {
     // nothing draws the bars while the app is out of sight
     document.addEventListener('visibilitychange', () => this._watchSettings());
     this.attached = Promise.resolve().then(() => player.attach()).catch((): NativeSnapshot => ({}));
-    // sound settings change from many places: looked at once a second, and before each song
-    background(setInterval(() => this._watchSettings(), 1000));
+    // sound settings change from many places: looked at once a second while playing, and before each song
+    let settingsTimer: Timer | null = null;
+    this.addEventListener('play', () => {
+      this._watchSettings();
+      if (!settingsTimer) settingsTimer = background(setInterval(() => this._watchSettings(), 1000));
+    });
+    this.addEventListener('pause', () => {
+      if (settingsTimer) clearInterval(settingsTimer);
+      settingsTimer = null;
+    });
   }
 
   // ---- what app.js reads and sets ----
