@@ -121,7 +121,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     'Playlists', 'Favorites', 'In playlists', 'Queue', 'History', 'Library', 'Online', 'Discover', 'View', 'Audio', 'Your stats',
     'Repeat: playlist', 'Repeat: this song', 'Start radio', 'Radio · {0}', 'Radio · {0} and {1} more', 'Sleep timer: {0} min', 'Sleep timer: end of song']);
 
-  /** @type {{ message: UrielText, type: string, duration: number | null }[]} */
+  /** @type {{ message: UrielText, type: string, duration: number | null, onUndo?: () => void }[]} */
   const toastQueue = [];
   const MAX_QUEUED_TOASTS = 10;
   let isToastActive = false;
@@ -144,6 +144,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
+  // a toast with an Undo button, for things that used to ask "Are you sure?" first
+  function showUndoToast(/** @type {UrielText} */ text, /** @type {() => void} */ onUndo) {
+    if (toastQueue.length >= MAX_QUEUED_TOASTS) toastQueue.shift();
+    toastQueue.push({ message: text, type: 'info', duration: 6000, onUndo });
+    if (!isToastActive) processToastQueue();
+  }
+
   function processToastQueue() {
     if (toastQueue.length === 0) {
       isToastActive = false;
@@ -156,7 +163,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       isToastActive = false;
       return;
     }
-    const { message, type, duration } = /** @type {typeof toastQueue[number]} */ (toastQueue.shift());
+    const { message, type, duration, onUndo } = /** @type {typeof toastQueue[number]} */ (toastQueue.shift());
 
     const toast = document.createElement('div');
     toast.className = `uriel-toast ${type}${duration ? ' wide' : ''}`;
@@ -177,6 +184,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       <span class="toast-text">${escapeHtml(cleanMessage)}</span>
     `;
     if (typeof message !== 'string' && message.i18n) I18N.text(toast.querySelector('.toast-text'), message);
+    if (onUndo) {
+      const undo = document.createElement('button');
+      undo.className = 'toast-undo';
+      undo.textContent = T('Undo');
+      // the click goes on to the toast, which closes it
+      undo.addEventListener('click', () => onUndo());
+      toast.appendChild(undo);
+    }
 
     container.appendChild(toast);
 
