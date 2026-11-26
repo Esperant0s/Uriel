@@ -221,7 +221,10 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
       }
     } else {
       const existingIndex = state.queue.findIndex((/** @type {UrielTrack} */ t) => isSameTrack(t, track));
-      if (existingIndex === -1) {
+      if (existingIndex === -1 && navigatingBack && state.queueIndex >= 0) {
+        // Previous to a song from history: it goes in before the one playing, so Next comes back to that one
+        state.queue.splice(state.queueIndex, 0, track);
+      } else if (existingIndex === -1) {
         state.queue.push(track);
         state.queueIndex = state.queue.length - 1;
       } else {
@@ -796,9 +799,8 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
       if (h.length) {
         const prev = h.pop();
         navigatingBack = true;
+        // playTrack finds it in the queue, or puts it in at this place
         try { playTrack(prev); } finally { navigatingBack = false; }
-        const prevIdx = state.queue.findIndex((/** @type {UrielTrack} */ t) => t.id === prev.id || isSameTrack(t, prev));
-        if (prevIdx !== -1) state.queueIndex = prevIdx;
         return;
       }
     }
