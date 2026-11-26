@@ -1824,15 +1824,28 @@ document.addEventListener('DOMContentLoaded', async () => {
   const { showPlayingInQueue } = panelDrawerPart;
 
   if (el.searchInput) {
+    // results come while typing, once the typing stops for a moment; performSearch's token drops the answers
+    // to the words typed before
+    let searchTypeTimer = 0;
     el.searchInput.addEventListener('input', (/** @type {Event} */ e) => {
       const val = /** @type {HTMLInputElement} */ (e.target).value;
+      clearTimeout(searchTypeTimer);
       if (window.UrielShare && window.UrielShare.payloadFrom(val)) { performSearch(val); return; }
       if (val && el.searchClearBtn) {
         el.searchClearBtn.classList.remove('hidden');
       } else if (el.searchClearBtn) {
         el.searchClearBtn.classList.add('hidden');
       }
+      if (val.trim().length >= 2) {
+        searchTypeTimer = window.setTimeout(() => {
+          // Escape or the clear button emptied the box meanwhile
+          if (el.searchInput.value !== val) return;
+          if (val.trim().toLowerCase() !== state.searchQuery || (el.searchResultsContainer && el.searchResultsContainer.classList.contains('hidden'))) performSearch(val);
+        }, 300);
+      }
       if (!val.trim()) {
+        state.searchToken = (state.searchToken || 0) + 1;
+        state.searchQuery = '';
         if (el.discoverEmpty) el.discoverEmpty.classList.remove('hidden');
         if (el.searchResultsContainer) el.searchResultsContainer.classList.add('hidden');
         const artistCardContainer = document.getElementById('search-artist-card-container');
@@ -1843,6 +1856,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     el.searchInput.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
       if (e.key === 'Enter') {
+        clearTimeout(searchTypeTimer);
         const val = el.searchInput.value.trim();
         if (val) performSearch(val);
       } else if (e.key === 'Escape') {
