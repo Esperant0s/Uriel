@@ -489,7 +489,7 @@ window.UrielApp.theme = function ({ activeSiteTheme, coverAnalysisCache, current
   // Auto-theme palettes touch dozens of CSS vars at once; a root view transition
   // crossfades the whole old/new palette instead of snapping.
   function smoothThemeSwap(/** @type {() => void} */ fn) {
-    if (!document.startViewTransition || document.hidden || document.body.classList.contains('perf') || matchMedia('(prefers-reduced-motion: reduce)').matches) return fn();
+    if (!document.startViewTransition || document.hidden || document.body.classList.contains('perf') || document.documentElement.classList.contains('force-reduced-motion')) return fn();
     const root = document.documentElement;
     root.classList.add('theme-vt');
     const vt = document.startViewTransition(fn);

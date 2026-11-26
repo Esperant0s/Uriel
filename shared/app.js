@@ -995,6 +995,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.documentElement.style.setProperty('--md-shape-corner-m', `${Math.max(0, parseInt(savedRadius) - 4)}px`);
 
   applyReducedMotionSetting();
+  // turning Reduce motion on or off in the system applies now, unless it was chosen in Settings
+  window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', applyReducedMotionSetting);
 
   const savedBannerBlur = parseInt(localStorage.getItem('uriel_banner_blur') || '3', 10);
   const savedBannerOpacity = parseInt(localStorage.getItem('uriel_banner_opacity') || '100', 10);

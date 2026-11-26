@@ -541,6 +541,7 @@ window.UrielApp.lyricsView = function ({ capMap, lyricsSourcePref, el, fetchAndU
     const from = container.scrollTop;
     const delta = target - from;
     if (Math.abs(delta) < 1) return;
+    if (document.documentElement.classList.contains('force-reduced-motion')) { container.scrollTop = target; return; }
     const ease = (LYRIC_EASINGS[getLyricsEase()] || LYRIC_EASINGS.inout).fn;
     const speed = getLyricsSpeed();
     const duration = Math.max(120, Math.min(750, Math.max(420, Math.abs(delta) * 1.2)) / speed);
