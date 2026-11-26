@@ -18,6 +18,8 @@ export async function coverFor(url: string | undefined): Promise<Cover | null> {
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
     ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+    // the decoded picture is held until closed, not until the next garbage collection
+    img.close();
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
     return blob ? { mime: 'image/jpeg', data: new Uint8Array(await blob.arrayBuffer()) } : null;
   } catch (e) {

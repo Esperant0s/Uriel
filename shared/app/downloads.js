@@ -3,7 +3,7 @@
 // once, and the queue of downloads waiting their turn. Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielDownloadsPart} out */
-window.UrielApp.downloads = function ({ I18N, T, Tf, Tm, audioEngine, closeModal, el, formatDuration, isPhoneApp, isSameTrack, multiSel, offlineChanged, openModal, prepareTrimPane, refreshPlaylistDownloads, showDownloadPane, showToast, sortTracksFor, state, toolsReady }, out) {
+window.UrielApp.downloads = function ({ I18N, T, Tf, Tm, audioEngine, closeModal, el, formatDuration, isPhoneApp, isSameTrack, multiSel, offlineChanged, openModal, prepareTrimPane, refreshPlaylistDownloads, showDownloadPane, showDownloadProgress, showToast, sortTracksFor, state, toolsReady }, out) {
   /** @type {UrielTrack | null} */
   let trackToDownload = null;
   /** @type {UrielDownloadJob | null} */
@@ -515,7 +515,10 @@ window.UrielApp.downloads = function ({ I18N, T, Tf, Tm, audioEngine, closeModal
       const onPart = (/** @type {WindowEventMap['uriel:dl-progress']} */ e) => {
         if (batchAbort.signal.aborted || !e.detail || !e.detail.total) return;
         const f = e.detail.done / e.detail.total;
-        underWay.set(e.detail.id, converts ? (e.detail.stage === 'convert' ? 0.5 + f / 2 : f / 2) : f);
+        const part = converts ? (e.detail.stage === 'convert' ? 0.5 + f / 2 : f / 2) : f;
+        underWay.set(e.detail.id, part);
+        const song = tracks.find((/** @type {UrielTrack} */ t) => String(t.id || '').includes(e.detail.id));
+        if (song) showDownloadProgress(song, part);
         setProgress(last);
       };
       window.addEventListener('uriel:dl-progress', onPart);
@@ -525,9 +528,11 @@ window.UrielApp.downloads = function ({ I18N, T, Tf, Tm, audioEngine, closeModal
       const downloadOne = async (/** @type {UrielTrack} */ t, /** @type {{ fresh: boolean }} */ o) => {
         /** @type {UrielTrack} */
         let src = t;
+        showDownloadProgress(t, 0);
         try {
           await downloadSong(t, o, (/** @type {UrielTrack} */ s) => { src = s; });
         } finally {
+          showDownloadProgress(t, null);
           // done or failed: it counts as a whole song from here (setProgress follows right after)
           for (const k of [...underWay.keys()]) if (String(src.id || t.id || '').includes(k)) underWay.delete(k);
         }
@@ -662,7 +667,8 @@ window.UrielApp.downloads = function ({ I18N, T, Tf, Tm, audioEngine, closeModal
           const trim = isPhoneApp ? '' : `${startSec > 0 ? `&start=${startSec}` : ''}${endSec !== null ? `&end=${endSec}` : ''}`;
           singleFailed = false;
           const onTrack = () => trackToDownload === t;
-          const showing = (/** @type {UrielDownloadProgress} */ p) => { if (onTrack()) setDownloadProgress(p); };
+          // the dialog when it's still open for this song, and the ring on the song's rows in any case
+          const showing = (/** @type {UrielDownloadProgress} */ p) => { if (onTrack()) setDownloadProgress(p); if (p.fraction !== undefined) showDownloadProgress(t, p.fraction); };
           const onPart = (/** @type {WindowEventMap['uriel:dl-progress']} */ e) => {
             if (!singleAbort.signal.aborted && e.detail && e.detail.total && (!t.id || String(t.id).includes(e.detail.id))) {
               const percent = e.detail.done / e.detail.total;
@@ -680,6 +686,7 @@ window.UrielApp.downloads = function ({ I18N, T, Tf, Tm, audioEngine, closeModal
             } catch (e) {}
           }, 1000);
           setDownloadRunning(true);
+          showDownloadProgress(t, 0);
           showing({ text: T('Finding the song…') });
           announceDownloads(true, { title: t.title || '', total: 1, done: 0 });
           /** @type {{ filename?: string, [field: string]: unknown } | null} */
@@ -696,6 +703,7 @@ window.UrielApp.downloads = function ({ I18N, T, Tf, Tm, audioEngine, closeModal
             window.clearInterval(poll);
             window.removeEventListener('uriel:dl-progress', onPart);
             announceDownloads(false);
+            showDownloadProgress(t, null);
           }
           if (result.aborted) return;
           if (!saved) throw (result.failed[0] && result.failed[0].error) || new Error('Download failed');

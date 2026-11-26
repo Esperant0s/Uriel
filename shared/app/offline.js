@@ -36,8 +36,11 @@ window.UrielApp.offline = function ({ capMap, el, getTrackCanonicalId, state }, 
         });
         const data = await res.json();
         if (data && data.success && Array.isArray(data.downloaded)) {
-          batch.forEach(([k, t], i) => { offlineKnown.set(k, !!data.downloaded[i]); offlineSeen.set(k, t); if (data.downloaded[i]) showOfflineBadges(k, true); });
+          const badges = badgesByKey();
+          batch.forEach(([k, t], i) => { offlineKnown.set(k, !!data.downloaded[i]); offlineSeen.set(k, t); if (data.downloaded[i]) (badges.get(k) || []).forEach((b) => { b.hidden = false; }); });
           capMap(offlineKnown, 5000);
+          // lists showing only downloaded songs draw again with the new answers
+          window.dispatchEvent(new Event('uriel:offline'));
           capMap(offlineSeen, 5000);
           // the songs on the device changed since earlier answers (a scan finished, a song was imported)
           if (data.localVersion !== undefined) {
@@ -70,9 +73,37 @@ window.UrielApp.offline = function ({ capMap, el, getTrackCanonicalId, state }, 
   }
   window.addEventListener('focus', checkLocalVersion);
   setTimeout(checkLocalVersion, 15000);
+  // every badge drawn, by song: looked up once per answer instead of going over all of them for each song
+  function badgesByKey() {
+    /** @type {Map<string, HTMLElement[]>} */
+    const map = new Map();
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.offline-badge[data-offline-key]')).forEach((b) => {
+      const k = b.dataset.offlineKey || '';
+      const list = map.get(k);
+      if (list) list.push(b); else map.set(k, [b]);
+    });
+    return map;
+  }
   function showOfflineBadges(/** @type {string} */ key, /** @type {boolean} */ on) {
     /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.offline-badge[data-offline-key]')).forEach((b) => { if (b.dataset.offlineKey === key) b.hidden = !on; });
   }
+  // A song being downloaded: its badge is a ring filling up (fraction 0..1), null when it's over. Kept by song,
+  // so a row drawn while it runs shows the ring too (trackRows.js).
+  /** @type {Map<string, number>} */
+  const downloading = new Map();
+  function showDownloadProgress(/** @type {UrielTrack} */ track, /** @type {number | null} */ fraction) {
+    const key = offlineKey(track);
+    if (fraction === null) downloading.delete(key); else downloading.set(key, fraction);
+    (badgesByKey().get(key) || []).forEach((b) => paintDownload(b, track));
+  }
+  function paintDownload(/** @type {HTMLElement} */ badge, /** @type {UrielTrack} */ track) {
+    const f = downloading.get(offlineKey(track));
+    badge.classList.toggle('downloading', f !== undefined);
+    if (f !== undefined) { badge.hidden = false; badge.style.setProperty('--dl', String(f)); }
+    else { badge.style.removeProperty('--dl'); badge.hidden = !offlineState(track); }
+  }
+  const downloadProgressOf = (/** @type {UrielTrack} */ t) => downloading.get(offlineKey(t));
+
   // something changed: this song (downloaded, removed) or everything (offline library cleared)
   /** @param {UrielTrack} [track] @param {boolean} [on] */
   function offlineChanged(track, on) {
@@ -82,6 +113,6 @@ window.UrielApp.offline = function ({ capMap, el, getTrackCanonicalId, state }, 
   }
 
   /** @type {UrielOfflinePart} */
-  const api = { OFFLINE_ICON, offlineKey, offlineState, checkOffline, offlineChanged };
+  const api = { OFFLINE_ICON, offlineKey, offlineState, checkOffline, offlineChanged, showDownloadProgress, downloadProgressOf };
   Object.assign(out, api);
 };

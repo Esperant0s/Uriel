@@ -115,22 +115,25 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.applyI18n = (lang) => I18N.setLang(lang);
   // shown often but not on the page until then (a song's menu, everyday messages): asked for along with the page
   if (I18N.known) I18N.known(['Play next', 'Add to queue', 'Add to playlist…', 'Add to favorites', 'Remove from favorites', 'Go to artist',
-    'Download…', 'Remove from playlist', 'Playing next', 'Added to queue', 'Already in the queue', 'Added to "{0}"', 'Already in "{0}"',
+    'Download…', 'Remove from playlist', 'Undo', 'Playing next', 'Added to queue', 'Already in the queue', 'Added to "{0}"', 'Already in "{0}"',
     'Added {0} songs to "{1}"', 'Playlist deleted', 'Link copied{0}', 'Removed from library', 'Could not play this song. Try again or skip.',
     'Offline: connect to the internet to search new songs', 'No matching songs. Try a different search', 'Search for "{0}"', 'Actions',
     'Playlists', 'Favorites', 'In playlists', 'Queue', 'History', 'Library', 'Online', 'Discover', 'View', 'Audio', 'Your stats',
     'Repeat: playlist', 'Repeat: this song', 'Start radio', 'Radio · {0}', 'Radio · {0} and {1} more', 'Sleep timer: {0} min', 'Sleep timer: end of song', 'Sleep timer: end of playlist']);
 
-  /** @type {{ message: UrielText, type: string, duration: number | null, onUndo?: () => void }[]} */
+  /** @type {{ message: UrielText, type: string, duration: number | null, undo?: () => void, done?: () => void }[]} */
   const toastQueue = [];
   const MAX_QUEUED_TOASTS = 10;
   let isToastActive = false;
+  /** @type {(() => void) | null} */
+  let dismissShownToast = null;
 
   // message: a string as it is (it is not translated: it may hold a song title), or Tm('...', ...) to translate
   function showToast(/** @type {UrielText | null | undefined} */ message, type = 'info', /** @type {number | null} */ duration = null) {
     if (!message) return;
     if (toastQueue.length >= MAX_QUEUED_TOASTS) {
-      toastQueue.shift();
+      const dropped = toastQueue.shift();
+      if (dropped && dropped.done) dropped.done();
     }
     toastQueue.push({ message, type, duration });
     if (!isToastActive) {
@@ -144,11 +147,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  // a toast with an Undo button, for things that used to ask "Are you sure?" first
-  function showUndoToast(/** @type {UrielText} */ text, /** @type {() => void} */ onUndo) {
-    if (toastQueue.length >= MAX_QUEUED_TOASTS) toastQueue.shift();
-    toastQueue.push({ message: text, type: 'info', duration: 6000, onUndo });
-    if (!isToastActive) processToastQueue();
+  // a message with an Undo button (a removed favourite or playlist song). It goes ahead of the waiting messages
+  // and closes the one on screen, so Undo is there while the change is still fresh. onDone: when it closed
+  // without Undo, for a change that is only made then.
+  function showUndoToast(/** @type {UrielText} */ text, /** @type {() => void} */ onUndo, /** @type {(() => void) | undefined} */ onDone = undefined) {
+    toastQueue.unshift({ message: text, type: 'info', duration: 6000, undo: onUndo, done: onDone });
+    if (dismissShownToast) dismissShownToast();
+    else if (!isToastActive) processToastQueue();
   }
 
   function processToastQueue() {
@@ -163,10 +168,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       isToastActive = false;
       return;
     }
-    const { message, type, duration, onUndo } = /** @type {typeof toastQueue[number]} */ (toastQueue.shift());
+    const { message, type, duration, undo, done: onDone } = /** @type {typeof toastQueue[number]} */ (toastQueue.shift());
+    let undone = false;
 
     const toast = document.createElement('div');
-    toast.className = `uriel-toast ${type}${duration ? ' wide' : ''}`;
+    toast.className = `uriel-toast ${type}${duration && !undo ? ' wide' : ''}`;
 
     let iconSvg = '';
     if (type === 'error') {
@@ -184,13 +190,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       <span class="toast-text">${escapeHtml(cleanMessage)}</span>
     `;
     if (typeof message !== 'string' && message.i18n) I18N.text(toast.querySelector('.toast-text'), message);
-    if (onUndo) {
-      const undo = document.createElement('button');
-      undo.className = 'toast-undo';
-      undo.textContent = T('Undo');
+    if (undo) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-action';
+      btn.textContent = T('Undo');
       // the click goes on to the toast, which closes it
-      undo.addEventListener('click', () => onUndo());
-      toast.appendChild(undo);
+      btn.addEventListener('click', () => { undone = true; undo(); });
+      toast.appendChild(btn);
     }
 
     container.appendChild(toast);
@@ -204,7 +211,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const dismiss = () => {
       if (dismissed) return;
       dismissed = true;
+      dismissShownToast = null;
       if (timer) clearTimeout(timer);
+      if (onDone && !undone) onDone();
       toast.classList.add('leaving');
       let done = false;
       const finish = () => {
@@ -236,6 +245,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     toast.addEventListener('click', dismiss);
 
+    dismissShownToast = dismiss;
     startTimer(remaining);
   }
 
@@ -517,6 +527,25 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   migrateAddedAt();
+
+  // Favourites, playlists and history are written once a burst of changes is over: each heart or playlist edit
+  // wrote the whole list (thousands of songs) to storage right away. Written at once when the app is hidden, as
+  // a phone can stop it soon after. (function and var: parts can save while they start)
+  /** @type {Set<'favorites' | 'playlists' | 'history'>} */
+  var pendingLibrarySaves = new Set();
+  var librarySaveTimer = 0;
+  function flushLibrarySaves() {
+    clearTimeout(librarySaveTimer);
+    librarySaveTimer = 0;
+    for (const key of pendingLibrarySaves) localStorage.setItem(`devsize_${key}`, JSON.stringify(state[key]));
+    pendingLibrarySaves.clear();
+  }
+  function saveLibrary(/** @type {'favorites' | 'playlists' | 'history'} */ key) {
+    pendingLibrarySaves.add(key);
+    if (!librarySaveTimer) librarySaveTimer = window.setTimeout(flushLibrarySaves, 250);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushLibrarySaves(); });
+  window.addEventListener('pagehide', flushLibrarySaves);
 
   applyFont(state.riffFont);
 
@@ -971,7 +1000,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---- "Available offline" marks (app/offline.js) ----
   const offlinePart = /** @type {UrielOfflinePart} */ ({});
   window.UrielApp.offline({ capMap, el, getTrackCanonicalId, state }, offlinePart);
-  const { offlineKey, offlineState, checkOffline, offlineChanged } = offlinePart;
+  const { offlineKey, offlineState, checkOffline, offlineChanged, showDownloadProgress, downloadProgressOf } = offlinePart;
   const OFFLINE_ICON = offlinePart.OFFLINE_ICON;
 
   // ---- painting the theme: cover colours, the mesh, the cover background, light and dark (app/theme.js) ----
@@ -1387,9 +1416,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     return getTrackCanonicalId(a) === getTrackCanonicalId(b);
   }
 
+  // each song's normalised title, artist and album, made once: a filter keystroke on a few thousand songs ran
+  // normalizeSearch on all of them again. Made again when a field changes (a rename edits the song in place).
+  /** @type {WeakMap<UrielTrack, { title: unknown, artist: unknown, album: unknown, text: string }>} */
+  const searchTextCache = new WeakMap();
   function matchesTrackQuery(/** @type {UrielTrack} */ track, /** @type {string} */ query) {
     if (!query) return true;
-    return normalizeSearch(track && track.title).includes(query) || normalizeSearch(track && track.artist).includes(query);
+    if (!track) return false;
+    let c = searchTextCache.get(track);
+    if (!c || c.title !== track.title || c.artist !== track.artist || c.album !== track.album) {
+      // a line break between them: the query is one line, so it never matches across two fields
+      c = { title: track.title, artist: track.artist, album: track.album, text: [track.title, track.artist, track.album].map(normalizeSearch).join('\n') };
+      searchTextCache.set(track, c);
+    }
+    return c.text.includes(query);
   }
 
   // a song's own pictures and banner effects (Track art dialog), kept in uriel_track_art by song id
@@ -1619,7 +1659,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ---- the search results page (app/search.js) ----
   const searchPart = /** @type {UrielSearchPart} */ ({});
-  window.UrielApp.search({ Tm, bindHorizontalWheel, el, escapeHtml, fetchArtistCardForSearch, getAdv, importSharedPlaylist, openAlbum, renderTracks, showToast, state, switchView, syncHomeAmbientVisibility, updateRowFade }, searchPart);
+  window.UrielApp.search({ T, Tm, bindHorizontalWheel, el, escapeHtml, fetchArtistCardForSearch, getAdv, getTrackThumbUrl, importSharedPlaylist, openAlbum, playTrack, renderTracks, showToast, state, switchView, syncHomeAmbientVisibility, updateRowFade }, searchPart);
   const { performSearch } = searchPart;
 
   // ---- selecting several songs (app/multiSelect.js) ----
@@ -1640,7 +1680,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function createTrackRow(/** @type {UrielTrack} */ track, /** @type {number} */ idx, /** @type {string} */ currentCanonicalId, /** @type {string} */ context, /** @type {UrielTrack[]} */ tracks, /** @type {HTMLElement} */ container) { return trackRowsPart.createTrackRow(track, idx, currentCanonicalId, context, tracks, container); }
   function renderTracks(/** @type {HTMLElement} */ container, /** @type {UrielTrack[]} */ tracks, context = 'search') { return trackRowsPart.renderTracks(container, tracks, context); }
   function highlightPlayingRow() { return trackRowsPart.highlightPlayingRow(); }
-  window.UrielApp.trackRows({ canReorder, checkOffline, copyText, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, queuePlayNext, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, showUndoToast, songRadioEnabled, sortTracksFor, startSongRadio, state, T, Tf, THUMB_FALLBACK, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, trackRowsPart);
+  window.UrielApp.trackRows({ canReorder, checkOffline, copyText, downloadProgressOf, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, queuePlayNext, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, showUndoToast, songRadioEnabled, sortTracksFor, startMultiSelect, startSongRadio, state, T, Tf, THUMB_FALLBACK, trackSortModeFor, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, trackRowsPart);
   const { showActionMenu } = trackRowsPart;
   const { isFavoriteSong } = trackRowsPart;
 
@@ -1669,6 +1709,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function toggleFavoriteTrack(/** @type {UrielTrack} */ track) { return libraryPart.toggleFavoriteTrack(track); }
   function updateFavoriteIcon() { return libraryPart.updateFavoriteIcon(); }
   function sortTracksFor(/** @type {string} */ kind, /** @type {UrielTrack[]} */ tracks) { return libraryPart.sortTracksFor(kind, tracks); }
+  function trackSortModeFor(/** @type {string} */ kind) { return libraryPart.getTrackSortMode(kind); }
   function renderFavoritesView() { return libraryPart.renderFavoritesView(); }
   function renderHistoryView() { return libraryPart.renderHistoryView(); }
   function updateQueueBadge() { return libraryPart.updateQueueBadge(); }
@@ -1677,7 +1718,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function renderLocalView(forceFetch = true) { return libraryPart.renderLocalView(forceFetch); }
   /** @template {{ name: string }} I @param {string} kind @param {I[]} items @returns {I[]} */
   function sortedLibrary(kind, items) { return libraryPart.sortedLibrary(kind, items); }
-  window.UrielApp.library({ showRecommendations, artistPlays, el, isFavoriteSong, isPhoneApp, matchesTrackQuery, renderArtistsTab, renderPlaylistsList, renderSavedAlbums, renderTracks, scheduleQueueSave, showToast, state, Tm, tokenUrl }, libraryPart);
+  window.UrielApp.library({ showRecommendations, artistPlays, checkOffline, el, getTrackCanonicalId, isFavoriteSong, isPhoneApp, matchesTrackQuery, renderArtistsTab, renderPlaylistsList, renderSavedAlbums, renderTracks, saveLibrary, scheduleQueueSave, showToast, showUndoToast, offlineState, state, Tm, tokenUrl }, libraryPart);
   const { updateFavoritesBadge, getTrackSortMode, setTrackSortMode, stampAddedAt, syncSortDropdown, setupSortDropdown, getLibrarySort, importLocalFiles } = libraryPart;
 
   // ---- "Recommended for you" under playlists and Liked songs (app/recommendations.js) ----
@@ -1705,8 +1746,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!isPhoneApp) return false;
     if (list === 'queue') return true;
     if (list === 'playlists') return getLibrarySort('playlists') === 'custom';
-    if (list === 'favorites') return !(el.favoritesSearchInput && el.favoritesSearchInput.value.trim()) && getTrackSortMode('favorites') === 'manual';
-    if (list === 'playlist') return !(el.playlistSearchInput && el.playlistSearchInput.value.trim()) && getTrackSortMode('playlist') === 'manual';
+    // a filtered list (search, Downloaded) moves songs by their place in the whole list: not then
+    const filtered = (/** @type {string} */ id) => { const c = document.getElementById(id); return !!c && c.classList.contains('active'); };
+    if (list === 'favorites') return !(el.favoritesSearchInput && el.favoritesSearchInput.value.trim()) && !filtered('favorites-downloaded-chip') && getTrackSortMode('favorites') === 'manual';
+    if (list === 'playlist') return !(el.playlistSearchInput && el.playlistSearchInput.value.trim()) && !filtered('playlist-downloaded-chip') && getTrackSortMode('playlist') === 'manual';
     return false;
   }
   function dragGrip() {
@@ -1725,7 +1768,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function importSharedPlaylist(/** @type {string} */ text) { return playlistsPart.importSharedPlaylist(text); }
   function removeTrackFromCurrentPlaylist(/** @type {UrielTrack} */ track) { return playlistsPart.removeTrackFromCurrentPlaylist(track); }
   function openAddToPlaylistModal(/** @type {UrielTrack | null} */ track, /** @type {UrielTrack[] | null} */ many = null) { return playlistsPart.openAddToPlaylistModal(track, many); }
-  window.UrielApp.playlists({ showRecommendations, canReorder, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, openModal, playTrack, queuePlayNext, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, syncSortDropdown, T, Tf, Tm, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, playlistsPart);
+  window.UrielApp.playlists({ showRecommendations, canReorder, checkOffline, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, offlineState, openModal, playTrack, queuePlayNext, renderFavoritesView, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, saveLibrary, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, showUndoToast, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, syncSortDropdown, T, Tf, Tm, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, playlistsPart);
   const { renderPlaylistCover, createPlaylist } = playlistsPart;
   const { refreshPlaylistDownloads, deleteCurrentPlaylist } = playlistsPart;
 
@@ -1786,15 +1829,28 @@ document.addEventListener('DOMContentLoaded', async () => {
   const { showPlayingInQueue } = panelDrawerPart;
 
   if (el.searchInput) {
+    // results come while typing, once the typing stops for a moment; performSearch's token drops the answers
+    // to the words typed before
+    let searchTypeTimer = 0;
     el.searchInput.addEventListener('input', (/** @type {Event} */ e) => {
       const val = /** @type {HTMLInputElement} */ (e.target).value;
+      clearTimeout(searchTypeTimer);
       if (window.UrielShare && window.UrielShare.payloadFrom(val)) { performSearch(val); return; }
       if (val && el.searchClearBtn) {
         el.searchClearBtn.classList.remove('hidden');
       } else if (el.searchClearBtn) {
         el.searchClearBtn.classList.add('hidden');
       }
+      if (val.trim().length >= 2) {
+        searchTypeTimer = window.setTimeout(() => {
+          // Escape or the clear button emptied the box meanwhile
+          if (el.searchInput.value !== val) return;
+          if (val.trim().toLowerCase() !== state.searchQuery || (el.searchResultsContainer && el.searchResultsContainer.classList.contains('hidden'))) performSearch(val);
+        }, 300);
+      }
       if (!val.trim()) {
+        state.searchToken = (state.searchToken || 0) + 1;
+        state.searchQuery = '';
         if (el.discoverEmpty) el.discoverEmpty.classList.remove('hidden');
         if (el.searchResultsContainer) el.searchResultsContainer.classList.add('hidden');
         const artistCardContainer = document.getElementById('search-artist-card-container');
@@ -1805,6 +1861,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     el.searchInput.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
       if (e.key === 'Enter') {
+        clearTimeout(searchTypeTimer);
         const val = el.searchInput.value.trim();
         if (val) performSearch(val);
       } else if (e.key === 'Escape') {
@@ -2034,7 +2091,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function downloadedInFolder(/** @type {UrielTrack[]} */ tracks) { return downloadsPart.downloadedInFolder(tracks); }
   // the song the download dialog is open for (the dialog's Trim pane works on it)
   function getTrackToDownload() { return downloadsPart.getTrackToDownload(); }
-  window.UrielApp.downloads({ I18N, T, Tf, Tm, audioEngine, closeModal, el, formatDuration, isPhoneApp, isSameTrack, multiSel, offlineChanged, openModal, prepareTrimPane, refreshPlaylistDownloads, showDownloadPane, showToast, sortTracksFor, state, toolsReady }, downloadsPart);
+  window.UrielApp.downloads({ I18N, T, Tf, Tm, audioEngine, closeModal, el, formatDuration, isPhoneApp, isSameTrack, multiSel, offlineChanged, openModal, prepareTrimPane, refreshPlaylistDownloads, showDownloadPane, showDownloadProgress, showToast, sortTracksFor, state, toolsReady }, downloadsPart);
 
   updateFavoritesBadge();
   fetch(`http://127.0.0.1:${state.serverPort}/api/library`).then(r => r.json()).then(data => {
@@ -2354,7 +2411,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     pl.tracks = dedupeTracks(pl.tracks, isSameTrack, getTrackCanonicalId);
     const removed = before - pl.tracks.length;
     if (!removed) return;
-    localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+    saveLibrary('playlists');
     openPlaylistDetail(pl.id);
     renderPlaylistsList();
     showToast(removed === 1 ? Tm('Removed 1 duplicate') : Tm('Removed {0} duplicates', removed));
@@ -2505,7 +2562,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   emitPluginEvent('ready');
 
   // ---- Core API for the iPhone interface (mobile/ui), which draws its own screens on this engine ----
-  const savePlaylists = () => { localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists)); renderPlaylistsList(); window.dispatchEvent(new Event('uriel:library')); };
+  const savePlaylists = () => { saveLibrary('playlists'); renderPlaylistsList(); window.dispatchEvent(new Event('uriel:library')); };
   window.UrielCore = {
     state,
     audio: el.nativeAudio,
@@ -2556,7 +2613,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     closeModal: (/** @type {HTMLElement | null} */ m) => closeModal(m),
     importPlaylist(/** @type {string} */ name, /** @type {UrielTrack[]} */ tracks, { cover = '', description = '' } = {}) {
       const pl = createPlaylist(name, tracks || [], cover, { open: false });
-      if (pl && description) { pl.description = description; localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists)); }
+      if (pl && description) { pl.description = description; saveLibrary('playlists'); }
       if (pl) window.dispatchEvent(new Event('uriel:library'));
       return pl;
     },

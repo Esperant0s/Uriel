@@ -1,6 +1,6 @@
 // @ts-check
 // Touch and press feedback: the ripple on buttons (on release for a finger, so a swipe doesn't light them up),
-// and holding a finger on a song to open its menu. Part of app.js, which calls this once as it starts.
+// holding a finger on a song to open its menu (holding on selects it), and swiping a song right to play it next. Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps */
 window.UrielApp.touch = function ({ el }) {
@@ -67,12 +67,21 @@ window.UrielApp.touch = function ({ el }) {
   // Holding a finger on a song opens its menu. iOS never sends 'contextmenu' for a held finger, and
   // Android sends it mid-hold, where it fights hold-to-reorder, so the menu opens on release instead.
   const TOUCH_HOLD_MS = 450;
+  // held on past the menu: the song gets selected (favourites and playlists), and the menu stays shut
+  const TOUCH_SELECT_MS = 1000;
+  // a click from the finger lifting would start the song
+  const swallowNextClick = () => {
+    const swallow = (/** @type {Event} */ ev) => { ev.stopImmediatePropagation(); ev.preventDefault(); };
+    document.addEventListener('click', swallow, true);
+    setTimeout(() => document.removeEventListener('click', swallow, true), 400);
+  };
   (() => {
-    /** @type {{ row: Element, id: number, x: number, y: number, moved: boolean, fired: boolean, native: boolean, timer?: number } | null} */
+    /** @type {{ row: Element, id: number, x: number, y: number, moved: boolean, fired: boolean, selected: boolean, native: boolean, timer?: number, selectTimer?: number } | null} */
     let hold = null;
     const end = () => {
       if (!hold) return;
       clearTimeout(hold.timer);
+      clearTimeout(hold.selectTimer);
       hold.row.classList.remove('is-held');
       document.removeEventListener('pointermove', move, true);
       document.removeEventListener('pointerup', up, true);
@@ -80,10 +89,7 @@ window.UrielApp.touch = function ({ el }) {
       hold = null;
     };
     const openMenu = (/** @type {{ row: Element, x: number, y: number }} */ h) => {
-      // swallow the click this release turns into, it would start the song
-      const swallow = (/** @type {Event} */ ev) => { ev.stopImmediatePropagation(); ev.preventDefault(); };
-      document.addEventListener('click', swallow, true);
-      setTimeout(() => document.removeEventListener('click', swallow, true), 400);
+      swallowNextClick();
       const ev = /** @type {MouseEvent & { urielHold?: boolean }} */ (new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: h.x, clientY: h.y }));
       ev.urielHold = true;
       h.row.dispatchEvent(ev);
@@ -96,26 +102,34 @@ window.UrielApp.touch = function ({ el }) {
     const up = (/** @type {PointerEvent} */ e) => {
       if (!hold || e.pointerId !== hold.id) return;
       const h = hold; end();
-      if (h.fired && !h.moved) openMenu(h);
+      if (h.selected) swallowNextClick();
+      else if (h.fired && !h.moved) openMenu(h);
     };
     // Android can cancel the pointer right after its own long-press event; that still counts as a hold
     const cancel = (/** @type {PointerEvent} */ e) => {
       if (!hold || e.pointerId !== hold.id) return;
       const h = hold; end();
-      if (h.fired && h.native && !h.moved) openMenu(h);
+      if (h.fired && h.native && !h.moved && !h.selected) openMenu(h);
     };
     document.addEventListener('pointerdown', (e) => {
       if (e.pointerType !== 'touch') return;
       const row = /** @type {HTMLElement} */ (e.target).closest('.track-row');
       if (!row || /** @type {HTMLElement} */ (e.target).closest('button, input, select, a, .drag-grip')) return;
       end();
-      hold = { row, id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, fired: false, native: false };
+      hold = { row, id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, fired: false, selected: false, native: false };
       hold.timer = window.setTimeout(() => {
         if (!hold) return;
         hold.fired = true;
         row.classList.add('is-held');
         try { if (navigator.vibrate) navigator.vibrate(10); } catch (err) {}
       }, TOUCH_HOLD_MS);
+      // the row's list says whether it can select (trackRows.js cancels the event when it did)
+      hold.selectTimer = window.setTimeout(() => {
+        if (!hold || hold.moved || document.body.classList.contains('multi-select-on')) return;
+        if (row.dispatchEvent(new CustomEvent('uriel:hold-select', { cancelable: true }))) return;
+        hold.selected = true;
+        try { if (navigator.vibrate) navigator.vibrate(20); } catch (err) {}
+      }, TOUCH_SELECT_MS);
       document.addEventListener('pointermove', move, true);
       document.addEventListener('pointerup', up, true);
       document.addEventListener('pointercancel', cancel, true);
@@ -126,5 +140,51 @@ window.UrielApp.touch = function ({ el }) {
       e.preventDefault();
       e.stopImmediatePropagation();
     }, true);
+  })();
+
+  // Swiping a song to the right plays it next. Only a mostly sideways move counts, so lists still scroll.
+  const SWIPE_AT = 72;
+  (() => {
+    /** @type {{ row: HTMLElement, id: number, x: number, y: number, dx: number, on: boolean } | null} */
+    let swipe = null;
+    document.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch') return;
+      const target = /** @type {HTMLElement} */ (e.target);
+      const row = /** @type {HTMLElement | null} */ (target.closest('.track-row'));
+      if (!row || target.closest('button, input, select, a, .drag-grip') || document.body.classList.contains('multi-select-on')) return;
+      swipe = { row, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false };
+    }, true);
+    document.addEventListener('pointermove', (e) => {
+      const s = swipe;
+      if (!s || e.pointerId !== s.id) return;
+      const dx = e.clientX - s.x, dy = e.clientY - s.y;
+      if (!s.on) {
+        if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { swipe = null; return; }
+        if (dx < 14 || dx < Math.abs(dy) * 2) return;
+        s.on = true;
+        s.row.style.transition = 'none';
+      }
+      s.dx = Math.max(0, dx);
+      s.row.style.transform = `translateX(${Math.min(s.dx, SWIPE_AT * 1.4)}px)`;
+      s.row.classList.toggle('swipe-ready', s.dx >= SWIPE_AT);
+    }, true);
+    const finish = (/** @type {PointerEvent} */ e) => {
+      const s = swipe;
+      if (!s || e.pointerId !== s.id) return;
+      swipe = null;
+      if (!s.on) return;
+      const row = s.row;
+      row.style.transition = 'transform .2s';
+      row.style.transform = '';
+      row.classList.remove('swipe-ready');
+      setTimeout(() => { row.style.transition = ''; }, 220);
+      swallowNextClick();
+      if (e.type === 'pointerup' && s.dx >= SWIPE_AT) {
+        try { if (navigator.vibrate) navigator.vibrate(10); } catch (err) {}
+        row.dispatchEvent(new CustomEvent('uriel:swipe-next'));
+      }
+    };
+    document.addEventListener('pointerup', finish, true);
+    document.addEventListener('pointercancel', finish, true);
   })();
 };
