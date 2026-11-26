@@ -136,8 +136,16 @@ window.UrielApp.lyricsView = function ({ capMap, lyricsSourcePref, el, fetchAndU
     }
   }
 
+  // the highlight runs every frame, so the two settings are read when the lines are built, not from storage each time
   function getLyricsWordStyle() { return localStorage.getItem('uriel_lyrics_word_style') === 'words' ? 'words' : 'gradient'; }
-  function isGradientMode() { return state.lyricsMode === 'word' && getAdv('karaoke_words', true) && getLyricsWordStyle() === 'gradient'; }
+  let karaokeWords = true;
+  let wordStyle = 'gradient';
+  function readLyricsSettings() {
+    karaokeWords = getAdv('karaoke_words', true);
+    wordStyle = getLyricsWordStyle();
+  }
+  readLyricsSettings();
+  function isGradientMode() { return state.lyricsMode === 'word' && karaokeWords && wordStyle === 'gradient'; }
 
   // Instrumental breaks (Riff 0.7): an intro of 6 s or more, or 6 s or more between the end of a line and the next,
   // get a music note that fills up as the break goes by. It sits between the lines without being one, so nothing
@@ -181,6 +189,7 @@ window.UrielApp.lyricsView = function ({ capMap, lyricsSourcePref, el, fetchAndU
   function renderLyricsView() {
     if (!el.lyricsContainer) return;
     if (state.syncedLyrics.length === 0) return;
+    readLyricsSettings();
     el.lyricsContainer.innerHTML = '';
 
     state.syncedLyrics.forEach((/** @type {{ time: number, text: string }} */ line, /** @type {number} */ index) => {
@@ -195,7 +204,7 @@ window.UrielApp.lyricsView = function ({ capMap, lyricsSourcePref, el, fetchAndU
         fill.textContent = line.text.replace(/<[^>]+>/g, '').trim();
         div.classList.add('gradient-line');
         div.appendChild(fill);
-      } else if (getAdv('karaoke_words', true) && state.lyricsMode === 'word') {
+      } else if (karaokeWords && state.lyricsMode === 'word') {
         div.innerHTML = lyricWordSpans(line);
       } else {
         div.textContent = line.text;
@@ -763,7 +772,7 @@ window.UrielApp.lyricsView = function ({ capMap, lyricsSourcePref, el, fetchAndU
     }
 
     const gradientMode = isGradientMode();
-    const wordMode = !gradientMode && state.lyricsMode === 'word' && getAdv('karaoke_words', true);
+    const wordMode = !gradientMode && state.lyricsMode === 'word' && karaokeWords;
     const activeLineEl = activeIndex >= 0 ? document.getElementById(`lyric-line-${activeIndex}`) : null;
 
     // Every line only needs touching when the active line changes (or the lines were rebuilt)
