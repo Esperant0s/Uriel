@@ -11,13 +11,17 @@ window.UrielApp.shortcuts = function ({ applyAudioSettings, closeModal, closeTvK
     return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!node.isContentEditable;
   }
 
-  // A button or switch reached with Tab gets Space like any other page. One that was just clicked with the
-  // mouse keeps focus too, but then Space should still play and pause.
+  // A button or switch reached with Tab (or in an open dialog) gets Space like any other page. One that was just
+  // clicked keeps focus too, but then Space should still play and pause. (:focus-visible can't tell them apart:
+  // any key press turns it on.)
+  let focusFromPointer = false;
+  window.addEventListener('pointerdown', () => { focusFromPointer = true; }, true);
+  window.addEventListener('keydown', (e) => { if (e.key === 'Tab') focusFromPointer = false; }, true);
   function isFocusedControl(/** @type {EventTarget | null} */ target) {
     const node = /** @type {HTMLElement} */ (target);
     return !!node
       && node.matches('button, a[href], summary, [role="button"], [role="switch"], [role="tab"], [role="menuitem"]')
-      && node.matches(':focus-visible');
+      && (!focusFromPointer || !!node.closest('.modal-backdrop'));
   }
 
   function adjustVolume(/** @type {number} */ delta) {
