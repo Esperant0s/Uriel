@@ -810,8 +810,12 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
   // stays instant without two look-ups racing. Phones download whole songs, so they start halfway through.
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let secondPrefetch;
+  /** @type {UrielTrack | null} */
+  let prefetchedNext = null;
+  const comingTracks = () => (state.queue || []).slice(state.queueIndex + 1).filter((/** @type {UrielTrack} */ t) => !isBlocked(t)).slice(0, 2);
   function prefetchNextQueueTrack() {
-    const coming = (state.queue || []).slice(state.queueIndex + 1).filter((/** @type {UrielTrack} */ t) => !isBlocked(t)).slice(0, 2);
+    const coming = comingTracks();
+    prefetchedNext = coming[0] || null;
     const ask = (/** @type {UrielTrack | undefined} */ t, /** @type {boolean} */ first) => {
       if (!t || t.platform === 'local' || !(t.url || t.id)) return;
       const q = `url=${encodeURIComponent(t.url || '')}&id=${encodeURIComponent(t.id || '')}&platform=${t.platform || state.platform}&title=${encodeURIComponent(t.title || '')}&artist=${encodeURIComponent(t.artist || '')}&duration=${encodeURIComponent(t.duration || 0)}&thumbnail=${encodeURIComponent(t.thumbnail || '')}`;
@@ -825,6 +829,16 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
       secondPrefetch = setTimeout(() => { if (token === state.loadToken) ask(coming[1], false); }, 20000);
     }
   }
+
+  // Play next, a drag in the queue or shuffle can change the next song after it was looked up: look up the new one
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let nextChangedTimer;
+  window.addEventListener('uriel:queue', () => {
+    clearTimeout(nextChangedTimer);
+    nextChangedTimer = setTimeout(() => {
+      if (state.nextTrackPrefetched && (comingTracks()[0] || null) !== prefetchedNext) state.nextTrackPrefetched = false;
+    }, 1500);
+  });
 
   if (el.nativeAudio) {
     el.nativeAudio.addEventListener('error', () => {
