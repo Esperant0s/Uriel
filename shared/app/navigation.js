@@ -5,9 +5,56 @@
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielNavigationPart} out */
 window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, exitMultiSelect, highlightPlayingRow, isSpotifyHome, loadForYou, multiSel, openPanelDrawer, refreshYtSignin, renderArtistsTab, renderBlockedSettings, renderFavoritesView, renderHistoryView, renderLocalView, renderQueueView, renderSavedAlbums, renderSpotifyHome, state, syncHomeAmbientVisibility, updateDeviceMusicUI, updateDownloadCaptionPath, updateDownloadFolderUI, updateFxVisibility, updateMusicFolderUI, updateOfflineStorageUI }, out) {
+  // Back history. Opening an album, artist or playlist page remembers the page it was opened from, with how far
+  // down it was scrolled; Back opens that again. Picking a page in the side nav starts the history over.
+  const DETAIL_VIEWS = ['album', 'artist', 'playlist-detail'];
+  /** @type {{ view: string, reopen: (() => void) | null, scrollTop: number }[]} */
+  const backStack = [];
+  // opens the album, artist or playlist on screen again (null for the other pages)
+  /** @type {(() => void) | null} */
+  let reopenCurrent = null;
+  let goingBack = false;
+
+  // called by a page that is about to open, with how to open it again later
+  function rememberView(/** @type {() => void} */ reopen) {
+    if (!goingBack) {
+      const main = document.querySelector('.main-content');
+      backStack.push({ view: state.currentView, reopen: reopenCurrent, scrollTop: main ? main.scrollTop : 0 });
+      if (backStack.length > 30) backStack.shift();
+    }
+    reopenCurrent = reopen;
+  }
+
+  function canGoBack() { return backStack.length > 0; }
+
+  function goBack() {
+    const entry = backStack.pop();
+    goingBack = true;
+    if (entry && entry.reopen) entry.reopen(); else switchView(entry ? entry.view : 'discover');
+    goingBack = false;
+    if (entry) restoreScroll(entry.scrollTop);
+  }
+
+  // the page is drawn a frame later, and an artist or album may still be loading its songs: keep trying for a
+  // moment until the page is tall enough to scroll that far
+  function restoreScroll(/** @type {number} */ top) {
+    const main = document.querySelector('.main-content');
+    if (!main || !top) return;
+    let tries = 0;
+    const attempt = () => {
+      main.scrollTop = top;
+      if (Math.abs(main.scrollTop - top) > 2 && ++tries < 30) setTimeout(attempt, 50);
+    };
+    requestAnimationFrame(() => requestAnimationFrame(attempt));
+  }
+
   function switchView(/** @type {string} */ viewName) {
     // the queue lives in the drawer now, not in its own page
     if (viewName === 'queue') { openPanelDrawer('queue'); return; }
+    if (!DETAIL_VIEWS.includes(viewName)) {
+      reopenCurrent = null;
+      if (!goingBack) backStack.length = 0;
+    }
     state.currentView = viewName;
     if (multiSel.active) {
       const keep = (viewName === 'playlist-detail' && multiSel.context === 'playlist') || (viewName === 'favorites' && multiSel.context === 'favorites');
@@ -187,6 +234,6 @@ window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, ex
   }
 
   /** @type {UrielNavigationPart} */
-  const api = { switchView, refreshStacks, updateNavIndicator };
+  const api = { switchView, rememberView, goBack, canGoBack, refreshStacks, updateNavIndicator };
   Object.assign(out, api);
 };

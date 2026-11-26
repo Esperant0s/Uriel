@@ -440,7 +440,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const state = {
     platform: localStorage.getItem('uriel_platform') || 'youtube',
     currentView: 'discover',
-    previousView: 'discover',
     currentPlaylistId: null,
     currentArtistData: null,
     searchQuery: '',
@@ -1558,7 +1557,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ---- the album page and downloading a whole album (app/album.js) ----
   const albumPart = /** @type {UrielAlbumPart} */ ({});
-  window.UrielApp.album({ Lib, T, Tf, Tm, createTrackRow, escapeHtml, getCoverDominantColors, getSavedAlbums, getTrackCanonicalId, highlightPlayingRow, openArtistProfile, openDownloadAllModal, openTrackArtist, playAlbumFrom, playTrack, resolveAlbumTrack, setSavedAlbums, showAlbumExtras, showToast, state, switchView, updateFade }, albumPart);
+  window.UrielApp.album({ Lib, T, Tf, Tm, createTrackRow, escapeHtml, getCoverDominantColors, getSavedAlbums, getTrackCanonicalId, goBack, highlightPlayingRow, openArtistProfile, openDownloadAllModal, openTrackArtist, playAlbumFrom, playTrack, rememberView, resolveAlbumTrack, setSavedAlbums, showAlbumExtras, showToast, state, switchView, updateFade }, albumPart);
   const { openAlbum } = albumPart;
 
   function updateRowFade(/** @type {HTMLElement | null} */ row) {
@@ -1675,7 +1674,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function openTrackArtist(/** @type {UrielTrack} */ track) { return artistPart.openTrackArtist(track); }
   function renderAlbumCards(/** @type {HTMLElement} */ container, /** @type {UrielAlbum[]} */ albums, /** @type {(album: UrielAlbum) => string} */ subOf) { return artistPart.renderAlbumCards(container, albums, subOf); }
   function updateArtistBlockButton() { return artistPart.updateArtistBlockButton(); }
-  window.UrielApp.artist({ I18N, Lib, capMap, closeModal, el, escapeHtml, getBlocks, getCoverDominantColors, isPhoneApp, openAlbum, openModal, playTrack, renderFollowedArtists, renderTracks, safeArray, showToast, state, switchView, toggleBlockArtist }, artistPart);
+  window.UrielApp.artist({ I18N, Lib, capMap, closeModal, el, escapeHtml, getBlocks, getCoverDominantColors, goBack, isPhoneApp, openAlbum, openModal, playTrack, rememberView, renderFollowedArtists, renderTracks, safeArray, showToast, state, switchView, toggleBlockArtist }, artistPart);
   const { compactCount, getFollowedArtists, setFollowedArtists, updateFollowButton } = artistPart;
 
   // ---- the library lists: favourites, history, the queue and your own files (app/library.js) ----
@@ -1739,7 +1738,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function importSharedPlaylist(/** @type {string} */ text) { return playlistsPart.importSharedPlaylist(text); }
   function removeTrackFromCurrentPlaylist(/** @type {UrielTrack} */ track) { return playlistsPart.removeTrackFromCurrentPlaylist(track); }
   function openAddToPlaylistModal(/** @type {UrielTrack | null} */ track, /** @type {UrielTrack[] | null} */ many = null) { return playlistsPart.openAddToPlaylistModal(track, many); }
-  window.UrielApp.playlists({ showRecommendations, canReorder, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, openModal, playTrack, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, syncSortDropdown, T, Tf, Tm, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, playlistsPart);
+  window.UrielApp.playlists({ goBack, rememberView, showRecommendations, canReorder, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, openModal, playTrack, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, syncSortDropdown, T, Tf, Tm, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, playlistsPart);
   const { renderPlaylistCover, createPlaylist } = playlistsPart;
   const { refreshPlaylistDownloads, deleteCurrentPlaylist } = playlistsPart;
 
@@ -1751,6 +1750,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   function switchView(/** @type {string} */ viewName) { return navigationPart.switchView(viewName); }
   function refreshStacks() { return navigationPart.refreshStacks(); }
   function updateNavIndicator(/** @type {boolean} */ animate) { return navigationPart.updateNavIndicator(animate); }
+  function rememberView(/** @type {() => void} */ reopen) { return navigationPart.rememberView(reopen); }
+  function goBack() { return navigationPart.goBack(); }
   window.UrielApp.navigation({ checkToolsStatus, el, enterSettings, exitMultiSelect, highlightPlayingRow, isSpotifyHome, loadForYou, multiSel, openPanelDrawer, refreshYtSignin, renderArtistsTab, renderBlockedSettings, renderFavoritesView, renderHistoryView, renderLocalView, renderQueueView, renderSavedAlbums, renderSpotifyHome, state, syncHomeAmbientVisibility, updateDeviceMusicUI, updateDownloadCaptionPath, updateDownloadFolderUI, updateFxVisibility, updateMusicFolderUI, updateOfflineStorageUI }, navigationPart);
 
   // ---- the play / pause button (app/playButton.js) ----
@@ -1916,7 +1917,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const addsElements = (/** @type {MutationRecord[]} */ muts) => muts.some((/** @type {MutationRecord} */ m) => Array.prototype.some.call(m.addedNodes, (n) => n.nodeType === 1));
 
   // ---- the effect and track switches in Settings (app/effectSettings.js) ----
-  window.UrielApp.effectSettings({ addsElements, applyFxClip, applyReducedMotionSetting, applyShowAlbums, applyUiOpacity, DEFAULT_UI_ALPHA, discordPresenceOn, el, getAdv, getTrackThumbUrl, initHomeHero, listThumb, loadHomePage, onBackgroundChanged, redrawMesh, refreshMeshCover, refreshStacks, renderLyricsView, setAdv, setCoverBg, showToast, sidebarEl, state, switchView, systemPrefersReducedMotion, Tm, updateAlbumsCount, updateCustomBg, updateDiscordPresence, updateMeshGradient, updateNavIndicator, updateThemeFromState, viz });
+  window.UrielApp.effectSettings({ addsElements, applyFxClip, applyReducedMotionSetting, applyShowAlbums, applyUiOpacity, DEFAULT_UI_ALPHA, discordPresenceOn, el, getAdv, getTrackThumbUrl, goBack, initHomeHero, listThumb, loadHomePage, onBackgroundChanged, redrawMesh, refreshMeshCover, refreshStacks, renderLyricsView, setAdv, setCoverBg, showToast, sidebarEl, state, switchView, systemPrefersReducedMotion, Tm, updateAlbumsCount, updateCustomBg, updateDiscordPresence, updateMeshGradient, updateNavIndicator, updateThemeFromState, viz });
 
   // ---- the animated cover beside the player bar (app/m3Cover.js) ----
   const m3CoverPart = /** @type {UrielM3CoverPart} */ ({});
@@ -1998,7 +1999,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // ---- keyboard shortcuts (app/shortcuts.js) ----
-  window.UrielApp.shortcuts({ applyAudioSettings, closeModal, closeTvKaraoke, el, handleSyncLineClick, openTvKaraoke, persistVolumeState, playNext, playPrev, resetTvIdleTimer, state, switchView, syncState, syncVolumeControls, toggleMiniWindow, togglePlayPause });
+  window.UrielApp.shortcuts({ applyAudioSettings, closeModal, closeTvKaraoke, el, goBack, handleSyncLineClick, openTvKaraoke, persistVolumeState, playNext, playPrev, resetTvIdleTimer, state, syncState, syncVolumeControls, toggleMiniWindow, togglePlayPause });
 
   function createWavyProgress(/** @type {HTMLElement} */ container) {
     const W = 240, H = 12, WL = 16; let d = `M0 ${H/2}`;
@@ -2238,7 +2239,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const btn = ['btn-back-artist', 'btn-back-album', 'btn-back-playlists', 'btn-settings-back']
         .map((id) => document.getElementById(id)).find((b) => b && b.offsetParent !== null && b.closest('.content-view.active'));
       if (btn) { btn.click(); return; }
-      if (state.previousView && state.previousView !== state.currentView && state.currentView !== 'discover') switchView(state.previousView);
+      if (navigationPart.canGoBack()) goBack();
     };
     window.addEventListener('mousedown', back, true);
     window.addEventListener('mouseup', back, true);

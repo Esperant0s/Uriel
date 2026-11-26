@@ -723,6 +723,9 @@ declare global {
   }
   interface UrielNavigationPart {
     switchView(viewName: string): void;
+    rememberView(reopen: () => void): void;
+    goBack(): void;
+    canGoBack(): boolean;
     refreshStacks(): void;
     updateNavIndicator(animate: boolean): void;
   }
@@ -904,7 +907,6 @@ declare global {
   interface UrielAppState {
     platform: string;
     currentView: string;
-    previousView: string;
     currentPlaylistId: string | null;
     queue: UrielTrack[];
     queueIndex: number;

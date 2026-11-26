@@ -3,7 +3,7 @@
 // calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps */
-window.UrielApp.shortcuts = function ({ applyAudioSettings, closeModal, closeTvKaraoke, el, handleSyncLineClick, openTvKaraoke, persistVolumeState, playNext, playPrev, resetTvIdleTimer, state, switchView, syncState, syncVolumeControls, toggleMiniWindow, togglePlayPause }) {
+window.UrielApp.shortcuts = function ({ applyAudioSettings, closeModal, closeTvKaraoke, el, goBack, handleSyncLineClick, openTvKaraoke, persistVolumeState, playNext, playPrev, resetTvIdleTimer, state, syncState, syncVolumeControls, toggleMiniWindow, togglePlayPause }) {
   function isTextInput(/** @type {EventTarget | null} */ target) {
     if (!target) return false;
     const node = /** @type {HTMLElement} */ (target);
@@ -65,16 +65,9 @@ window.UrielApp.shortcuts = function ({ applyAudioSettings, closeModal, closeTvK
         /** @type {HTMLElement} */ (e.target).blur();
         return;
       }
-      if (state.currentView === 'album') {
+      if (state.currentView === 'album' || state.currentView === 'artist') {
         e.preventDefault();
-        const target = (state.previousView && state.previousView !== 'album') ? state.previousView : 'discover';
-        switchView(target);
-        return;
-      }
-      if (state.currentView === 'artist') {
-        e.preventDefault();
-        const target = (state.previousView && state.previousView !== 'artist') ? state.previousView : 'discover';
-        switchView(target);
+        goBack();
         return;
       }
       return;
