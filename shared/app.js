@@ -253,10 +253,34 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }, { passive: true });
 
+  // the page behind an open dialog: screen readers and Tab can't reach it, so focus stays in the dialog
+  const behindModals = /** @type {HTMLElement[]} */ (Array.from(document.querySelectorAll('.top-nav, .app-layout, .playbar')));
+  function setPageInert(/** @type {boolean} */ on) {
+    for (const node of behindModals) node.inert = on;
+  }
+
   function openModal(/** @type {HTMLElement | null} */ elModal) {
     if (!elModal) return;
     if (elModal._closeTimer) { clearTimeout(elModal._closeTimer); elModal._closeTimer = null; }
+    const card = /** @type {HTMLElement | null} */ (elModal.firstElementChild);
+    if (card && !card.hasAttribute('role')) {
+      card.setAttribute('role', 'dialog');
+      card.setAttribute('aria-modal', 'true');
+      const title = card.querySelector('h3');
+      if (title) {
+        if (!title.id) title.id = `${elModal.id}-title`;
+        card.setAttribute('aria-labelledby', title.id);
+      }
+    }
+    if (elModal.classList.contains('hidden')) elModal._returnFocus = /** @type {HTMLElement | null} */ (document.activeElement);
     elModal.classList.remove('hidden');
+    setPageInert(true);
+    // a text box first, otherwise the first button; callers that focus something themselves afterwards still win
+    if (!elModal.contains(document.activeElement)) {
+      const first = /** @type {HTMLElement | null} */ (elModal.querySelector('input:not([type="hidden"]):not([disabled]), textarea, select')
+        || elModal.querySelector('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'));
+      if (first) first.focus({ preventScroll: true });
+    }
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         elModal.classList.add('visible');
@@ -272,6 +296,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       elModal._closeTimer = null;
       elModal.classList.add('hidden');
     }, 200);
+    const othersOpen = Array.from(document.querySelectorAll('.modal-backdrop:not(.hidden)')).some((m) => m !== elModal && !m._closeTimer);
+    if (!othersOpen) setPageInert(false);
+    const back = elModal._returnFocus;
+    elModal._returnFocus = null;
+    if (back && back.isConnected && elModal.contains(document.activeElement)) back.focus({ preventScroll: true });
   }
 
   const defaultPresets = [

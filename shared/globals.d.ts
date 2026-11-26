@@ -209,6 +209,7 @@ declare global {
     _lastStartIndex?: number;
     _lastEndIndex?: number;
     _closeTimer?: ReturnType<typeof setTimeout> | null;
+    _returnFocus?: HTMLElement | null;
     _glideRaf?: number;
     _glideTo?: number;
     _hasInitialRendered?: boolean;
