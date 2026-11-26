@@ -3,7 +3,7 @@
 // name) and following artists. Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielArtistPart} out */
-window.UrielApp.artist = function ({ I18N, Lib, capMap, closeModal, el, escapeHtml, getBlocks, getCoverDominantColors, isPhoneApp, openAlbum, openModal, playTrack, renderFollowedArtists, renderTracks, safeArray, showToast, state, switchView, toggleBlockArtist }, out) {
+window.UrielApp.artist = function ({ I18N, Lib, capMap, closeModal, el, escapeHtml, getBlocks, getCoverDominantColors, goBack, isPhoneApp, openAlbum, openModal, playTrack, rememberView, renderFollowedArtists, renderTracks, safeArray, showToast, state, switchView, toggleBlockArtist }, out) {
   const artistBioCache = new Map();
 
   // ---- the artist page: a banner with Play and Follow, About (the whole bio in a dialog), Songs and Albums tabs ----
@@ -261,6 +261,7 @@ window.UrielApp.artist = function ({ I18N, Lib, capMap, closeModal, el, escapeHt
   if (btnArtistBlock) btnArtistBlock.addEventListener('click', () => { if (artistOnPage) toggleBlockArtist(artistOnPage.name); });
 
   let artistRunId = 0;
+  let shownArtistName = '';
   // `id` (the artist's channel) or `video` (a video of theirs) tells artists with the same name apart;
   // a name alone opens the best-known namesake, and the page offers the others
   async function openArtistProfile(/** @type {string} */ artistName, { id = '', video = '' } = {}) {
@@ -270,8 +271,9 @@ window.UrielApp.artist = function ({ I18N, Lib, capMap, closeModal, el, escapeHt
     const run = ++artistRunId;
     const artistQuery = `name=${encodeURIComponent(cleanName)}${id ? `&id=${encodeURIComponent(id)}` : video ? `&video=${encodeURIComponent(video)}` : ''}`;
 
-    // from one artist to another (a namesake), Back still returns to where the first was opened from
-    if (state.currentView !== 'artist') state.previousView = state.currentView;
+    // from one artist to a namesake, Back still returns to where the first was opened from
+    if (state.currentView !== 'artist' || cleanName !== shownArtistName) rememberView(() => openArtistProfile(artistName, { id, video }));
+    shownArtistName = cleanName;
     switchView('artist');
     const main = document.querySelector('.main-content');
     if (main) main.scrollTop = 0;
@@ -365,8 +367,7 @@ window.UrielApp.artist = function ({ I18N, Lib, capMap, closeModal, el, escapeHt
     el.btnBackArtist.onclick = (/** @type {MouseEvent} */ e) => {
       e.preventDefault();
       e.stopPropagation();
-      const target = (state.previousView && state.previousView !== 'artist') ? state.previousView : 'discover';
-      switchView(target);
+      goBack();
     };
   }
 
@@ -374,8 +375,7 @@ window.UrielApp.artist = function ({ I18N, Lib, capMap, closeModal, el, escapeHt
     el.btnBackAlbum.onclick = (/** @type {MouseEvent} */ e) => {
       e.preventDefault();
       e.stopPropagation();
-      const target = (state.previousView && state.previousView !== 'album') ? state.previousView : 'discover';
-      switchView(target);
+      goBack();
     };
   }
 

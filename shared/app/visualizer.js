@@ -194,6 +194,16 @@ window.UrielApp.visualizer = function ({ audioEngine, cancelVizFrame, dimColor, 
   let scrubLastTime = 0;
   let lastDisplayedSec = -1;
 
+  // which canvases are on screen, kept by an observer: reading offsetParent every frame made the page lay itself out
+  /** @type {Map<Element, boolean>} */
+  const onScreen = new Map();
+  const vizObserver = new IntersectionObserver((entries) => { for (const e of entries) onScreen.set(e.target, e.isIntersecting); });
+  for (const id of ['visualizer-canvas', 'tvk-visualizer-canvas', 'playbar-bg-visualizer']) {
+    const c = document.getElementById(id);
+    if (c) vizObserver.observe(c);
+  }
+  const shown = (/** @type {Element | null} */ c) => !!c && onScreen.get(c) === true;
+
   let lastFrameTime = 0;
   function startVisualizers() {
     if (!state.isWindowVisible) return;
@@ -236,15 +246,17 @@ window.UrielApp.visualizer = function ({ audioEngine, cancelVizFrame, dimColor, 
         return;
       }
 
-      const fpsCap = document.body.classList.contains('perf') ? 30 : isPhoneApp ? 20 : viz.userFpsCap;
+      const isVisualizerVisible = shown(miniCanvas);
+      const isTvkVisualizerVisible = state.isTvKaraokeOpen && shown(tvkCanvas);
+      const needBassPulse = !!(state.vfx && state.vfx.bassPulse);
+      const isBehindVizVisible = !state.isTvKaraokeOpen && shown(barBgCanvas);
+
+      let fpsCap = document.body.classList.contains('perf') ? 30 : isPhoneApp ? 20 : viz.userFpsCap;
+      // with only the progress bar to move, 30 fps looks the same (dragging it stays at full speed)
+      if (!isVisualizerVisible && !isTvkVisualizerVisible && !isBehindVizVisible && !needBassPulse && !playback.isDraggingScrubber) fpsCap = Math.min(fpsCap || 30, 30);
       viz.animationFrameId = scheduleVizFrame(renderLoop, fpsCap);
       if (fpsCap && timestamp - lastFrameTime < 1000 / fpsCap - 1) return;
       lastFrameTime = timestamp;
-
-      const isVisualizerVisible = miniCanvas && miniCanvas.offsetParent !== null && !document.hidden;
-      const isTvkVisualizerVisible = state.isTvKaraokeOpen && tvkCanvas && tvkCanvas.offsetParent !== null && !document.hidden;
-      const needBassPulse = !!(state.vfx && state.vfx.bassPulse);
-      const isBehindVizVisible = !!(barBgCanvas && !state.isTvKaraokeOpen && barBgCanvas.offsetParent !== null);
 
       if (!document.body.classList.contains('perf') && (isVisualizerVisible || isTvkVisualizerVisible || isBehindVizVisible || needBassPulse)) {
         // Android's native player sends its own bars (mobile/native-audio.ts); the analyser hears nothing of it

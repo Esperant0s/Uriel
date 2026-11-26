@@ -242,6 +242,10 @@ if (Capacitor.getPlatform() === 'android') {
     if (document.body.classList.contains('np-open')) { click('btn-close-right-panel'); return; }
     // Settings: out of the search, then out of the open category back to the list of categories
     if (window.UrielSettingsBack && window.UrielSettingsBack()) return;
+    // an album, artist or playlist page: back to the page it was opened from, like its own Back button
+    const pageBack = ['btn-back-album', 'btn-back-artist', 'btn-back-playlists'].map((id) => document.getElementById(id))
+      .find((b) => b && b.closest('.content-view.active'));
+    if (pageBack) { pageBack.click(); return; }
     const home = document.getElementById('nav-discover');
     if (home && !home.classList.contains('active')) { home.click(); return; }
     App.minimizeApp();

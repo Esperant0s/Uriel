@@ -4,7 +4,7 @@
 // ticks and colours, and Show on Discord. Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps */
-window.UrielApp.effectSettings = function ({ addsElements, applyFxClip, applyReducedMotionSetting, applyShowAlbums, applyUiOpacity, DEFAULT_UI_ALPHA, discordPresenceOn, el, getAdv, getTrackThumbUrl, initHomeHero, listThumb, loadHomePage, onBackgroundChanged, redrawMesh, refreshMeshCover, refreshStacks, renderLyricsView, setAdv, setCoverBg, showToast, sidebarEl, state, switchView, systemPrefersReducedMotion, Tm, updateAlbumsCount, updateCustomBg, updateDiscordPresence, updateMeshGradient, updateNavIndicator, updateThemeFromState, viz }) {
+window.UrielApp.effectSettings = function ({ addsElements, applyFxClip, applyReducedMotionSetting, applyShowAlbums, applyUiOpacity, DEFAULT_UI_ALPHA, discordPresenceOn, el, getAdv, getTrackThumbUrl, goBack, initHomeHero, listThumb, loadHomePage, onBackgroundChanged, redrawMesh, refreshMeshCover, refreshStacks, renderLyricsView, setAdv, setCoverBg, showToast, sidebarEl, state, switchView, systemPrefersReducedMotion, Tm, updateAlbumsCount, updateCustomBg, updateDiscordPresence, updateMeshGradient, updateNavIndicator, updateThemeFromState, viz }) {
   document.body.classList.toggle('no-blur', !getAdv('blur_fx', true));
 
   const sliderGlassBlur = /** @type {HTMLInputElement} */ (document.getElementById('slider-glass-blur'));
@@ -92,10 +92,7 @@ window.UrielApp.effectSettings = function ({ addsElements, applyFxClip, applyRed
         document.body.classList.toggle('no-clip-fx', !newVal);
         applyFxClip();
       } else if (key === 'albums') {
-        if (!newVal && state.currentView === 'album') {
-          const target = (state.previousView && state.previousView !== 'album') ? state.previousView : 'discover';
-          switchView(target);
-        }
+        if (!newVal && state.currentView === 'album') goBack();
       } else if (key === 'my_wave' || key === 'jump_back') {
         initHomeHero();
         if (newVal) loadHomePage();

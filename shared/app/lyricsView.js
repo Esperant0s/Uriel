@@ -136,8 +136,16 @@ window.UrielApp.lyricsView = function ({ capMap, lyricsSourcePref, el, fetchAndU
     }
   }
 
+  // the highlight runs every frame, so the two settings are read when the lines are built, not from storage each time
   function getLyricsWordStyle() { return localStorage.getItem('uriel_lyrics_word_style') === 'words' ? 'words' : 'gradient'; }
-  function isGradientMode() { return state.lyricsMode === 'word' && getAdv('karaoke_words', true) && getLyricsWordStyle() === 'gradient'; }
+  let karaokeWords = true;
+  let wordStyle = 'gradient';
+  function readLyricsSettings() {
+    karaokeWords = getAdv('karaoke_words', true);
+    wordStyle = getLyricsWordStyle();
+  }
+  readLyricsSettings();
+  function isGradientMode() { return state.lyricsMode === 'word' && karaokeWords && wordStyle === 'gradient'; }
 
   // Instrumental breaks (Riff 0.7): an intro of 6 s or more, or 6 s or more between the end of a line and the next,
   // get a music note that fills up as the break goes by. It sits between the lines without being one, so nothing
@@ -181,6 +189,7 @@ window.UrielApp.lyricsView = function ({ capMap, lyricsSourcePref, el, fetchAndU
   function renderLyricsView() {
     if (!el.lyricsContainer) return;
     if (state.syncedLyrics.length === 0) return;
+    readLyricsSettings();
     el.lyricsContainer.innerHTML = '';
 
     state.syncedLyrics.forEach((/** @type {{ time: number, text: string }} */ line, /** @type {number} */ index) => {
@@ -195,7 +204,7 @@ window.UrielApp.lyricsView = function ({ capMap, lyricsSourcePref, el, fetchAndU
         fill.textContent = line.text.replace(/<[^>]+>/g, '').trim();
         div.classList.add('gradient-line');
         div.appendChild(fill);
-      } else if (getAdv('karaoke_words', true) && state.lyricsMode === 'word') {
+      } else if (karaokeWords && state.lyricsMode === 'word') {
         div.innerHTML = lyricWordSpans(line);
       } else {
         div.textContent = line.text;
@@ -210,9 +219,16 @@ window.UrielApp.lyricsView = function ({ capMap, lyricsSourcePref, el, fetchAndU
       }
 
       if (line.time >= 0) {
+        div.tabIndex = 0;
+        div.setAttribute('role', 'button');
         div.addEventListener('click', () => {
           const seekTime = getLineStartTime(index);
           if (el.nativeAudio && seekTime >= 0) el.nativeAudio.currentTime = seekTime;
+        });
+        div.addEventListener('keydown', (e) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          div.click();
         });
       }
       el.lyricsContainer.appendChild(div);
@@ -223,6 +239,7 @@ window.UrielApp.lyricsView = function ({ capMap, lyricsSourcePref, el, fetchAndU
     if (intro) el.lyricsContainer.prepend(intro);
     lyricGaps = /** @type {HTMLElement[]} */ ([...el.lyricsContainer.querySelectorAll('.lyric-gap')]);
     updateLyricsPadding();
+    resumeLyricsScroll();
     state.lastActiveLyricIdx = -1;
     state.forceLyricsScroll = true;
     state.forceSnapLyrics = true;
@@ -532,6 +549,7 @@ window.UrielApp.lyricsView = function ({ capMap, lyricsSourcePref, el, fetchAndU
     const from = container.scrollTop;
     const delta = target - from;
     if (Math.abs(delta) < 1) return;
+    if (document.documentElement.classList.contains('force-reduced-motion')) { container.scrollTop = target; return; }
     const ease = (LYRIC_EASINGS[getLyricsEase()] || LYRIC_EASINGS.inout).fn;
     const speed = getLyricsSpeed();
     const duration = Math.max(120, Math.min(750, Math.max(420, Math.abs(delta) * 1.2)) / speed);
@@ -544,6 +562,33 @@ window.UrielApp.lyricsView = function ({ capMap, lyricsSourcePref, el, fetchAndU
     lyricsScrollRaf = requestAnimationFrame(step);
   }
   if (el.lyricsContainer) ['wheel', 'touchstart', 'pointerdown'].forEach((ev) => el.lyricsContainer.addEventListener(ev, () => cancelAnimationFrame(lyricsScrollRaf), { passive: true }));
+
+  // Scrolling the lyrics yourself stops them following the song for 4 s, with a pill to jump back sooner
+  let lyricsScrollPaused = false;
+  let lyricsPauseTimer = 0;
+  const backPill = document.createElement('button');
+  backPill.type = 'button';
+  backPill.className = 'lyrics-back-pill';
+  I18N.text(backPill, 'Back to current line');
+  function resumeLyricsScroll() {
+    clearTimeout(lyricsPauseTimer);
+    if (!lyricsScrollPaused) return;
+    lyricsScrollPaused = false;
+    backPill.classList.remove('shown');
+    state.forceLyricsScroll = true;
+    if (el.nativeAudio) updateSyncedLyricsHighlight(el.nativeAudio.currentTime || 0);
+  }
+  function pauseLyricsScroll() {
+    lyricsScrollPaused = true;
+    backPill.classList.add('shown');
+    clearTimeout(lyricsPauseTimer);
+    lyricsPauseTimer = window.setTimeout(resumeLyricsScroll, 4000);
+  }
+  if (el.lyricsContainer) {
+    el.lyricsContainer.after(backPill);
+    backPill.addEventListener('click', resumeLyricsScroll);
+    ['wheel', 'touchmove'].forEach((ev) => el.lyricsContainer.addEventListener(ev, pauseLyricsScroll, { passive: true }));
+  }
   applyLyricsEase();
   applyLyricsGradientTightness();
 
@@ -740,7 +785,7 @@ window.UrielApp.lyricsView = function ({ capMap, lyricsSourcePref, el, fetchAndU
     const lineChanged = state.lastActiveLyricIdx !== activeIndex || state.forceLyricsScroll;
     const shouldSnap = state.forceSnapLyrics;
     let targetY = null;
-    const autoscroll = !(lineChanged || shouldSnap) || getAdv('lyrics_autoscroll', true);
+    const autoscroll = !(lineChanged || shouldSnap) || (getAdv('lyrics_autoscroll', true) && !lyricsScrollPaused);
     if (hasLayout && (lineChanged || shouldSnap) && autoscroll) {
       if (activeIndex >= 0) {
         const activeEl = document.getElementById(`lyric-line-${activeIndex}`);
@@ -763,7 +808,7 @@ window.UrielApp.lyricsView = function ({ capMap, lyricsSourcePref, el, fetchAndU
     }
 
     const gradientMode = isGradientMode();
-    const wordMode = !gradientMode && state.lyricsMode === 'word' && getAdv('karaoke_words', true);
+    const wordMode = !gradientMode && state.lyricsMode === 'word' && karaokeWords;
     const activeLineEl = activeIndex >= 0 ? document.getElementById(`lyric-line-${activeIndex}`) : null;
 
     // Every line only needs touching when the active line changes (or the lines were rebuilt)
@@ -777,6 +822,8 @@ window.UrielApp.lyricsView = function ({ capMap, lyricsSourcePref, el, fetchAndU
           if (lineEl._lyricDist !== dist) {
             lineEl._lyricDist = dist;
             lineEl.style.setProperty('--dist', String(dist));
+            // only the few lines around the sung one are blurred; a blur on every line was costly to draw
+            lineEl.classList.toggle('far', dist > 3);
           }
         }
         if (idx === activeIndex) {
