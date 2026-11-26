@@ -15,6 +15,8 @@ html.is-mobile {
   -webkit-tap-highlight-color: transparent;
 }
 html.is-mobile body { overscroll-behavior: none; touch-action: manipulation; }
+/* pinch-zoom is allowed now, and iOS zooms into any text box under 16px when it gets focus */
+html.is-ios input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), html.is-ios textarea, html.is-ios select { font-size: max(16px, 1em); }
 
 /* ---------- top bar ---------- */
 html.is-mobile .titlebar {
