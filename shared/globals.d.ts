@@ -354,6 +354,7 @@ declare global {
     getProxy?(): Promise<string>;
     setProxy?(url: string): Promise<{ ok: boolean; error?: string }>;
     setHwAccel(on: boolean): void;
+    setWindowBackground?(color: string): void;
     trimMemory(): void;
     onMediaCommand(cb: (cmd: string) => void): void;
     toggleMiniWindow(): Promise<boolean>;

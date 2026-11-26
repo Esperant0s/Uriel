@@ -254,7 +254,7 @@ function clampBoundsToDisplay(bounds) {
       height: initialBounds.height,
       minWidth: 360,
                                    minHeight: 500,
-                                   backgroundColor: firstRun ? '#0A0A0A' : '#000000',
+                                   backgroundColor: firstRun ? '#0A0A0A' : (readStartupConfig().windowBg || '#000000'),
                                    title: 'Uriel',
                                    icon: path.join(__dirname, '..', 'shared', 'assets', 'icon.png'),
                                    // macOS keeps its frame so the native traffic lights, rounded corners and shadow are
@@ -727,6 +727,11 @@ async function audioFilesIn(dir, out, depth = 0) {
 
       ipcMain.on('set-tray-on-close', (e, v) => {
         trayOnClose = !!v;
+      });
+
+      // the theme's background, so the next start opens on it instead of black
+      ipcMain.on('set-window-bg', (e, color) => {
+        if (typeof color === 'string' && color && color !== readStartupConfig().windowBg) writeStartupConfig({ windowBg: color });
       });
 
       ipcMain.handle('get-hw-accel', () => readStartupConfig().hwAccel !== false);

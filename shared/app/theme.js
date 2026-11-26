@@ -481,6 +481,8 @@ window.UrielApp.theme = function ({ activeSiteTheme, coverAnalysisCache, current
         body: ['theme-light', 'theme-dark', 'intensity-zero'].filter((c) => document.body.classList.contains(c)),
         mesh,
       }));
+      const bg = getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-background').trim();
+      if (bg && window.electronAPI && window.electronAPI.setWindowBackground) window.electronAPI.setWindowBackground(bg);
     } catch (e) {}
   }
   function saveThemeBootSoon() { if (!themeBootTimer) themeBootTimer = setTimeout(saveThemeBoot, 1500); }
