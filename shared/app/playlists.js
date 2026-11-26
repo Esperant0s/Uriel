@@ -32,6 +32,7 @@ window.UrielApp.playlists = function ({ showRecommendations, canReorder, closeMo
         img.src = firstThumb;
         img.alt = '';
         img.loading = 'lazy';
+        img.decoding = 'async';
         img.style.objectFit = 'cover';
         img.dataset.art = JSON.stringify(trackArtCandidates(firstTrack));
         img.onerror = () => {
@@ -60,6 +61,7 @@ window.UrielApp.playlists = function ({ showRecommendations, canReorder, closeMo
       img.src = playlist.cover.trim();
       img.alt = '';
       img.loading = 'lazy';
+      img.decoding = 'async';
       img.style.objectFit = 'cover';
       img.onerror = () => {
         renderFallback();

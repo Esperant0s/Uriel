@@ -108,7 +108,7 @@ window.UrielApp.album = function ({ Lib, T, Tf, Tm, createTrackRow, escapeHtml, 
         coverEl.innerHTML = `<div class="sp-grid-cover album-grid-cover">${album.gridCovers.slice(0, 4).map((/** @type {string} */ c) => `<img loading="lazy" decoding="async" src="${escapeHtml(c)}" alt="" />`).join('')}</div>`;
       } else {
         coverEl.innerHTML = album.cover
-          ? `<img loading="lazy" decoding="async" src="${escapeHtml(album.cover)}" alt="${escapeHtml(album.title)}" style="width:100%;height:100%;aspect-ratio:1;border-radius:20px;object-fit:cover;box-shadow:none;" />`
+          ? `<img fetchpriority="high" decoding="async" src="${escapeHtml(album.cover)}" alt="${escapeHtml(album.title)}" style="width:100%;height:100%;aspect-ratio:1;border-radius:20px;object-fit:cover;box-shadow:none;" />`
           : '<div style="width:100%;height:100%;aspect-ratio:1;border-radius:20px;background:var(--md-sys-color-surface-container);"></div>';
       }
     }
@@ -201,7 +201,7 @@ window.UrielApp.album = function ({ Lib, T, Tf, Tm, createTrackRow, escapeHtml, 
         // opened without a cover (a saved album from a device that had none): the album's own, here and in the saved list
         if (!album.cover && data.album && data.album.cover) {
           album.cover = data.album.cover;
-          if (coverEl) coverEl.innerHTML = `<img loading="lazy" decoding="async" src="${escapeHtml(album.cover)}" alt="${escapeHtml(album.title)}" style="width:100%;height:100%;aspect-ratio:1;border-radius:20px;object-fit:cover;box-shadow:none;" />`;
+          if (coverEl) coverEl.innerHTML = `<img fetchpriority="high" decoding="async" src="${escapeHtml(album.cover)}" alt="${escapeHtml(album.title)}" style="width:100%;height:100%;aspect-ratio:1;border-radius:20px;object-fit:cover;box-shadow:none;" />`;
           if (albumHeroFx) albumHeroFx.style.backgroundImage = `url("${album.cover}")`;
           /** @type {UrielAlbum[]} */
           const saved = getSavedAlbums();
