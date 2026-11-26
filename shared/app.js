@@ -1711,7 +1711,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function renderLocalView(forceFetch = true) { return libraryPart.renderLocalView(forceFetch); }
   /** @template {{ name: string }} I @param {string} kind @param {I[]} items @returns {I[]} */
   function sortedLibrary(kind, items) { return libraryPart.sortedLibrary(kind, items); }
-  window.UrielApp.library({ showRecommendations, artistPlays, el, isFavoriteSong, isPhoneApp, matchesTrackQuery, renderArtistsTab, renderPlaylistsList, renderSavedAlbums, renderTracks, saveLibrary, scheduleQueueSave, showToast, state, Tm, tokenUrl }, libraryPart);
+  window.UrielApp.library({ showRecommendations, artistPlays, el, getTrackCanonicalId, isFavoriteSong, isPhoneApp, matchesTrackQuery, renderArtistsTab, renderPlaylistsList, renderSavedAlbums, renderTracks, saveLibrary, scheduleQueueSave, showToast, showUndoToast, state, Tm, tokenUrl }, libraryPart);
   const { updateFavoritesBadge, getTrackSortMode, setTrackSortMode, stampAddedAt, syncSortDropdown, setupSortDropdown, getLibrarySort, importLocalFiles } = libraryPart;
 
   // ---- "Recommended for you" under playlists and Liked songs (app/recommendations.js) ----

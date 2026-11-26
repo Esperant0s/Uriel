@@ -3,17 +3,37 @@
 // and the counts beside them. Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielLibraryPart} out */
-window.UrielApp.library = function ({ showRecommendations, artistPlays, el, isFavoriteSong, isPhoneApp, matchesTrackQuery, renderArtistsTab, renderPlaylistsList, renderSavedAlbums, renderTracks, saveLibrary, scheduleQueueSave, showToast, state, Tm, tokenUrl }, out) {
+window.UrielApp.library = function ({ showRecommendations, artistPlays, el, getTrackCanonicalId, isFavoriteSong, isPhoneApp, matchesTrackQuery, renderArtistsTab, renderPlaylistsList, renderSavedAlbums, renderTracks, saveLibrary, scheduleQueueSave, showToast, showUndoToast, state, Tm, tokenUrl }, out) {
   function toggleFavoriteTrack(/** @type {UrielTrack} */ track) {
     if (!track) return;
     const exists = isFavoriteSong(track);
     
     if (exists) {
-      state.favorites = state.favorites.filter((/** @type {UrielTrack} */ f) => !isSameSong(f, track));
+      // every copy of the song goes, and Undo puts each back where it was
+      /** @type {[number, UrielTrack][]} */
+      const removed = [];
+      state.favorites = state.favorites.filter((/** @type {UrielTrack} */ f, /** @type {number} */ i) => {
+        if (!isSameSong(f, track)) return true;
+        removed.push([i, f]);
+        return false;
+      });
+      showUndoToast(Tm('Removed from favorites'), () => {
+        if (isFavoriteSong(track)) return;
+        removed.forEach(([i, f]) => state.favorites.splice(i, 0, f));
+        favoritesChanged();
+        const id = getTrackCanonicalId(track);
+        /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.track-row')).forEach((row) => {
+          const svg = row.dataset.canonicalId === id && row.querySelector('.btn-row-fav svg');
+          if (svg) svg.setAttribute('fill', 'currentColor');
+        });
+      });
     } else {
       state.favorites.unshift(stampAddedAt(track));
     }
-    
+    favoritesChanged();
+  }
+
+  function favoritesChanged() {
     saveLibrary('favorites');
     updateFavoritesBadge();
     updateFavoriteIcon();
