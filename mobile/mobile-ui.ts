@@ -240,6 +240,45 @@ const tapped = (e: Event): Element | null => (e.target instanceof Element ? e.ta
     });
   }
 
+  // swipe the mini player's song left/right to skip, like the cover in Now Playing
+  const mini = playbar.querySelector<HTMLElement>('.playbar-left');
+  if (mini) {
+    let x0: number | null = null, y0 = 0, dx = 0, horizontal: boolean | null = null;
+    mini.addEventListener('touchstart', (e) => {
+      if (document.body.classList.contains('np-open')) { x0 = null; return; }
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; horizontal = null; mini.style.transition = 'none';
+    }, { passive: true });
+    mini.addEventListener('touchmove', (e) => {
+      if (x0 === null) return;
+      dx = e.touches[0].clientX - x0;
+      const dy = e.touches[0].clientY - y0;
+      if (horizontal === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) horizontal = Math.abs(dx) > Math.abs(dy);
+      if (horizontal) { mini.style.transform = `translateX(${dx}px)`; mini.style.opacity = String(1 - Math.min(0.6, Math.abs(dx) / 200)); }
+    }, { passive: true });
+    const release = () => {
+      if (x0 === null) return;
+      x0 = null;
+      mini.style.transition = 'transform .25s cubic-bezier(.2,.8,.2,1), opacity .25s';
+      if (horizontal && Math.abs(dx) > 60) {
+        const dir = dx < 0 ? -1 : 1;
+        mini.style.transform = `translateX(${dir * 80}px)`;
+        mini.style.opacity = '0';
+        if (navigator.vibrate) navigator.vibrate(10);
+        setTimeout(() => {
+          press(dir < 0 ? 'btn-next' : 'btn-prev');
+          mini.style.transition = 'none';
+          mini.style.transform = `translateX(${-dir * 40}px)`;
+          requestAnimationFrame(() => { mini.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1), opacity .3s'; mini.style.transform = ''; mini.style.opacity = ''; });
+        }, 160);
+      } else {
+        mini.style.transform = '';
+        mini.style.opacity = '';
+      }
+    };
+    mini.addEventListener('touchend', release);
+    mini.addEventListener('touchcancel', () => { dx = 0; release(); });
+  }
+
   // mini player progress line. From the app's player, which on Android is the native one's stand-in
   // (mobile/native-audio.ts): the <audio> element itself plays nothing there, and the line stood still.
   const followProgress = () => {
