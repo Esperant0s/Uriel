@@ -25,9 +25,10 @@ window.UrielApp.sleepTimer = function ({ Tm, audioEngine, el, pauseSmooth, showT
       return;
     }
     el.sleepTimerStatus.classList.add('active');
-    if (state.sleepTimer.mode === 'end') {
-      el.sleepTimerStatus.textContent = 'End of song';
-      syncSleepTimerButtons('end');
+    if (state.sleepTimer.mode === 'end' || state.sleepTimer.mode === 'queue') {
+      const atQueueEnd = state.sleepTimer.mode === 'queue' || state.sleepTimer.fromQueue;
+      el.sleepTimerStatus.textContent = atQueueEnd ? 'End of playlist' : 'End of song';
+      syncSleepTimerButtons(atQueueEnd ? 'queue' : 'end');
       return;
     }
     syncSleepTimerButtons(String(state.sleepTimer.minutes));
@@ -99,7 +100,16 @@ window.UrielApp.sleepTimer = function ({ Tm, audioEngine, el, pauseSmooth, showT
       showToast(Tm('Sleep timer: end of song'));
       return;
     }
-    const minutes = Number(value);
+    if (value === 'queue') {
+      state.sleepTimer = { mode: 'queue' };
+      lastSongCheck();
+      updateSleepTimerUI();
+      showToast(Tm('Sleep timer: end of playlist'));
+      return;
+    }
+    // +5 adds to a timer that is running, or starts one
+    const running = state.sleepTimer && state.sleepTimer.mode === 'minutes' ? state.sleepTimer : null;
+    const minutes = value === '+5' && running ? Math.ceil((running.endsAt - Date.now()) / 60000) + 5 : Number(value);
     if (!Number.isFinite(minutes) || minutes <= 0) return;
     state.sleepTimer = { mode: 'minutes', minutes, endsAt: Date.now() + minutes * 60000 };
     updateSleepTimerUI();
@@ -117,6 +127,13 @@ window.UrielApp.sleepTimer = function ({ Tm, audioEngine, el, pauseSmooth, showT
       fadeOutAndPause();
     }, 1000);
   }
+
+  // "end of playlist" turns into "end of song" once the queue's last song plays
+  function lastSongCheck() {
+    if (!state.sleepTimer || state.sleepTimer.mode !== 'queue' || state.queueIndex < state.queue.length - 1) return;
+    state.sleepTimer = { mode: 'end', fromQueue: true };
+  }
+  window.addEventListener('uriel:queue', lastSongCheck);
 
   if (el.sleepTimerStatus) {
     const sleepPanel = el.sleepTimerStatus.closest('.audio-panel');
