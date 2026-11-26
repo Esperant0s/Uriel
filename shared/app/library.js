@@ -47,8 +47,19 @@ window.UrielApp.library = function ({ showRecommendations, artistPlays, el, isFa
     localStorage.setItem(TRACK_SORT_KEYS[kind], TRACK_SORT_MODES.includes(mode) ? mode : 'manual');
   }
 
+  // the last sort of each list, so a row click or a redraw doesn't sort a few thousand songs again. The manual
+  // order is only a copy and can be dragged around in the middle, so it isn't kept.
+  /** @type {WeakMap<UrielTrack[], { mode: string, length: number, first: UrielTrack, last: UrielTrack, sorted: UrielTrack[] }>} */
+  let sortCache = new WeakMap();
+  window.addEventListener('uriel:library', () => { sortCache = new WeakMap(); });
   function sortTracksFor(/** @type {string} */ kind, /** @type {UrielTrack[]} */ tracks) {
-    return sortTracks(tracks, getTrackSortMode(kind));
+    const mode = getTrackSortMode(kind);
+    if (mode === 'manual' || !Array.isArray(tracks)) return sortTracks(tracks, mode);
+    const c = sortCache.get(tracks);
+    if (c && c.mode === mode && c.length === tracks.length && c.first === tracks[0] && c.last === tracks[tracks.length - 1]) return c.sorted;
+    const sorted = sortTracks(tracks, mode);
+    sortCache.set(tracks, { mode, length: tracks.length, first: tracks[0], last: tracks[tracks.length - 1], sorted });
+    return sorted;
   }
 
   function stampAddedAt(/** @type {UrielTrack} */ track) {
@@ -57,11 +68,11 @@ window.UrielApp.library = function ({ showRecommendations, artistPlays, el, isFa
 
   function renderFavoritesView() {
     const query = el.favoritesSearchInput ? normalizeSearch(el.favoritesSearchInput.value) : '';
-    let filtered = state.favorites;
+    // sorted first: the sort of the whole list is kept, and filtering keeps its order
+    let filtered = sortTracksFor('favorites', state.favorites);
     if (query) {
       filtered = filtered.filter((/** @type {UrielTrack} */ t) => matchesTrackQuery(t, query));
     }
-    filtered = sortTracksFor('favorites', filtered);
     if (el.favoritesSort) { el.favoritesSort.value = getTrackSortMode('favorites'); syncSortDropdown('favorites'); }
     if (el.favoritesSubtitle) el.favoritesSubtitle.textContent = query ? `${filtered.length} of ${state.favorites.length} songs` : `${state.favorites.length} songs saved`;
     if (el.favoritesTracksList) renderTracks(el.favoritesTracksList, filtered, 'favorites');

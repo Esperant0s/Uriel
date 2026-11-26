@@ -172,11 +172,10 @@ window.UrielApp.playlists = function ({ showRecommendations, canReorder, closeMo
     state.currentPlaylistId = playlistId;
     if (el.playlistDetailTitle) el.playlistDetailTitle.textContent = pl.name;
     const query = el.playlistSearchInput ? normalizeSearch(el.playlistSearchInput.value) : '';
-    let filtered = pl.tracks;
+    let filtered = sortTracksFor('playlist', pl.tracks);
     if (query) {
-      filtered = pl.tracks.filter((/** @type {UrielTrack} */ t) => matchesTrackQuery(t, query));
+      filtered = filtered.filter((/** @type {UrielTrack} */ t) => matchesTrackQuery(t, query));
     }
-    filtered = sortTracksFor('playlist', filtered);
     if (el.playlistSort) { el.playlistSort.value = getTrackSortMode('playlist'); syncSortDropdown('playlist'); }
     renderPlaylistDescription(pl);
     renderPlaylistDuplicateButton(pl);

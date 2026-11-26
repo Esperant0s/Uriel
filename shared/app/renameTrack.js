@@ -47,6 +47,8 @@ window.UrielApp.renameTrack = function ({ closeModal, el, openModal, renderQueue
 
       if (updateArr(state.history)) localStorage.setItem('devsize_history', JSON.stringify(state.history));
       if (updateArr(state.favorites)) localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
+      // sorted lists and search text are kept per list
+      window.dispatchEvent(new Event('uriel:library'));
       if (updateArr(state.queue)) renderQueueView();
 
       sendStateToServer();
