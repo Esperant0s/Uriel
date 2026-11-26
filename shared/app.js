@@ -115,16 +115,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.applyI18n = (lang) => I18N.setLang(lang);
   // shown often but not on the page until then (a song's menu, everyday messages): asked for along with the page
   if (I18N.known) I18N.known(['Play next', 'Add to queue', 'Add to playlist…', 'Add to favorites', 'Remove from favorites', 'Go to artist',
-    'Download…', 'Remove from playlist', 'Playing next', 'Added to queue', 'Already in the queue', 'Added to "{0}"', 'Already in "{0}"',
+    'Download…', 'Remove from playlist', 'Undo', 'Playing next', 'Added to queue', 'Already in the queue', 'Added to "{0}"', 'Already in "{0}"',
     'Added {0} songs to "{1}"', 'Playlist deleted', 'Link copied{0}', 'Removed from library', 'Could not play this song. Try again or skip.',
     'Offline: connect to the internet to search new songs', 'No matching songs. Try a different search', 'Search for "{0}"', 'Actions',
     'Playlists', 'Favorites', 'In playlists', 'Queue', 'History', 'Library', 'Online', 'Discover', 'View', 'Audio', 'Your stats',
     'Repeat: playlist', 'Repeat: this song', 'Start radio', 'Radio · {0}', 'Radio · {0} and {1} more', 'Sleep timer: {0} min', 'Sleep timer: end of song']);
 
-  /** @type {{ message: UrielText, type: string, duration: number | null }[]} */
+  /** @type {{ message: UrielText, type: string, duration: number | null, undo?: () => void }[]} */
   const toastQueue = [];
   const MAX_QUEUED_TOASTS = 10;
   let isToastActive = false;
+  /** @type {(() => void) | null} */
+  let dismissShownToast = null;
 
   // message: a string as it is (it is not translated: it may hold a song title), or Tm('...', ...) to translate
   function showToast(/** @type {UrielText | null | undefined} */ message, type = 'info', /** @type {number | null} */ duration = null) {
@@ -144,6 +146,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
+  // a message with an Undo button (a removed favourite or playlist song). It goes ahead of the waiting messages
+  // and closes the one on screen, so Undo is there while the change is still fresh.
+  function showUndoToast(/** @type {UrielText} */ text, /** @type {() => void} */ onUndo) {
+    toastQueue.unshift({ message: text, type: 'info', duration: 6000, undo: onUndo });
+    if (dismissShownToast) dismissShownToast();
+    else if (!isToastActive) processToastQueue();
+  }
+
   function processToastQueue() {
     if (toastQueue.length === 0) {
       isToastActive = false;
@@ -156,10 +166,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       isToastActive = false;
       return;
     }
-    const { message, type, duration } = /** @type {typeof toastQueue[number]} */ (toastQueue.shift());
+    const { message, type, duration, undo } = /** @type {typeof toastQueue[number]} */ (toastQueue.shift());
 
     const toast = document.createElement('div');
-    toast.className = `uriel-toast ${type}${duration ? ' wide' : ''}`;
+    toast.className = `uriel-toast ${type}${duration && !undo ? ' wide' : ''}`;
 
     let iconSvg = '';
     if (type === 'error') {
@@ -177,6 +187,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       <span class="toast-text">${escapeHtml(cleanMessage)}</span>
     `;
     if (typeof message !== 'string' && message.i18n) I18N.text(toast.querySelector('.toast-text'), message);
+    if (undo) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-action';
+      btn.textContent = T('Undo');
+      // the click goes on to the toast, which closes it
+      btn.addEventListener('click', () => undo());
+      toast.appendChild(btn);
+    }
 
     container.appendChild(toast);
 
@@ -189,6 +208,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const dismiss = () => {
       if (dismissed) return;
       dismissed = true;
+      dismissShownToast = null;
       if (timer) clearTimeout(timer);
       toast.classList.add('leaving');
       let done = false;
@@ -221,6 +241,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     toast.addEventListener('click', dismiss);
 
+    dismissShownToast = dismiss;
     startTimer(remaining);
   }
 

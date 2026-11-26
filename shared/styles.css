@@ -4285,6 +4285,20 @@ body.perf #sleep-timer-status.active::before {
   text-overflow: ellipsis;
 }
 
+.uriel-toast .toast-action {
+  flex-shrink: 0;
+  margin-right: -6px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 9999px;
+  background: none;
+  color: var(--md-sys-color-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.uriel-toast .toast-action:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent); }
+
 .uriel-toast.info {
   background: var(--md-sys-color-surface-container-highest);
   color: var(--md-sys-color-on-surface);
