@@ -314,7 +314,7 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
       if (currentToken !== state.loadToken) return false;
     }
     if (data.isHls && window.Hls && Hls.isSupported()) {
-      const created = /** @type {UrielHls} */ (new Hls({ enableWorker: true, lowLatencyMode: true, maxBufferLength: 30, maxMaxBufferLength: 60, maxBufferSize: 30 * 1000 * 1000 }));
+      const created = /** @type {UrielHls} */ (new Hls({ enableWorker: true, lowLatencyMode: false, maxBufferLength: 30, maxMaxBufferLength: 60, maxBufferSize: 30 * 1000 * 1000 }));
       playback.hls = created;
       created.loadSource(data.streamUrl);
       // hls.js needs the real element: this song plays there (mobile/native-audio.ts)
