@@ -19,7 +19,8 @@ const COVER_ACT_WORDS = ['piano', 'acoustic', 'karaoke', 'instrumental', 'instru
 const NOISE_WORDS = 'official|video|music|audio|lyrics?|lyric video|visuali[sz]er|hd|hq|4k|mv|m\\/v|remaster(ed)?(\\s+\\d{4})?|\\d{4}\\s+remaster(ed)?|explicit|clean|color coded|full song';
 const NOISE = new RegExp(`\\b(${NOISE_WORDS})\\b`, 'g');
 // "(from the film …)" only inside brackets: in a title, "from" is a word ("Letter from America", "From Me to You")
-const BRACKET_NOISE = new RegExp(`\\b(${NOISE_WORDS}|from .*)\\b`, 'g');
+// and "(Attack on Titan Original Soundtrack)": the soundtrack's name, not the song's ("(Twilight Soundtrack Version)" stays)
+const BRACKET_NOISE = new RegExp(`\\b(${NOISE_WORDS}|from .*|.*\\b(soundtrack|ost)$)\\b`, 'g');
 
 // Cyrillic spelled in Latin letters, so "Кино" on Spotify meets "Kino" on YouTube
 /** @type {Record<string, string>} */
@@ -42,7 +43,7 @@ function splitArtists(artist) {
   return String(artist || '')
     .replace(/\s+-\s+topic\s*$/i, '')
     .split(/\s*(?:,|;|\/|&|\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b|\bx\b|\bvs\.?)\s*/i)
-    .map((a) => matchNorm(a.replace(/vevo$/i, '').replace(/\bofficial\b/i, '')))
+    .map((a) => matchNorm(a.replace(/vevo$/i, '').replace(/\bofficial\b/i, '').replace(/\$/g, 's')))
     .filter(Boolean);
 }
 
@@ -52,7 +53,7 @@ const TAIL_NOISE = /\b(\d{4} )?remaster(ed)?( \d{4})?( version)?|\b(radio|single
 function dropTail(title) {
   const parts = String(title || '').split(/\s[-–—]\s/);
   // "From …" only when it names a film or show: "The Beatles - From Me to You" is a song
-  const noise = (/** @type {string} */ x) => /^from\s+["“']|^from\b.*\b(soundtrack|motion picture|film|movie|series|musical)\b/i.test(x.trim())
+  const noise = (/** @type {string} */ x) => /^from\s+["“']|^from\b.*\b(soundtrack|motion picture|film|movie|series|musical)\b|\b(original )?soundtrack$|\bost$/i.test(x.trim())
     || !matchNorm(x).replace(TAIL_NOISE, '').trim();
   while (parts.length > 1 && noise(parts[parts.length - 1])) parts.pop();
   return parts.join(' - ');
@@ -68,6 +69,7 @@ function skeleton(s) {
     .replace(/q/g, 'k').replace(/[^a-z0-9]|[aeiouyhw]/g, '').replace(/(.)\1+/g, '$1');
 }
 const isArabic = (/** @type {unknown} */ s) => /[\u0600-\u06ff]/.test(String(s || ''));
+const isLatin = (/** @type {unknown} */ s) => !/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(String(s || ''));
 // the same name in two spellings: short ones only count across scripts, where nothing else could match
 /** @param {string} a @param {string} b */
 function sameSkeleton(a, b) {
@@ -160,11 +162,15 @@ function artistScore(wanted, result) {
   for (const w of wanted) {
     for (const c of channel) {
       if (compact(c) === compact(w)) return 1;
+      // "Sawano Hiroyuki" and "Hiroyuki Sawano"
+      if (c.includes(' ') && c.split(' ').sort().join(' ') === w.split(' ').sort().join(' ')) return 1;
       const cc = compact(c); const cw = compact(w);
       // "Coldplay" vs "ColdplayVEVO"/"Coldplay Official" (already trimmed) or "Taylor Swift" vs "TaylorSwiftOfficial"
       // ...but not "Coldplay Tribute" or "Coldplay Karaoke"
       if (cw.length >= 4 && (cc.startsWith(cw) || cc.endsWith(cw)) && !versionWords(c).length) best = Math.max(best, 0.9);
       else if (sameSkeleton(w, c)) best = Math.max(best, 0.8);
+      // "fin" on Spotify is "Fin Argus" on YouTube: the whole wanted name, then more
+      else if (c.startsWith(w + ' ')) best = Math.max(best, 0.5);
     }
     // re-uploads named "Artist - Title" on someone else's channel
     const titleN = matchNorm(stripFeat(result.title || ''));
@@ -208,10 +214,14 @@ function scoreCandidate(sp, r) {
   const missing = [...wantVersions].filter((w) => !hasWord(matchNorm(r.title), w));
   if (missing.length) score -= 0.5;
   const durationClose = dDiff !== null && dDiff <= 5;
+  // an artist name in another script ("帆足圭吾" / "Keigo Hoashi"), which nothing else can match
+  const otherScript = wanted.length > 0 && isLatin(sp.artist) !== isLatin(r.artist || r.uploader || '');
   const accept = !extra.length && tSim >= 0.5
     && (aSim >= 0.6 || (!wanted.length && tSim >= 0.8) || (aSim > 0 && durationClose && tSim >= 0.9)
       // game and film music is mostly uploaded by fans: the same title and the same length to the second or two
-      || (tSim >= 0.85 && dDiff !== null && dDiff <= 2));
+      // (a bare title credited to another artist is that artist's song: "Chippin' In" by the Edgerunners cast.
+      // Fan uploads name the game: "[Okami] - Theme of the Celestials (HD)")
+      || (tSim >= 0.85 && dDiff !== null && dDiff <= 2 && (aSim > 0 || otherScript || /[[(|]|\s[-–—]\s/.test(String(r.title || '')))));
   return { score, accept, tSim, aSim, dDiff };
 }
 
