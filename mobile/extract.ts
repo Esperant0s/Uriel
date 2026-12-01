@@ -3,6 +3,7 @@
 // All network calls go through globalThis.__urielFetch (native HTTP in the app, dev proxy in a browser).
 import { Innertube, Platform, Constants } from 'youtubei.js/web';
 import ytFast = require('../shared/yt-fast');
+import { soundcloudPlayable, isPreview } from '../shared/soundcloud-search';
 
 // ---- what this gives back, shaped like yt-dlp's JSON (shared/server.js reads it as such) ----
 interface Thumb { url: string; width?: number; height?: number }
@@ -207,12 +208,8 @@ const scEntry = (t: ScTrack): Entry => ({
   webpage_url: t.permalink_url,
 });
 
-// SoundCloud Go+ songs only stream a 30-second preview without a subscription
-const isPreview = (t: ScTrack): boolean => t.policy === 'SNIP' || ((t.media && t.media.transcodings) || []).some((x) => x.snipped);
-
-// Major-label songs are often streamed only encrypted (DRM): they can't play anywhere outside SoundCloud's own
-// player, so search leaves them out instead of offering a song that fails with "could not extract audio stream".
-const isPlayable = (t: ScTrack): boolean => !isPreview(t) && scCandidates((t.media && t.media.transcodings) || []).length > 0;
+// playable (shared/soundcloud-search.js), and in a form the phone can join (no Opus HLS)
+const isPlayable = (t: ScTrack): boolean => soundcloudPlayable(t) && scCandidates((t.media && t.media.transcodings) || []).length > 0;
 
 async function soundcloudSearch(query: string, limit: number): Promise<Entry[]> {
   // ask for more than needed: a good share of the results can be previews or DRM-only

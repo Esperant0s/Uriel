@@ -29,7 +29,7 @@ const libraryPages = require('./library-pages');
 const { getTrackNormalizedKey, normalizeArtistName } = require('./track-match');
 const recommendCore = require('./recommend-core');
 const { createTaskQueue, lowerPriority } = require('./ytdlp-queue');
-const { searchSoundcloudApi } = require('./soundcloud-search');
+const { searchSoundcloudApi, soundcloudPlayable } = require('./soundcloud-search');
 const diskCache = require('./disk-cache');
 const { copyStreamToCache } = require('./cache-copy');
 const streamSource = require('./stream-source');
@@ -782,15 +782,6 @@ async function soundcloudClientId(html) {
   throw new Error('SoundCloud client id not found');
 }
 
-// Whether SoundCloud streams a track in a form that can be played here: many major-label songs are only
-// offered encrypted (DRM; yt-dlp: "This video is DRM protected") or as a 30-second Go+ preview.
-/** @typedef {{ snipped?: boolean, format?: { protocol?: string } }} ScTranscoding */
-function soundcloudTrackPlayable(/** @type {{ policy?: string, media?: { transcodings?: ScTranscoding[] } } | null | undefined} */ t) {
-  if (!t || t.policy === 'SNIP' || t.policy === 'BLOCK') return false;
-  const list = (t.media && t.media.transcodings) || [];
-  return list.some((x) => x && !x.snipped && x.format && (x.format.protocol === 'progressive' || x.format.protocol === 'hls'));
-}
-
 // Of these SoundCloud track ids, the ones that can be played; null when SoundCloud couldn't be asked
 // (then nothing is left out: a song that fails still falls back to YouTube when played).
 async function soundcloudPlayableIds(/** @type {string[]} */ ids) {
@@ -799,7 +790,7 @@ async function soundcloudPlayableIds(/** @type {string[]} */ ids) {
     const cid = await soundcloudClientId();
     const items = await fetchWithTimeout(`https://api-v2.soundcloud.com/tracks?ids=${ids.slice(0, 50).join(',')}&client_id=${cid}`, { headers: { 'User-Agent': 'Mozilla/5.0' } }, 8000).then((r) => (r.ok ? r.json() : null));
     if (!Array.isArray(items)) return null;
-    return new Set(items.filter(soundcloudTrackPlayable).map((t) => String(t.id)));
+    return new Set(items.filter(soundcloudPlayable).map((t) => String(t.id)));
   } catch (_) {
     return null;
   }

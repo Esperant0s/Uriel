@@ -9,12 +9,20 @@
 
 // a track as SoundCloud's api-v2 sends it, the fields read here
 /** @typedef {{ id?: number | string, kind?: string, title?: string, policy?: string, duration?: number, full_duration?: number, artwork_url?: string, permalink_url?: string, user?: { username?: string, avatar_url?: string }, media?: { transcodings?: { snipped?: boolean, format?: { protocol?: string } }[] } }} ScTrack */
+// a Go+ song: without a subscription SoundCloud only streams a 30-second preview
+/** @param {ScTrack} t */
+function isPreview(t) {
+  return t.policy === 'SNIP' || ((t.media && t.media.transcodings) || []).some((x) => x && x.snipped);
+}
+
+// whether a track can be played outside SoundCloud's own player: not a preview, not blocked, and streamed as
+// a plain file or plain HLS (major-label songs are often only streamed encrypted, which needs DRM).
+// The phone app also checks the HLS is a kind it can join (mobile/extract.ts).
 /** @param {ScTrack | null | undefined} t */
-function playable(t) {
-  if (!t || t.policy === 'SNIP' || t.policy === 'BLOCK') return false;
+function soundcloudPlayable(t) {
+  if (!t || t.policy === 'BLOCK' || isPreview(t)) return false;
   const list = (t.media && t.media.transcodings) || [];
-  if (list.some((x) => x && x.snipped)) return false;
-  return list.some((x) => x && !x.snipped && x.format && (x.format.protocol === 'progressive' || x.format.protocol === 'hls'));
+  return list.some((x) => x && x.format && (x.format.protocol === 'progressive' || x.format.protocol === 'hls'));
 }
 
 /** @param {ScTrack} t */
@@ -47,7 +55,7 @@ async function searchSoundcloudApi(query, limit, opts) {
   if (!r || !r.ok) throw new Error(`SoundCloud search answered ${r ? r.status : 'nothing'}`);
   const body = await r.json();
   if (!body || !Array.isArray(body.collection)) throw new Error('SoundCloud search: unexpected answer');
-  return body.collection.filter((/** @type {ScTrack | null} */ t) => t && (t.kind === 'track' || t.kind === undefined) && playable(t)).slice(0, limit).map(toEntry);
+  return body.collection.filter((/** @type {ScTrack | null} */ t) => t && (t.kind === 'track' || t.kind === undefined) && soundcloudPlayable(t)).slice(0, limit).map(toEntry);
 }
 
-module.exports = { searchSoundcloudApi };
+module.exports = { searchSoundcloudApi, soundcloudPlayable, isPreview };
