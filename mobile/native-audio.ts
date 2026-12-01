@@ -10,6 +10,8 @@
 import { registerPlugin } from '@capacitor/core';
 import songFilesModule = require('./song-files');
 const { cachedName, thumbName, fileOfUrl } = songFilesModule;
+import liveSongModule = require('./live-song');
+const { liveInfo } = liveSongModule;
 
 // the element's events app.js and the rest listen to, passed on from the real element while it plays
 const EVENTS = ['loadstart', 'emptied', 'loadedmetadata', 'loadeddata', 'durationchange', 'canplay', 'canplaythrough',
@@ -317,7 +319,9 @@ class NativeAudio extends EventTarget {
       const item = { ...this._describe(), load };
       const startAt = this._startAt;
       this._sent = true;
-      return this.player.load({ path, url: path ? '' : real, item, startAt, play: this._wantPlay, seq: ++this._seq });
+      // a song not saved yet: the player downloads it as it plays (live-song.ts)
+      const live = path ? null : liveInfo(real);
+      return this.player.load({ path, url: path ? '' : real, item, startAt, play: this._wantPlay, seq: ++this._seq, live });
     }).catch((e: unknown) => {
       if (load !== this._load) return;
       this._failed(ERR.SRC_NOT_SUPPORTED, e instanceof Error ? e.message : String(e));

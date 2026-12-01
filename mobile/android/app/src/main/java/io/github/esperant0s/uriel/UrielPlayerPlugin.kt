@@ -71,7 +71,13 @@ class UrielPlayerPlugin : Plugin(), PlayerService.Page {
         done(call, s)
         val path = call.getString("path", "") ?: ""
         val url = call.getString("url", "") ?: ""
+        // the same song loaded again (a retry) keeps its download going
+        val live = call.getObject("live")?.let { o ->
+            s.live?.takeIf { it.id == o.getString("id") && it.going() } ?: liveSong(o)?.also { it.start() }
+        }
+        s.live = live
         val uri = when {
+            live != null -> Uri.fromFile(live.temp)
             path.startsWith("/") -> Uri.fromFile(File(path))
             url.isNotEmpty() -> Uri.parse(url)
             else -> {
@@ -83,6 +89,21 @@ class UrielPlayerPlugin : Plugin(), PlayerService.Page {
         val item = PlayerService.describe(context, uri, JSONObject(info.toString()))
         s.load(item, ((call.getDouble("startAt") ?: 0.0) * 1000).toLong(), call.getBoolean("play", false) == true)
         call.resolve()
+    }
+
+    // { id, url, headers, size, temp, done } from mobile/live-song.ts; the page hears "live" once it's saved or failed
+    private fun liveSong(o: JSObject): LiveSong? {
+        val id = o.getString("id") ?: return null
+        val url = o.getString("url") ?: return null
+        val temp = o.getString("temp") ?: return null
+        val done = o.getString("done") ?: return null
+        val size = o.optLong("size")
+        if (size <= 0) return null
+        val headers = HashMap<String, String>()
+        o.optJSONObject("headers")?.let { h -> h.keys().forEach { k -> headers[k] = h.optString(k) } }
+        return LiveSong(id, url, headers, size, File(temp), File(done)) { ok ->
+            notifyListeners("live", JSObject().put("id", id).put("ok", ok).put("size", size))
+        }
     }
 
     @PluginMethod

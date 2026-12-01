@@ -31,4 +31,6 @@ export = {
   copyDirContents: noop, removeDirContents: noop,
   // server.js hands a downloaded song over to be written in the chosen format (loaded when first used)
   saveDownload: (o: import('../save-download').SaveRequest) => (require('../save-download') as typeof import('../save-download')).saveDownload(o),
+  // Android plays a song while it downloads (live-song.ts)
+  liveStream: (target: string, id: string) => (require('../live-song') as typeof import('../live-song')).liveStream(target, id),
 };

@@ -16,6 +16,10 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.TransferListener
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -140,6 +144,13 @@ class PlayerService : MediaSessionService() {
     var pageSeq = 0
     // The page has moved on from the song that is loaded (the next one is on its way): Play must not bring it back
     var parked = false
+
+    // the song playing while it downloads, if one is; a new song stops the old one's download
+    var live: LiveSong? = null
+        set(value) {
+            if (field !== value) field?.stop()
+            field = value
+        }
     private var shuffle = false
     private var repeat = "off"
     private val main = Handler(Looper.getMainLooper())
@@ -267,7 +278,7 @@ class PlayerService : MediaSessionService() {
             if (saved != null) effects.setSettings(EffectsProcessor.Settings(JSONObject(saved)))
         }
         exo = ExoPlayer.Builder(this, renderers)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(this, extractors))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources(), extractors))
             .setAudioAttributes(MUSIC, /* handleAudioFocus = */ true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -309,6 +320,31 @@ class PlayerService : MediaSessionService() {
     // Songs saved from YouTube are often its DASH pieces one after another, each with its own index: read as one,
     // ExoPlayer took the first piece's length (seconds) for the song's and couldn't seek past it. An MP3 without an
     // index seeks by its bitrate.
+    // files and URLs as before; the song still downloading is read through its LiveSong
+    private fun dataSources(): DataSource.Factory {
+        val plain = DefaultDataSource.Factory(this)
+        return DataSource.Factory { Picker(plain.createDataSource()) }
+    }
+
+    private inner class Picker(private val plain: DataSource) : DataSource {
+        private var open: DataSource? = null
+
+        override fun open(dataSpec: DataSpec): Long {
+            val l = live
+            val source = if (l != null && dataSpec.uri.path == l.temp.path) l.Reader() else plain
+            open = source
+            return source.open(dataSpec)
+        }
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int) = open!!.read(buffer, offset, length)
+        override fun getUri() = open?.uri
+        override fun close() {
+            open?.close()
+            open = null
+        }
+        override fun addTransferListener(transferListener: TransferListener) = plain.addTransferListener(transferListener)
+    }
+
     private fun extractors() = DefaultExtractorsFactory()
         .setFragmentedMp4ExtractorFlags(FragmentedMp4Extractor.FLAG_MERGE_FRAGMENTED_SIDX)
         .setConstantBitrateSeekingEnabled(true)
@@ -389,6 +425,7 @@ class PlayerService : MediaSessionService() {
 
     // playing the page's songs stopped (it switched to its own player for the sound effects)
     fun clear() {
+        live = null
         exo.stop()
         exo.clearMediaItems()
     }

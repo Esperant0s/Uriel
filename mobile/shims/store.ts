@@ -321,6 +321,13 @@ export = {
     return new Uint8Array(await r.arrayBuffer());
   },
 
+  // the real path of a file the native side writes itself (a song playing while it downloads: live-song.ts)
+  async nativePath(vpath: string) {
+    const loc = saveTo(vpath);
+    await ensureDir({ path: path.dirname(loc.path), directory: loc.directory });
+    return (await Filesystem.getUri(loc)).uri.replace(/^file:\/\//, '');
+  },
+
   // A URL the WebView can load directly (same origin, so Web Audio can process it).
   async fileUrl(vpath: string, mime?: string) {
     // a song found on the phone (mobile/device-music.ts): /device + its real path, played from where it is
