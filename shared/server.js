@@ -7861,8 +7861,22 @@ const server = http.createServer(guardHandler(async (/** @type {import('http').I
         }
       }
     } catch (e) {}
+    // the restore dialog (Settings → Storage) also lists the songs in the Downloads folder: they outlive a wiped
+    // library too. Their names are "Artist - Title", and the song each was saved from is known for newer ones.
+    const downloads = [];
+    if (parsedUrl.query.downloads === '1') {
+      const have = new Set(tracks.map((t) => t.id));
+      for (const file of (await buildDownloadsIndex()).values()) {
+        const id = downloadIds[file.toLowerCase()] || '';
+        if (id && have.has(id)) continue;
+        const base = file.slice(0, file.length - path.extname(file).length);
+        const cut = base.indexOf(' - ');
+        const artist = cut > 0 ? base.slice(0, cut).trim() : '';
+        downloads.push({ id, title: (cut > 0 ? base.slice(cut + 3) : base).trim(), artist: /^unknown artist$/i.test(artist) ? '' : artist, download: file });
+      }
+    }
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ success: true, count: tracks.length, totalBytes, tracks }));
+    return res.end(JSON.stringify({ success: true, count: tracks.length, totalBytes, tracks, downloads }));
   }
 
   if (parsedUrl.pathname === '/api/track-analysis') {

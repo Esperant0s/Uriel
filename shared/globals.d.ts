@@ -481,6 +481,8 @@ declare global {
     thumbnail?: string;
     localThumbnail?: string;
     lastPlayed?: number;
+    // a song in the Downloads folder: its file name
+    download?: string;
   }
   // a lyric line; words come with their times when the source has them
   interface UrielLyricLine {

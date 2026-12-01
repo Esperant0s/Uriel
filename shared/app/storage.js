@@ -510,8 +510,9 @@ window.UrielApp.storage = function ({ T, Tf, Tm, closeModal, createPlaylist, el,
   // video keeps its link, anything else (catalog songs, SoundCloud) gets a YouTube search like catalog songs have,
   // so it still plays once its file is gone. Until then the file is found by its id.
   function offlineEntryToTrack(/** @type {UrielOfflineEntry} */ e) {
-    const id = String(e.id || e.cleanId);
-    const title = e.title || id;
+    const title = e.title || e.id || e.cleanId || '';
+    // a download whose song isn't known: named after its file, and found by its name when played
+    const id = String(e.id || e.cleanId || 'dl_' + String(e.download || title).replace(/[^\w-]+/g, '_').slice(0, 60));
     const artist = e.artist || 'Unknown artist';
     const t = { id, title, artist, duration: Number(e.duration) || 0, thumbnail: e.thumbnail || '', platform: 'youtube' };
     if (/^[\w-]{11}$/.test(id) && !/^\d+$/.test(id)) return { ...t, url: `https://www.youtube.com/watch?v=${id}` };
@@ -534,8 +535,8 @@ window.UrielApp.storage = function ({ T, Tf, Tm, closeModal, createPlaylist, el,
     openModal(restoreOfflineModal);
     let entries = [];
     try {
-      const data = await (await fetch(`http://127.0.0.1:${state.serverPort}/api/offline-library`)).json();
-      entries = (data && data.tracks) || [];
+      const data = await (await fetch(`http://127.0.0.1:${state.serverPort}/api/offline-library?downloads=1`)).json();
+      entries = ((data && data.tracks) || []).concat((data && data.downloads) || []);
     } catch (e) {}
     entries.sort((/** @type {UrielOfflineEntry} */ a, /** @type {UrielOfflineEntry} */ b) => (b.lastPlayed || 0) - (a.lastPlayed || 0));
     restoreOfflineTracks = entries.map(offlineEntryToTrack);
