@@ -3123,6 +3123,18 @@
     </div>
   </div>
 
+  <div class="modal-backdrop hidden" id="check-matches-modal">
+    <div class="dialog-card" style="width: 520px; max-width: calc(100vw - 32px); display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 64px);">
+      <h3 style="margin: 0;" data-i18n>Check matches</h3>
+      <p id="check-matches-status" class="check-matches-status"></p>
+      <div id="check-matches-list" class="check-matches-list"></div>
+      <div class="dialog-actions">
+        <button class="btn-outline-pill" id="btn-cancel-check-matches" data-i18n>Cancel</button>
+        <button class="btn-pill-primary" id="btn-confirm-check-matches" data-i18n disabled>Swap selected</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-backdrop hidden" id="clear-offline-modal">
     <div class="dialog-card">
       <h3>Clear offline library</h3>

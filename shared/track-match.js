@@ -256,6 +256,52 @@ function matchQueries(sp) {
   return out;
 }
 
+// ---- Check matches (a playlist's songs that look like another version) ----
+
+// karaoke uploads name whose song it is: "Yellow (Originally Performed by Coldplay)"
+const PERFORMED_BY = /\b(?:originally performed by|in the style of|made famous by)\s+([^)\]]+)/i;
+
+// the parts of a title that say which version it is: what's in brackets and after " - " ("Acoustic #3" and
+// "Piano Man" are the songs' names, "Yellow (Acoustic)" and "Yellow - Stripped" are versions)
+/** @param {unknown} title */
+function versionParts(title) {
+  const t = String(title || '');
+  const brackets = [...t.matchAll(/[([]([^)\]]*)[)\]]/g)].map((m) => m[1]);
+  const tails = t.replace(/[([][^)\]]*[)\]]/g, ' ').split(/\s[-–—]\s/).slice(1);
+  return brackets.concat(tails);
+}
+
+// why a song in a playlist looks like karaoke, a cover, an acoustic version or a mashup; [] when it doesn't
+/** @param {MatchSong} t */
+function suspectReasons(t) {
+  const words = versionParts(t.title).flatMap(versionWords);
+  words.push(...coverActWords(t.artist || t.uploader || ''));
+  // spaced joins only here: "Hate/Love" and "POP/STARS" are songs' names
+  if (/\s(?:x|\+|vs\.?|\/)\s/i.test(stripFeat(t.title).replace(/[([][^)\]]*[)\]]/g, ' '))) words.push('mashup');
+  return [...new Set(words)];
+}
+
+// the song a karaoke, acoustic or mashup version is of, to look for; null when whose song it is isn't known
+/** @param {MatchSong} t @returns {{ title: string, artist: string, duration: number } | null} */
+function originalOf(t) {
+  const raw = String(t.title || '');
+  const by = raw.match(PERFORMED_BY);
+  const artist = by ? by[1].trim() : (coverActWords(t.artist || t.uploader || '').length ? '' : String(t.artist || t.uploader || ''));
+  if (!artist) return null;
+  let title = raw.replace(/[([]([^)\]]*)[)\]]/g, (m, inner) => (PERFORMED_BY.test(inner) || versionWords(inner).length ? ' ' : m));
+  let parts = title.split(/\s[-–—]\s/);
+  parts = [parts[0], ...parts.slice(1).filter((x) => !versionWords(x).length)];
+  // "kt tunstall - suddenly i see (1 hour)" from someone else's channel: the song's artist is in front
+  let who = artist;
+  if (!by && parts.length > 1 && !splitArtists(artist).some((a) => hasWord(matchNorm(parts[0]), a))) { who = parts[0].trim(); parts = parts.slice(1); }
+  title = parts.join(' - ');
+  // a mashup: the first of its songs
+  title = title.split(/\s(?:x|\+|vs\.?)\s|\//i)[0];
+  title = title.replace(/\s+/g, ' ').trim();
+  // a karaoke track keeps the song's length, an acoustic or live one doesn't
+  return title ? { title, artist: who, duration: by ? Number(t.duration) || 0 : 0 } : null;
+}
+
 // the key the same song has however it is written: "Artist::title" without (Official Video), [tags] and feat.
 // (\b: the "ft" in "Daft Punk" or "Swift" is not a featured artist)
 function getTrackNormalizedKey(/** @type {unknown} */ artist, /** @type {unknown} */ title) {
@@ -282,6 +328,6 @@ function normalizeArtistName(/** @type {string | null | undefined} */ name) {
     .toLowerCase();
 }
 
-const trackMatch = { getTrackNormalizedKey, normalizeArtistName, matchNorm, splitArtists, cleanTitle, titleSimilarity, artistScore, scoreCandidate, pickBestMatch, matchQueries };
+const trackMatch = { getTrackNormalizedKey, normalizeArtistName, suspectReasons, originalOf, matchNorm, splitArtists, cleanTitle, titleSimilarity, artistScore, scoreCandidate, pickBestMatch, matchQueries };
 if (typeof module !== 'undefined' && module.exports) module.exports = trackMatch;
 if (typeof window !== 'undefined') window.trackMatch = trackMatch;
