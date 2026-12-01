@@ -101,10 +101,51 @@ window.UrielApp.playlists = function ({ goBack, rememberView, showRecommendation
     });
   }
 
+  // songs pinned to the sidebar (the song menu's Pin to sidebar), listed above the playlists
+  const PINNED = 'uriel_pinned_songs';
+  /** @returns {UrielTrack[]} */
+  const pinnedSongs = () => { try { return JSON.parse(localStorage.getItem(PINNED) || '[]') || []; } catch (e) { return []; } };
+  const isSongPinned = (/** @type {UrielTrack} */ t) => pinnedSongs().some((p) => isSameTrack(p, t));
+  // pins the song, or unpins it if it was; true when it's pinned now
+  function toggleSongPin(/** @type {UrielTrack} */ t) {
+    const list = pinnedSongs();
+    const at = list.findIndex((p) => isSameTrack(p, t));
+    if (at >= 0) list.splice(at, 1);
+    // without the app's own working fields (they start with _)
+    else list.unshift(/** @type {UrielTrack} */ (Object.fromEntries(Object.entries(t).filter(([k]) => !k.startsWith('_')))));
+    localStorage.setItem(PINNED, JSON.stringify(list.slice(0, 20)));
+    renderPlaylistsList();
+    return at < 0;
+  }
+
+  function renderPinnedSongs(/** @type {HTMLElement} */ list) {
+    const pinned = pinnedSongs();
+    pinned.forEach((t, i) => {
+      const item = document.createElement('div');
+      item.className = 'playlist-item pinned-song';
+      if (state.currentTrack && isSameTrack(state.currentTrack, t)) item.classList.add('active');
+      item.innerHTML = `
+        <div class="playlist-item-thumb"><img src="${escapeHtml(getTrackThumbUrl(t) || '')}" alt="" loading="lazy" decoding="async"></div>
+        <div class="playlist-item-info">
+          <span class="playlist-item-name">${escapeHtml(t.title || '')}</span>
+          <span class="playlist-item-count">${escapeHtml(t.artist || '')}</span>
+        </div>
+        <button class="btn-icon-pill pinned-song-unpin" type="button" title="${escapeHtml(T('Unpin'))}" aria-label="${escapeHtml(T('Unpin'))}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l-1 7 3 3v2H7v-2l3-3-1-7z"/></svg>
+        </button>`;
+      item.addEventListener('click', (e) => {
+        if (/** @type {HTMLElement} */ (e.target).closest('.pinned-song-unpin')) { toggleSongPin(t); return; }
+        playTrack(t, pinned, i);
+      });
+      list.appendChild(item);
+    });
+  }
+
   function renderPlaylistsList() {
     renderHomePlaylists();
     if (!el.playlistsList) return;
     el.playlistsList.innerHTML = '';
+    renderPinnedSongs(el.playlistsList);
     if (!state.playlists || state.playlists.length === 0) {
       const emptyMsg = document.createElement('div');
       emptyMsg.className = 'playlists-empty-note';
@@ -872,6 +913,6 @@ window.UrielApp.playlists = function ({ goBack, rememberView, showRecommendation
   }
 
   /** @type {UrielPlaylistsPart} */
-  const api = { renderPlaylistCover, renderPlaylistsList, createPlaylist, openPlaylistDetail, sharePlaylist, refreshPlaylistDownloads, importSharedPlaylist, removeTrackFromCurrentPlaylist, deleteCurrentPlaylist, openAddToPlaylistModal };
+  const api = { isSongPinned, toggleSongPin, renderPlaylistCover, renderPlaylistsList, createPlaylist, openPlaylistDetail, sharePlaylist, refreshPlaylistDownloads, importSharedPlaylist, removeTrackFromCurrentPlaylist, deleteCurrentPlaylist, openAddToPlaylistModal };
   Object.assign(out, api);
 };

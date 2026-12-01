@@ -558,6 +558,8 @@ declare global {
     loadHomePage(isRefresh?: boolean): Promise<boolean>;
   }
   interface UrielPlaylistsPart {
+    isSongPinned(track: UrielTrack): boolean;
+    toggleSongPin(track: UrielTrack): boolean;
     renderPlaylistCover(container: HTMLElement, playlist: UrielPlaylist, size?: number): void;
     renderPlaylistsList(): void;
     createPlaylist(name: string, initialTracks?: UrielTrack[], cover?: string, opts?: { open?: boolean }): UrielPlaylist | null;
