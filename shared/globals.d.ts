@@ -271,6 +271,7 @@ declare global {
   }
   // a song read from another service (an export file, a link, a login), before it is found here
   interface UrielImportSong {
+    id?: string;
     title: string;
     artist: string;
     duration?: number;
@@ -861,6 +862,7 @@ declare global {
   interface UrielImportsPart {
     refreshYtSignin(): Promise<void>;
     syncPlaylistFromSource(pl: UrielPlaylist): Promise<void>;
+    checkPlaylistMatches(pl: UrielPlaylist): Promise<void>;
     matchSpotifyTracks(list: Partial<UrielImportSong>[], onProgress?: (done: number, total: number) => void): Promise<UrielTrack[] & { failStats?: unknown }>;
   }
   interface UrielRadioPart {

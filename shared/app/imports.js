@@ -4,10 +4,10 @@
 // app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps */
-window.UrielApp.imports = function ({ normalizeImportText, state, pool, escapeHtml, T, openModal, closeModal, getTrackCanonicalId, stampAddedAt, createWavyProgress, updateFavoritesBadge, updateFavoriteIcon, renderFavoritesView, createPlaylist, showToast, renderPlaylistsList, I18N, Tm, isSameTrack, openPlaylistDetail, isFavoriteSong, importSharedPlaylist, setPlatform, el }, /** @type {UrielImportsPart} */ out) {
+window.UrielApp.imports = function ({ normalizeImportText, state, pool, escapeHtml, T, openModal, closeModal, getTrackCanonicalId, stampAddedAt, createWavyProgress, updateFavoritesBadge, updateFavoriteIcon, renderFavoritesView, createPlaylist, showToast, renderPlaylistsList, I18N, Tm, isSameTrack, openPlaylistDetail, isFavoriteSong, importSharedPlaylist, setPlatform, showUndoToast, el }, /** @type {UrielImportsPart} */ out) {
   /** @type {UrielImportsPart} */
   const api = {
-    refreshYtSignin, matchSpotifyTracks, syncPlaylistFromSource,
+    refreshYtSignin, matchSpotifyTracks, syncPlaylistFromSource, checkPlaylistMatches,
   };
   Object.assign(out, api);
 
@@ -100,7 +100,8 @@ window.UrielApp.imports = function ({ normalizeImportText, state, pool, escapeHt
       }
 
       if (typeof onProgress === 'function') onProgress(completed, total);
-      return matched;
+      // the song it was matched for, so Check matches can tell later whether it still is that song
+      return matched ? { ...matched, from: { id: t.id, title: t.title, artist: t.artist, duration: t.duration } } : null;
     });
 
     if (aborted) {
@@ -1462,6 +1463,126 @@ window.UrielApp.imports = function ({ normalizeImportText, state, pool, escapeHt
     } finally {
       syncing = false;
     }
+  }
+
+  // ---- Check matches: songs in a playlist that are karaoke, a cover, an acoustic version or a mashup ----
+  // A playlist imported from a link is read again and each of its songs checked against the one in its place;
+  // any playlist's songs whose own title or uploader says they're another version are looked up as well.
+  // Nothing changes until the listener picks the swaps in the dialog.
+  const checkModal = /** @type {HTMLElement} */ (document.getElementById('check-matches-modal'));
+  const checkList = /** @type {HTMLElement} */ (document.getElementById('check-matches-list'));
+  const checkStatus = /** @type {HTMLElement} */ (document.getElementById('check-matches-status'));
+  const btnConfirmCheck = /** @type {HTMLButtonElement} */ (document.getElementById('btn-confirm-check-matches'));
+  /** @type {Record<string, string>} */
+  const SOURCE_LABEL = { spotify: 'Spotify', apple: 'Apple Music', yandex: 'Yandex Music' };
+  /** @type {{ pl: UrielPlaylist, swaps: { track: UrielTrack, next: UrielTrack, why: string }[] } | null} */
+  let checking = null;
+  // a newer check (or Cancel) makes an older one stop
+  let checkRun = 0;
+
+  // which song of the playlist stands for a song of the source: the one matched for it, or else the closest title
+  function standIn(/** @type {UrielPlaylist} */ pl, /** @type {UrielTrack} */ s, /** @type {Set<UrielTrack>} */ taken) {
+    const key = sourceKey(s);
+    const exact = pl.tracks.find((t) => !taken.has(t) && t.from && sourceKey(t.from) === key);
+    if (exact) return exact;
+    const want = window.trackMatch.cleanTitle(s.title, window.trackMatch.splitArtists(s.artist));
+    let best = null;
+    let bestSim = 0.5;
+    for (const t of pl.tracks) {
+      if (taken.has(t) || t.from) continue;
+      const sim = window.trackMatch.titleSimilarity(want, window.trackMatch.cleanTitle(t.title, window.trackMatch.splitArtists(t.artist)));
+      if (sim > bestSim) { best = t; bestSim = sim; }
+    }
+    return best;
+  }
+
+  async function checkPlaylistMatches(/** @type {UrielPlaylist} */ pl) {
+    if (!pl || !checkModal) return;
+    const run = ++checkRun;
+    checking = null;
+    checkList.innerHTML = '';
+    checkStatus.textContent = T('Checking the songs…');
+    btnConfirmCheck.disabled = true;
+    openModal(checkModal);
+    try {
+      /** @type {{ track: UrielTrack, want: Partial<UrielImportSong>, why: string }[]} */
+      const todo = [];
+      const src = pl.source;
+      if (src && src.url && MATCHED.has(src.kind)) {
+        const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/${READ_FROM[src.kind]}?url=${encodeURIComponent(src.url)}`);
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success && Array.isArray(data.tracks)) {
+          /** @type {Set<UrielTrack>} */
+          const taken = new Set();
+          for (const s of data.tracks) {
+            const t = standIn(pl, s, taken);
+            if (!t) continue;
+            taken.add(t);
+            if (!window.trackMatch.pickBestMatch(s, [t])) todo.push({ track: t, want: s, why: String(Tm('Not the song in {0}', SOURCE_LABEL[src.kind] || src.kind)) });
+          }
+        }
+      }
+      for (const t of pl.tracks) {
+        if (todo.some((x) => x.track === t)) continue;
+        const reasons = window.trackMatch.suspectReasons(t);
+        const want = reasons.length ? t.from || window.trackMatch.originalOf(t) : null;
+        if (want) todo.push({ track: t, want, why: reasons.join(', ') });
+      }
+      if (run !== checkRun) return;
+      if (!todo.length) { checkStatus.textContent = T('Every song looks right'); return; }
+      checkStatus.textContent = todo.length === 1 ? T('Looking for 1 song…') : String(Tm('Looking for {0} songs…', todo.length));
+      const found = await matchSpotifyTracks(todo.map((x) => x.want), (done, total) => { if (run === checkRun) checkStatus.textContent = String(Tm('Looking for songs… {0} of {1}', done, total)); });
+      if (run !== checkRun) return;
+      /** @type {{ track: UrielTrack, next: UrielTrack, why: string }[]} */
+      const swaps = [];
+      for (const x of todo) {
+        const key = sourceKey(/** @type {UrielTrack} */ (x.want));
+        const next = found.find((/** @type {UrielTrack} */ f) => f.from && sourceKey(f.from) === key);
+        if (next && !isSameTrack(next, x.track) && !pl.tracks.some((t) => isSameTrack(t, next))) swaps.push({ track: x.track, next, why: x.why });
+      }
+      if (!swaps.length) { checkStatus.textContent = T('Some songs looked off, but no better match was found'); return; }
+      checkStatus.textContent = swaps.length === 1 ? T('1 song can be swapped for a better match') : String(Tm('{0} songs can be swapped for a better match', swaps.length));
+      checkList.innerHTML = swaps.map((x, i) => `<label class="check-matches-row"><input type="checkbox" class="m3-checkbox" data-i="${i}" checked>` +
+        `<span class="check-matches-text"><span class="check-matches-old">${escapeHtml(x.track.title || '')} · ${escapeHtml(x.track.artist || '')}</span>` +
+        `<span class="check-matches-new">${escapeHtml(x.next.title || '')} · ${escapeHtml(x.next.artist || '')}</span>` +
+        `<span class="check-matches-why">${escapeHtml(x.why)}</span></span></label>`).join('');
+      checking = { pl, swaps };
+      btnConfirmCheck.disabled = false;
+    } catch (e) {
+      if (run === checkRun) checkStatus.textContent = T("Couldn't check the songs right now");
+    }
+  }
+
+  if (checkModal) {
+    /** @type {HTMLElement} */ (document.getElementById('btn-cancel-check-matches')).addEventListener('click', () => { checkRun++; checking = null; closeModal(checkModal); });
+    checkList.addEventListener('change', () => { btnConfirmCheck.disabled = !checkList.querySelector('input:checked'); });
+    btnConfirmCheck.addEventListener('click', () => {
+      if (!checking) return;
+      const { pl, swaps } = checking;
+      const picked = [.../** @type {NodeListOf<HTMLInputElement>} */ (checkList.querySelectorAll('input:checked'))].map((b) => swaps[Number(b.dataset.i)]);
+      checking = null;
+      closeModal(checkModal);
+      /** @type {{ at: number, track: UrielTrack }[]} */
+      const undo = [];
+      for (const x of picked) {
+        const at = pl.tracks.indexOf(x.track);
+        if (at === -1) continue;
+        // the new song takes the old one's place and when it was added
+        pl.tracks[at] = { ...x.next, addedAt: x.track.addedAt };
+        undo.push({ at, track: x.track });
+      }
+      if (!undo.length) return;
+      const save = () => {
+        localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+        renderPlaylistsList();
+        if (state.currentPlaylistId === pl.id) openPlaylistDetail(pl.id);
+      };
+      save();
+      showUndoToast(undo.length === 1 ? Tm('Swapped 1 song') : Tm('Swapped {0} songs', undo.length), () => {
+        for (const u of undo) pl.tracks[u.at] = u.track;
+        save();
+      });
+    });
   }
 
   // songs into the playlist picked under "Import into" (or a new one, opened unless several come in a row);

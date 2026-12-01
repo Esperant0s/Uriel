@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { pickBestMatch, splitArtists, cleanTitle, matchQueries, getTrackNormalizedKey, normalizeArtistName, scoreCandidate: tmScore } = require('../shared/track-match');
+const { pickBestMatch, splitArtists, cleanTitle, matchQueries, getTrackNormalizedKey, normalizeArtistName, scoreCandidate: tmScore, suspectReasons, originalOf } = require('../shared/track-match');
 
 const r = (artist, title, duration = 0) => ({ artist, title, duration });
 
@@ -192,4 +192,26 @@ test('the official upload wins over fan remixes and lyrics videos (Just One Day,
   ];
   assert.strictEqual(pickBestMatch(chip, chipResults).artist, 'Cyberpunk 2077');
   assert.strictEqual(pickBestMatch(chip, [chipResults[1]]), null);
+});
+
+test('Check matches: which songs look like the wrong version, and what the original is', () => {
+  assert.deepStrictEqual(suspectReasons({ artist: 'Coldplay', title: 'Yellow' }), []);
+  assert.deepStrictEqual(suspectReasons({ artist: 'Coldplay', title: 'Yellow (Official Video)' }), []);
+  assert.ok(suspectReasons({ artist: 'Karaoke Hits', title: 'Yellow (Originally Performed by Coldplay)' }).length);
+  assert.ok(suspectReasons({ artist: 'Piano Dreamers', title: 'Yellow' }).includes('piano'));
+  assert.ok(suspectReasons({ artist: 'Coldplay', title: 'Yellow (Acoustic)' }).includes('acoustic'));
+  assert.ok(suspectReasons({ artist: 'mashups', title: 'Yellow x Fix You' }).includes('mashup'));
+  // a song that is called that is fine
+  assert.deepStrictEqual(suspectReasons({ artist: 'The Goo Goo Dolls', title: 'Acoustic #3' }), []);
+  assert.deepStrictEqual(suspectReasons({ artist: 'Billy Joel', title: 'Piano Man' }), []);
+
+  assert.deepStrictEqual(originalOf({ artist: 'Karaoke Hits', title: 'Yellow (Originally Performed by Coldplay)', duration: 268 }), { title: 'Yellow', artist: 'Coldplay', duration: 268 });
+  assert.deepStrictEqual(originalOf({ artist: 'Party Tyme', title: 'Yellow (In the Style of Coldplay) [Karaoke Version]' }), { title: 'Yellow', artist: 'Coldplay', duration: 0 });
+  assert.deepStrictEqual(originalOf({ artist: 'Coldplay', title: 'Yellow (Acoustic Version)', duration: 250 }), { title: 'Yellow', artist: 'Coldplay', duration: 0 });
+  assert.deepStrictEqual(originalOf({ artist: 'Coldplay', title: 'Yellow - Stripped' }), { title: 'Yellow', artist: 'Coldplay', duration: 0 });
+  assert.deepStrictEqual(originalOf({ artist: 'Coldplay', title: 'Yellow x Fix You' }), { title: 'Yellow', artist: 'Coldplay', duration: 0 });
+  assert.deepStrictEqual(originalOf({ artist: 'someone', title: 'kt tunstall - suddenly i see (1 hour)' }), { title: 'suddenly i see', artist: 'kt tunstall', duration: 0 });
+  assert.deepStrictEqual(suspectReasons({ artist: 'Electric Callboy', title: 'Hate/Love' }), []);
+  // a piano act's "Yellow": whose song it is isn't known
+  assert.strictEqual(originalOf({ artist: 'Piano Dreamers', title: 'Yellow' }), null);
 });
