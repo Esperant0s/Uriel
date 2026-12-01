@@ -243,7 +243,15 @@ window.UrielApp.crossfade = function ({ audioEngine, el, isPhoneApp, playNext, p
   // the second player is already opened for this song's crossfade
   const crossfadePrepared = () => !!xfade.prep;
   // the song starting now waits for the last one's gapless tail to finish, or null with none playing
-  const waitForGaplessTail = () => (xfade.tail && xfade.tail.gapless ? xfade.tailDone : null);
+  // No longer than what's left of it and a little: a tail the system paused (iPhones with the screen locked, say)
+  // mustn't hold the next song back for good.
+  const waitForGaplessTail = () => {
+    const t = xfade.tail;
+    if (!t || !t.gapless || !xfade.tailDone) return null;
+    const left = Math.max(0, (t.end - (t.el.currentTime || 0)) / (t.el.playbackRate || 1));
+    return Promise.race([xfade.tailDone, new Promise((r) => setTimeout(r, left * 1000 + 500))])
+      .then(() => { if (xfade.tail === t) stopCrossfadeTail(0); });
+  };
 
   // Settings → Crossfade: how many seconds the songs overlap
   const sliderCrossfade = /** @type {HTMLInputElement} */ (document.getElementById('slider-crossfade'));
