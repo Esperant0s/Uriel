@@ -5,45 +5,12 @@
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielWavePart} out */
 window.UrielApp.wave = function ({ capMap, el, escapeHtml, getAdv, getBlocks, getMixFeedback, getTrackCanonicalId, getTrackThumbUrl, homeReady, I18N, isBlocked, isPhoneApp, isSpotifyHome, Lib, listThumb, offlineState, openArtistProfile, performSearch, playTrack, renderMadeForYou, renderQueueView, safeJson, showToast, state, T, THUMB_FALLBACK, Tm, trackArtCandidates, updateQueueBadge }, out) {
-  /** @type {Map<string, Record<string, unknown>>} */
-  const analysisCache = new Map();
   /** @type {UrielTrack[]} */
   let myWaveCurrentTracks = [];
   /** @type {UrielTrack[]} */
   let jumpBackCurrentTracks = [];
   let homeMode = localStorage.getItem('uriel_home_pane') === 'recent' ? 'recent' : 'wave';
   let isExtendingMyWave = false;
-
-  function getCachedTrackAnalysis(/** @type {string | undefined} */ trackId) {
-    if (!trackId) return null;
-    const cleanId = String(trackId).replace(/[^a-zA-Z0-9_-]/g, '_');
-    if (analysisCache.has(cleanId)) return analysisCache.get(cleanId);
-    try {
-      const stored = localStorage.getItem(`uriel_audio_analysis_${cleanId}`);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        analysisCache.set(cleanId, parsed);
-        capMap(analysisCache, 300);
-        return parsed;
-      }
-    } catch (e) {}
-    return null;
-  }
-
-  function setCachedTrackAnalysis(/** @type {string | undefined} */ trackId, /** @type {Record<string, unknown> | null} */ analysis) {
-    if (!trackId || !analysis) return;
-    const cleanId = String(trackId).replace(/[^a-zA-Z0-9_-]/g, '_');
-    analysisCache.set(cleanId, analysis);
-    capMap(analysisCache, 300);
-    try {
-      localStorage.setItem(`uriel_audio_analysis_${cleanId}`, JSON.stringify(analysis));
-      fetch(`http://127.0.0.1:${state.serverPort}/api/track-analysis`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: cleanId, analysis })
-      }).catch(() => {});
-    } catch (e) {}
-  }
 
   function getTrackNormalizedKey(/** @type {string | undefined} */ artist, /** @type {string | undefined} */ title) {
     let a = String(artist || '').toLowerCase();
@@ -299,11 +266,6 @@ window.UrielApp.wave = function ({ capMap, el, escapeHtml, getAdv, getBlocks, ge
       energyLabel: null,
       seeds
     };
-  }
-
-  function renderMyWaveChips(/** @type {unknown} */ profile) {
-    const chipsContainer = document.getElementById('my-wave-chips');
-    if (chipsContainer) chipsContainer.innerHTML = '';
   }
 
   const dominantColorsCache = new Map();
@@ -1312,6 +1274,6 @@ window.UrielApp.wave = function ({ capMap, el, escapeHtml, getAdv, getBlocks, ge
   const getWaveTracks = () => myWaveCurrentTracks;
 
   /** @type {UrielWavePart} */
-  const api = { analysisCache, getWaveTracks, computeTasteProfile, normalizeArtistName, getTrackNormalizedKey, getWaveAvoid, recordWaveSkip, extendMyWaveQueue, getCoverDominantColors, syncHomeAmbientVisibility, initHomeHero, loadForYou, warmHomeSongs, loadHomePage };
+  const api = { getWaveTracks, computeTasteProfile, normalizeArtistName, getTrackNormalizedKey, getWaveAvoid, recordWaveSkip, extendMyWaveQueue, getCoverDominantColors, syncHomeAmbientVisibility, initHomeHero, loadForYou, warmHomeSongs, loadHomePage };
   Object.assign(out, api);
 };

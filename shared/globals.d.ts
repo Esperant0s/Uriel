@@ -542,7 +542,6 @@ declare global {
     seeds: { artist: string; title: string; id?: string; platform: string; weight: number }[];
   }
   interface UrielWavePart {
-    analysisCache: Map<string, Record<string, unknown>>;
     getWaveTracks(): UrielTrack[];
     computeTasteProfile(maxSeeds?: number): Promise<UrielTasteProfile>;
     normalizeArtistName(name: string): string;

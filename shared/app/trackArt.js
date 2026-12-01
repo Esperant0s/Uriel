@@ -4,7 +4,7 @@
 // it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielTrackArtPart} out */
-window.UrielApp.trackArt = function ({ I18N, LiquidMotion, T, Tm, YT_THUMB, analysisCache, closeModal, coverAnalysisCache, el, getTrackArt, getTrackCanonicalId, getTrackThumbUrl, isSameTrack, listThumb, m3cSetImage, nextTrackArt, setTrackArt, showToast, state, syncTvBanner, trackArtCandidates, trackYoutubeId, updateMediaSession, updateThemeFromState }, out) {
+window.UrielApp.trackArt = function ({ I18N, LiquidMotion, T, Tm, YT_THUMB, closeModal, coverAnalysisCache, el, getTrackArt, getTrackCanonicalId, getTrackThumbUrl, isSameTrack, listThumb, m3cSetImage, nextTrackArt, setTrackArt, showToast, state, syncTvBanner, trackArtCandidates, trackYoutubeId, updateMediaSession, updateThemeFromState }, out) {
   /** @type {UrielTrack | null} */
   let trackArtCurrentTrack = null;
 
@@ -16,13 +16,6 @@ window.UrielApp.trackArt = function ({ I18N, LiquidMotion, T, Tm, YT_THUMB, anal
     if (track.thumbnail) coverAnalysisCache.delete(track.thumbnail);
     const art = getTrackArt(track);
     if (art.cover) coverAnalysisCache.delete(art.cover);
-
-    if (track.id) {
-      const cleanId = String(track.id).replace(/[^a-zA-Z0-9_-]/g, '_');
-      if (typeof analysisCache !== 'undefined' && analysisCache.delete) {
-        analysisCache.delete(cleanId);
-      }
-    }
 
     if (state.currentTrack && isSameTrack(state.currentTrack, track)) {
       const thumb = getTrackThumbUrl(state.currentTrack);
