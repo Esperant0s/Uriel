@@ -395,10 +395,33 @@ body.is-playing .shape-triangle {
 }
 
 .top-nav.search-pos-left .search-box-wrapper {
-  left: 24px;
+  left: 100px;
   transform: translateY(-50%) translateX(0);
-  width: min(560px, calc(100% - 48px - var(--engine-w, 435px) - var(--engine-gap, 16px)));
+  width: min(560px, calc(100% - 124px - var(--engine-w, 435px) - var(--engine-gap, 16px)));
 }
+
+/* Back and forward through the pages you opened (navigation.js) */
+.nav-arrows {
+  display: flex;
+  gap: 4px;
+  z-index: 3;
+}
+.nav-arrow {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 0.15s, background-color 0.15s;
+}
+.nav-arrow:hover:not(:disabled) { background: var(--md-sys-color-surface-container-highest); }
+.nav-arrow:disabled { opacity: 0.35; cursor: default; }
+html.is-mobile .nav-arrows { display: none; }
 
 .top-nav.search-pos-right .search-box-wrapper {
   left: calc(100% - 24px - var(--engine-w, 435px) - var(--engine-gap, 16px));

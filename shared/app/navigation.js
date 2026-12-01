@@ -6,10 +6,25 @@ window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielNavigationPart} out */
 window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, exitMultiSelect, highlightPlayingRow, isSpotifyHome, loadForYou, multiSel, openPanelDrawer, refreshYtSignin, renderArtistsTab, renderBlockedSettings, renderFavoritesView, renderHistoryView, renderLocalView, renderQueueView, renderSavedAlbums, renderSpotifyHome, state, syncHomeAmbientVisibility, updateDeviceMusicUI, updateDownloadCaptionPath, updateDownloadFolderUI, updateFxVisibility, updateMusicFolderUI, updateOfflineStorageUI }, out) {
   // Back history. Opening an album, artist or playlist page remembers the page it was opened from, with how far
-  // down it was scrolled; Back opens that again. Picking a page in the side nav starts the history over.
+  // down it was scrolled; Back opens that again, and Forward the page Back left. Picking a page in the side nav
+  // starts the history over.
   const DETAIL_VIEWS = ['album', 'artist', 'playlist-detail'];
-  /** @type {{ view: string, reopen: (() => void) | null, scrollTop: number }[]} */
+  /** @typedef {{ view: string, reopen: (() => void) | null, scrollTop: number }} BackEntry */
+  /** @type {BackEntry[]} */
   const backStack = [];
+  /** @type {BackEntry[]} */
+  const forwardStack = [];
+  const btnBack = /** @type {HTMLButtonElement | null} */ (document.getElementById('btn-nav-back'));
+  const btnForward = /** @type {HTMLButtonElement | null} */ (document.getElementById('btn-nav-forward'));
+  const updateArrows = () => {
+    if (btnBack) btnBack.disabled = !backStack.length;
+    if (btnForward) btnForward.disabled = !forwardStack.length;
+  };
+  /** @returns {BackEntry} */
+  const here = () => {
+    const main = document.querySelector('.main-content');
+    return { view: state.currentView, reopen: reopenCurrent, scrollTop: main ? main.scrollTop : 0 };
+  };
   // opens the album, artist or playlist on screen again (null for the other pages)
   /** @type {(() => void) | null} */
   let reopenCurrent = null;
@@ -18,22 +33,40 @@ window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, ex
   // called by a page that is about to open, with how to open it again later
   function rememberView(/** @type {() => void} */ reopen) {
     if (!goingBack) {
-      const main = document.querySelector('.main-content');
-      backStack.push({ view: state.currentView, reopen: reopenCurrent, scrollTop: main ? main.scrollTop : 0 });
+      backStack.push(here());
       if (backStack.length > 30) backStack.shift();
+      forwardStack.length = 0;
     }
     reopenCurrent = reopen;
+    updateArrows();
   }
 
   function canGoBack() { return backStack.length > 0; }
 
-  function goBack() {
-    const entry = backStack.pop();
+  // opens a page from the history; the page on screen goes on the other list
+  function reopenEntry(/** @type {BackEntry | undefined} */ entry, /** @type {BackEntry[]} */ other) {
+    if (entry) other.push(here());
     goingBack = true;
     if (entry && entry.reopen) entry.reopen(); else switchView(entry ? entry.view : 'discover');
     goingBack = false;
     if (entry) restoreScroll(entry.scrollTop);
+    updateArrows();
   }
+  const goBack = () => reopenEntry(backStack.pop(), forwardStack);
+  const goForward = () => { if (forwardStack.length) reopenEntry(forwardStack.pop(), backStack); };
+
+  if (btnBack) btnBack.addEventListener('click', () => { if (backStack.length) goBack(); });
+  if (btnForward) btnForward.addEventListener('click', goForward);
+  // the mouse's own back and forward buttons, and Alt+Left / Alt+Right, as in a browser
+  window.addEventListener('mouseup', (e) => {
+    if (e.button === 3 && backStack.length) { e.preventDefault(); goBack(); }
+    else if (e.button === 4) { e.preventDefault(); goForward(); }
+  });
+  window.addEventListener('keydown', (e) => {
+    if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key === 'ArrowLeft' && backStack.length) { e.preventDefault(); goBack(); }
+    else if (e.key === 'ArrowRight' && forwardStack.length) { e.preventDefault(); goForward(); }
+  });
 
   // an artist or album may still be loading its songs: keep trying for a moment until the page is tall enough to
   // scroll that far
@@ -53,7 +86,8 @@ window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, ex
     if (viewName === 'queue') { openPanelDrawer('queue'); return; }
     if (!DETAIL_VIEWS.includes(viewName)) {
       reopenCurrent = null;
-      if (!goingBack) backStack.length = 0;
+      if (!goingBack) { backStack.length = 0; forwardStack.length = 0; }
+      updateArrows();
     }
     state.currentView = viewName;
     if (multiSel.active) {
