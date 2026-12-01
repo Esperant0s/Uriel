@@ -15,8 +15,11 @@ window.UrielApp.artist = function ({ I18N, Lib, capMap, closeModal, el, escapeHt
   };
   const ARTIST_TOP_SONGS = 5;
   let artistTracksExpanded = false;
+  // the tab the artist page on screen shows, so Back from one of its albums comes back to Albums
+  let artistPage = { tab: 'tracks' };
 
   function setArtistTab(/** @type {string} */ tab, animate = true) {
+    artistPage.tab = tab;
     ['tracks', 'albums'].forEach((t) => {
       const btn = document.getElementById(`artist-tab-${t}`);
       const pane = document.getElementById(`artist-pane-${t}`);
@@ -264,7 +267,7 @@ window.UrielApp.artist = function ({ I18N, Lib, capMap, closeModal, el, escapeHt
   let shownArtistName = '';
   // `id` (the artist's channel) or `video` (a video of theirs) tells artists with the same name apart;
   // a name alone opens the best-known namesake, and the page offers the others
-  async function openArtistProfile(/** @type {string} */ artistName, { id = '', video = '' } = {}) {
+  async function openArtistProfile(/** @type {string} */ artistName, { id = '', video = '', tab = 'tracks' } = {}) {
     if (!artistName || !artistName.trim()) return;
     const cleanName = artistName.replace(/ - Topic|VEVO|Official|Records/gi, '').trim();
     // a slow reply for an artist opened earlier must not replace the one opened since
@@ -272,14 +275,16 @@ window.UrielApp.artist = function ({ I18N, Lib, capMap, closeModal, el, escapeHt
     const artistQuery = `name=${encodeURIComponent(cleanName)}${id ? `&id=${encodeURIComponent(id)}` : video ? `&video=${encodeURIComponent(video)}` : ''}`;
 
     // from one artist to a namesake, Back still returns to where the first was opened from
-    if (state.currentView !== 'artist' || cleanName !== shownArtistName) rememberView(() => openArtistProfile(artistName, { id, video }));
+    const page = { tab };
+    artistPage = page;
+    if (state.currentView !== 'artist' || cleanName !== shownArtistName) rememberView(() => openArtistProfile(artistName, { id, video, tab: page.tab }));
     shownArtistName = cleanName;
     switchView('artist');
     const main = document.querySelector('.main-content');
     if (main) main.scrollTop = 0;
     state.currentArtistData = null;
     artistTracksExpanded = false;
-    setArtistTab('tracks', false);
+    setArtistTab(tab, false);
     loadArtistAlbums(artistQuery, run);
     const matches = fetchArtistMatches(cleanName);
     const matchesSection = document.getElementById('artist-matches-section');
