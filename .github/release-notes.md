@@ -1,4 +1,4 @@
-## Uriel 1.6.0
+## Uriel 1.6.1
 
 Uriel is the new name of the Esperant0s fork of [Muriel](https://github.com/cloverscripts/riff-muriel) by cloverscripts, itself based on [Riff](https://github.com/rootscripts/riff) by rootscripts (MIT). It is its own app now and installs next to Muriel.
 
@@ -8,6 +8,13 @@ Uriel is the new name of the Esperant0s fork of [Muriel](https://github.com/clov
 - **Windows:** installer below, or the portable exe on [windows-latest](https://github.com/Esperant0s/Uriel/releases/tag/windows-latest). Windows SmartScreen may warn because the files are unsigned: More info → Run anyway.
 - **macOS:** `.dmg` / `.zip` below, for Apple Silicon and Intel. The app is unsigned: if macOS blocks it, open System Settings → Privacy & Security → Open Anyway.
 - **Linux:** `.AppImage` below (needs FUSE 2: `fuse2` / `libfuse2`)
+
+**New in 1.6.1**
+- **Gapless on iPhone:** the next song starts the moment the last one ends on iPhones too, with Crossfade off. It's new there and hasn't been tried on a real iPhone yet, so if you hear a gap between songs, please open an issue and say whether the screen was locked.
+
+**Fixed in 1.6.1**
+- **Gapless:** if the end of a song is paused by the system, the next song now starts anyway after a moment, instead of the music stopping.
+- **Android:** with Crossfade on, the end of a song that played while it downloaded comes from the saved file instead of being downloaded again.
 
 **Phones: a new app id in 1.6.0**
 - The Android and iPhone apps are now `io.github.esperant0s.uriel` (they were `io.github.esperant0s.mural`), so 1.6.0 installs as a new app next to the old one. Your playlists and favourites don't move over by themselves: in the old app, go to Settings → Storage → Back up this profile, then use Restore a backup in the new one. Once it's all there, the old app can go.
