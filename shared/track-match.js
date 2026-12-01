@@ -6,7 +6,15 @@
 // words that make an upload a different version of the song, unless the imported title has them as well
 const MATCH_VERSION_WORDS = ['remix', 'sped up', 'speed up', 'slowed', 'nightcore', 'reverb', '8d', 'bass boosted', 'bass boost',
   'cover', 'flip', 'mashup', 'instrumental', 'karaoke', 'loop', 'bootleg', 'live', 'acoustic', 'tribute', 'piano version',
-  'reaction', 'tutorial', 'lesson', 'chords', 'drum cover', 'guitar cover', 'lyrics translation', '1 hour', '10 hours'];
+  'reaction', 'tutorial', 'lesson', 'chords', 'drum cover', 'guitar cover', 'lyrics translation', '1 hour', '10 hours',
+  // acoustic and no-vocals versions, and karaoke tracks "originally performed by" the artist
+  'stripped', 'unplugged', 'piano', 'lofi', 'lo fi', 'inst', 'backing track', 'no vocals', 'without vocals', 'off vocal',
+  'acapella', 'a cappella', 'orchestral', 'music box', 'lullaby', 'type beat', 'mash up', 'medley',
+  'originally performed', 'in the style of', 'made famous'];
+// words in an act's name that say it plays other people's songs (a "Piano Dreamers" upload of "Yellow")
+const COVER_ACT_WORDS = ['piano', 'acoustic', 'karaoke', 'instrumental', 'instrumentals', 'lullaby', 'lullabies', 'rockabye baby',
+  'guitar', 'cover', 'covers', 'tribute', 'orchestra', 'string quartet', 'music box', 'lofi', 'lo fi', 'cello', 'violin', 'choir',
+  'acapella', 'a cappella', '8 bit', 'chiptune'];
 // bracketed bits of a YouTube title that say nothing about the recording
 const NOISE_WORDS = 'official|video|music|audio|lyrics?|lyric video|visuali[sz]er|hd|hq|4k|mv|m\\/v|remaster(ed)?(\\s+\\d{4})?|\\d{4}\\s+remaster(ed)?|explicit|clean|color coded|full song';
 const NOISE = new RegExp(`\\b(${NOISE_WORDS})\\b`, 'g');
@@ -122,6 +130,25 @@ function versionWords(text) {
   const n = matchNorm(text);
   return MATCH_VERSION_WORDS.filter((w) => hasWord(n, w));
 }
+/** @param {unknown} name */
+function coverActWords(name) {
+  const n = matchNorm(name);
+  return COVER_ACT_WORDS.filter((w) => hasWord(n, w));
+}
+
+// "Yellow x Fix You", "Song A / Song B", "A + B", "A vs. B": two songs in one upload. Brackets and featured artists
+// are left out ("(2011 Remaster / Mono)"), and so is an "Artist - " in front ("AC/DC - Thunderstruck").
+const JOINED = /\s(?:x|\+|vs\.?)\s|\//i;
+/** @param {unknown} title @param {string[]} artists */
+function joinsSongs(title, artists) {
+  let t = stripFeat(title).replace(/[([][^)\]]*[)\]]/g, ' ');
+  const dash = t.split(/\s[-–—|]\s/);
+  if (dash.length > 1) {
+    const head = matchNorm(dash[0]);
+    if (artists.some((a) => a && (head === a || head.includes(a) || a.includes(head)))) t = dash.slice(1).join(' - ');
+  }
+  return JOINED.test(t);
+}
 
 // how sure we are that the result is by (one of) the wanted artists: 0..1
 /** @param {string[]} wanted @param {MatchSong} result */
@@ -170,7 +197,12 @@ function scoreCandidate(sp, r) {
     else if (dDiff > 30) score -= 0.5;
   }
   const wantVersions = new Set(versionWords(sp.title));
-  const extra = versionWords(r.title).filter((w) => !wantVersions.has(w) && !wantTitle.includes(w));
+  const extra = versionWords(r.title).filter((w) => !wantVersions.has(w) && !hasWord(wantTitle, w));
+  // a piano / acoustic / karaoke act, unless that is who was wanted
+  const wantAct = new Set(coverActWords(sp.artist));
+  extra.push(...coverActWords(r.artist || r.uploader || '').filter((w) => !wantAct.has(w)));
+  // a mashup of the wanted song and another one
+  if (!joinsSongs(sp.title, wanted) && joinsSongs(r.title, wanted.concat(splitArtists(r.artist || r.uploader)))) extra.push('mashup');
   if (extra.length) score -= 1.0;
   // missing a version the source has (wanted the remix, got the original)
   const missing = [...wantVersions].filter((w) => !hasWord(matchNorm(r.title), w));
@@ -210,6 +242,7 @@ function matchQueries(sp) {
 }
 
 // the key the same song has however it is written: "Artist::title" without (Official Video), [tags] and feat.
+// (\b: the "ft" in "Daft Punk" or "Swift" is not a featured artist)
 function getTrackNormalizedKey(/** @type {unknown} */ artist, /** @type {unknown} */ title) {
   let a = String(artist || '').toLowerCase();
   let t = String(title || '').toLowerCase();
@@ -237,4 +270,3 @@ function normalizeArtistName(/** @type {string | null | undefined} */ name) {
 const trackMatch = { getTrackNormalizedKey, normalizeArtistName, matchNorm, splitArtists, cleanTitle, titleSimilarity, artistScore, scoreCandidate, pickBestMatch, matchQueries };
 if (typeof module !== 'undefined' && module.exports) module.exports = trackMatch;
 if (typeof window !== 'undefined') window.trackMatch = trackMatch;
-// (\b: the "ft" in "Daft Punk" or "Swift" is not a featured artist)
