@@ -9284,3 +9284,8 @@ html:not(.is-mobile) body.track-table .track-table-head { display: block; positi
 .proxy-input { flex: 1; min-width: 200px; padding: 10px 14px; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 999px; background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); font: inherit; font-family: ui-monospace, monospace; font-size: 0.9em; }
 .proxy-status { display: block; margin-top: 8px; font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-on-surface-variant); }
 .proxy-status.bad { color: var(--md-sys-color-error); }
+
+/* ---- songs pinned to the sidebar, above the playlists (app/playlists.js) ---- */
+.pinned-song .playlist-item-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+.pinned-song-unpin { margin-left: auto; flex-shrink: 0; opacity: 0; transition: opacity 0.15s; color: var(--md-sys-color-primary); }
+.pinned-song:hover .pinned-song-unpin, .pinned-song-unpin:focus-visible, html.is-mobile .pinned-song-unpin { opacity: 1; }

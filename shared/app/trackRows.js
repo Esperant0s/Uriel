@@ -4,7 +4,7 @@
 // calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielTrackRowsPart} out */
-window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, downloadProgressOf, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, queuePlayNext, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, showUndoToast, songRadioEnabled, sortTracksFor, startMultiSelect, startSongRadio, state, T, Tf, THUMB_FALLBACK, trackSortModeFor, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, out) {
+window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, downloadProgressOf, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isSongPinned, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, queuePlayNext, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, showUndoToast, songRadioEnabled, sortTracksFor, startMultiSelect, startSongRadio, state, T, Tf, THUMB_FALLBACK, trackSortModeFor, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleSongPin, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, out) {
   function createTrackRow(/** @type {UrielTrack} */ track, /** @type {number} */ idx, /** @type {string} */ currentCanonicalId, /** @type {string} */ context, /** @type {UrielTrack[]} */ tracks, /** @type {HTMLElement} */ container) {
       const row = document.createElement('div');
       row.className = 'track-row';
@@ -348,6 +348,7 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, down
       ...(queuedAt >= 0 && queuedAt !== state.queueIndex ? [{ label: 'Remove from queue', run: () => removeFromQueue(queuedAt) }] : []),
       ...(songRadioEnabled() ? [{ label: 'Start radio', run: () => startSongRadio([track]) }] : []),
       { label: 'Add to playlist…', run: () => openAddToPlaylistModal(track) },
+      { label: isSongPinned(track) ? 'Unpin from sidebar' : 'Pin to sidebar', run: () => { showToast(Tm(toggleSongPin(track) ? 'Pinned to the sidebar' : 'Unpinned from the sidebar'), 'success'); } },
       { label: isFav ? 'Remove from favorites' : 'Add to favorites', run: () => {
         toggleFavoriteTrack(track);
         const on = isFavoriteSong(track);
