@@ -93,3 +93,50 @@ test('"ft" inside a name is not a featured artist (Daft Punk, Taylor Swift)', ()
   assert.equal(getTrackNormalizedKey('Daft Punk', 'Lose Yourself to Dance ft. Pharrell'), 'daft punk::lose yourself to dance');
   assert.notEqual(getTrackNormalizedKey('Daft Punk', 'Yellow'), getTrackNormalizedKey('Da', 'Yellow'));
 });
+
+test('karaoke and instrumental uploads "originally performed by" the artist are not the song', () => {
+  const sp = { title: 'Yellow', artist: 'Coldplay', duration: 269 };
+  assert.strictEqual(pickBestMatch(sp, [r('Karaoke Hits', 'Yellow (Originally Performed by Coldplay)', 268)]), null);
+  assert.strictEqual(pickBestMatch(sp, [r('Party Tyme', 'Yellow (In the Style of Coldplay)', 269)]), null);
+  assert.strictEqual(pickBestMatch(sp, [r('Hit Crew', 'Yellow (Made Famous by Coldplay)', 270)]), null);
+});
+
+test('a piano or acoustic act with the same title and length is not the song', () => {
+  const sp = { title: 'Yellow', artist: 'Coldplay', duration: 269 };
+  assert.strictEqual(pickBestMatch(sp, [r('Piano Dreamers', 'Yellow', 269)]), null);
+  assert.strictEqual(pickBestMatch(sp, [r('Acoustic Guitar Covers', 'Yellow', 268)]), null);
+  assert.strictEqual(pickBestMatch(sp, [r('Lullaby Baby Band', 'Yellow', 269)]), null);
+  // ...unless the wanted artist is one of those
+  assert.ok(pickBestMatch({ title: 'Kiss the Rain', artist: 'Piano Dreamers', duration: 200 }, [r('Piano Dreamers', 'Kiss the Rain', 200)]));
+});
+
+test('acoustic, stripped and no-vocals versions lose', () => {
+  const sp = { title: 'Yellow', artist: 'Coldplay', duration: 269 };
+  for (const title of ['Yellow (Stripped)', 'Yellow (Unplugged)', 'Yellow (Piano)', 'Yellow [Lofi]', 'Yellow (Lo-Fi Version)', 'Yellow (Inst.)', 'Yellow (Backing Track)', 'Yellow (No Vocals)', 'Yellow (Without Vocals)', 'Yellow (Off Vocal)', 'Yellow (Acapella)', 'Yellow (Orchestral)', 'Yellow (Music Box)']) {
+    assert.strictEqual(pickBestMatch(sp, [r('Coldplay', title, 269)]), null, title);
+  }
+});
+
+test('mashups and medleys of two songs are not one of them', () => {
+  const sp = { title: 'Yellow', artist: 'Coldplay', duration: 269 };
+  assert.strictEqual(pickBestMatch(sp, [r('Coldplay', 'Yellow x Fix You', 270)]), null);
+  assert.strictEqual(pickBestMatch(sp, [r('Coldplay', 'Yellow / The Scientist', 272)]), null);
+  assert.strictEqual(pickBestMatch(sp, [r('mashup guy', 'Coldplay - Yellow + Viva La Vida', 269)]), null);
+  assert.strictEqual(pickBestMatch(sp, [r('Coldplay', 'Yellow vs. Clocks', 269)]), null);
+  assert.strictEqual(pickBestMatch(sp, [r('Coldplay', 'Yellow Medley', 269)]), null);
+  // the real song wins next to them
+  assert.strictEqual(pickBestMatch(sp, [r('Coldplay', 'Yellow x Fix You', 269), r('Coldplay', 'Yellow', 267)]).title, 'Yellow');
+});
+
+test('songs whose own title joins two names still match themselves', () => {
+  assert.ok(pickBestMatch({ title: 'after dark x sweater weather', artist: "daddy's girl & creamy", duration: 291 }, [r("daddy's girl", 'after dark x sweater weather', 291)]));
+  assert.ok(pickBestMatch({ title: 'Somewhere Over The Rainbow/What A Wonderful World', artist: "Israel Kamakawiwo'ole", duration: 309 }, [r("Israel Kamakawiwo'ole", 'Somewhere Over The Rainbow/What A Wonderful World', 309)]));
+  assert.ok(pickBestMatch({ title: 'POP/STARS', artist: 'K/DA', duration: 192 }, [r('K/DA', 'POP/STARS', 192)]));
+  assert.ok(pickBestMatch({ title: 'Hate/Love', artist: 'Electric Callboy', duration: 188 }, [r('Electric Callboy', 'Hate/Love', 188)]));
+  assert.ok(pickBestMatch({ title: 'Acoustic #3', artist: 'The Goo Goo Dolls', duration: 200 }, [r('The Goo Goo Dolls', 'Acoustic #3', 200)]));
+});
+
+test('a version word inside another word of the title ("Alive", "Discover") does not let that version through', () => {
+  assert.strictEqual(pickBestMatch({ title: 'Alive', artist: 'Pearl Jam', duration: 341 }, [r('Pearl Jam', 'Alive (Live)', 350)]), null);
+  assert.strictEqual(pickBestMatch({ title: 'Discover', artist: 'Some Artist', duration: 200 }, [r('Some Artist', 'Discover (Cover)', 200)]), null);
+});
