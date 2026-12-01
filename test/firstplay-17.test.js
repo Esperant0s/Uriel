@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { searchSoundcloudApi } = require('../shared/soundcloud-search');
+const { searchSoundcloudApi, soundcloudPlayable } = require('../shared/soundcloud-search');
 const { cacheCopyArgs, copyStreamToCache } = require('../shared/cache-copy');
 
 const tc = (protocol, extra = {}) => ({ url: 'https://api-v2.soundcloud.com/media/x', format: { protocol, mime_type: 'audio/mpeg' }, snipped: false, ...extra });
@@ -88,4 +88,15 @@ test('cache copy with a real ffmpeg: Opus is copied, AAC is converted', { skip: 
   assert.equal(await copyStreamToCache('ffmpeg', path.join(dir, 'missing.webm'), path.join(dir, 'o3.opus'), { minBytes: 1000 }), false);
   assert.equal(fs.existsSync(path.join(dir, 'o3.opus')), false);
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('one SoundCloud playable check: previews, blocked and DRM-only songs are out', () => {
+  assert.equal(soundcloudPlayable(hit(1)), true);
+  assert.equal(soundcloudPlayable(hit(2, { media: { transcodings: [tc('hls')] } })), true);
+  assert.equal(soundcloudPlayable(hit(3, { policy: 'SNIP' })), false);
+  assert.equal(soundcloudPlayable(hit(4, { policy: 'BLOCK' })), false);
+  // a preview transcoding next to a full one is still a Go+ preview
+  assert.equal(soundcloudPlayable(hit(5, { media: { transcodings: [tc('progressive'), tc('hls', { snipped: true })] } })), false);
+  assert.equal(soundcloudPlayable(hit(6, { media: { transcodings: [tc('ctr-encrypted-hls')] } })), false);
+  assert.equal(soundcloudPlayable(null), false);
 });
