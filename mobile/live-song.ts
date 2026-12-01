@@ -9,7 +9,7 @@ type Fs = typeof import('./shims/fs');
 type CacheLimit = typeof import('./cache-limit');
 
 // what native-audio.ts hands the player with the song's URL
-interface LiveInfo { id: string; url: string; headers: Record<string, string>; size: number; temp: string; done: string }
+interface LiveInfo { id: string; url: string; headers: Record<string, string>; size: number; temp: string; done: string; saved?: boolean }
 
 // the song being started (one at a time), and who waits for it to be saved
 let current: LiveInfo | null = null;
@@ -25,6 +25,7 @@ function listen() {
     const save = whenSaved;
     whenSaved = null;
     if (e.ok) {
+      current.saved = true;
       (require('./shims/fs') as Fs)._register(`/data/tracks/${e.id}.webm`, Number(e.size) || 0);
       (require('./cache-limit') as CacheLimit).enforceCacheLimit();
     }
@@ -50,4 +51,7 @@ async function liveStream(target: string, id: string): Promise<{ url: string; sa
 // what the player needs to download and play this URL itself, if it's the song being started
 const liveInfo = (url: string): LiveInfo | null => (current && current.url === url ? current : null);
 
-export = { liveStream, liveInfo };
+// the saved file of a song that was played while it downloaded, once it's all there (a crossfade opens it again)
+const savedFile = (url: string): string => (current && current.url === url && current.saved ? current.done : '');
+
+export = { liveStream, liveInfo, savedFile };
