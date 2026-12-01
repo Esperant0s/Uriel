@@ -2,6 +2,7 @@
 // SoundCloud search, and resolving a track page to a direct audio URL.
 // All network calls go through globalThis.__urielFetch (native HTTP in the app, dev proxy in a browser).
 import { Innertube, Platform, Constants } from 'youtubei.js/web';
+import ytFast = require('../shared/yt-fast');
 
 // ---- what this gives back, shaped like yt-dlp's JSON (shared/server.js reads it as such) ----
 interface Thumb { url: string; width?: number; height?: number }
@@ -104,7 +105,7 @@ async function ytMusicSearch(query: string, limit: number): Promise<Entry[]> {
 // Primary: the visionOS client's audio-only HLS (itag 234, ~128 kbps AAC; Opus on Android, see below). Its segments download
 // without a proof-of-origin token, unlike direct googlevideo files, which now 403 after the first MB
 // for most clients. Same approach yt-dlp uses. Needs a visitor id or YouTube asks to "sign in".
-const VOS_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
+const { VOS_UA, playerBody, playerHeaders } = ytFast;
 let visitorId: string | null = null;
 let visitorAt = 0;
 // a fresh id is fetched at most every 10 minutes: under YouTube's bot check every tap (and every retry and
@@ -122,13 +123,7 @@ async function getVisitorId(force: boolean): Promise<string | null> {
 async function youtubeHlsAudio(id: string): Promise<ResolvedAudio> {
   for (const force of [false, true]) {
     const visitor = await getVisitorId(force);
-    const body = {
-      context: { client: { clientName: 'VISIONOS', clientVersion: '1.02', deviceMake: 'Apple', deviceModel: 'RealityDevice17,1', userAgent: VOS_UA, osName: 'visionOS', osVersion: '26.5.23O471', hl: 'en', timeZone: 'UTC', utcOffsetMinutes: 0, visitorData: visitor || undefined } },
-      videoId: id, contentCheckOk: true, racyCheckOk: true,
-    };
-    const headers: Record<string, string> = { 'User-Agent': VOS_UA, 'Content-Type': 'application/json', 'X-Youtube-Client-Name': '101', 'X-Youtube-Client-Version': '1.02', Origin: 'https://www.youtube.com' };
-    if (visitor) headers['X-Goog-Visitor-Id'] = visitor;
-    const j = await (await globalThis.__urielFetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', { method: 'POST', headers, body: JSON.stringify(body) })).json() as YtPlayerAnswer;
+    const j = await (await globalThis.__urielFetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', { method: 'POST', headers: playerHeaders(visitor), body: playerBody(id, visitor) })).json() as YtPlayerAnswer;
     const master = j.streamingData && j.streamingData.hlsManifestUrl;
     if (!master) {
       // stale visitor id: try once with a new one, unless the current one is new already (then a refresh won't help)

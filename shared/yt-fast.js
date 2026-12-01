@@ -53,12 +53,21 @@ async function visitorId(force) {
   return visitor;
 }
 
+// the player request as the visionOS client, also sent by the phone app (mobile/extract.ts)
 /** @param {string} id @param {string | null} v */
 function playerBody(id, v) {
   return JSON.stringify({
     context: { client: { clientName: 'VISIONOS', clientVersion: '1.02', deviceMake: 'Apple', deviceModel: 'RealityDevice17,1', userAgent: VOS_UA, osName: 'visionOS', osVersion: '26.5.23O471', hl: 'en', timeZone: 'UTC', utcOffsetMinutes: 0, visitorData: v || undefined } },
     videoId: id, contentCheckOk: true, racyCheckOk: true,
   });
+}
+
+/** @param {string | null} v */
+function playerHeaders(v) {
+  /** @type {Record<string, string>} */
+  const headers = { 'User-Agent': VOS_UA, 'Content-Type': 'application/json', 'X-Youtube-Client-Name': '101', 'X-Youtube-Client-Version': '1.02', Origin: 'https://www.youtube.com' };
+  if (v) headers['X-Goog-Visitor-Id'] = v;
+  return headers;
 }
 
 // audio-only formats with a plain link, best first
@@ -84,10 +93,7 @@ async function lookup(id, { probe = true } = {}) {
   if (!/^[\w-]{11}$/.test(String(id || ''))) return null;
   for (const force of [false, true]) {
     const v = await visitorId(force);
-    /** @type {Record<string, string>} */
-    const headers = { 'User-Agent': VOS_UA, 'Content-Type': 'application/json', 'X-Youtube-Client-Name': '101', 'X-Youtube-Client-Version': '1.02', Origin: 'https://www.youtube.com' };
-    if (v) headers['X-Goog-Visitor-Id'] = v;
-    const r = await request('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', { method: 'POST', headers, body: playerBody(id, v) });
+    const r = await request('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', { method: 'POST', headers: playerHeaders(v), body: playerBody(id, v) });
     let player = null;
     try { player = JSON.parse(r.body); } catch (_) { return null; }
     const status = player && player.playabilityStatus && player.playabilityStatus.status;
@@ -109,4 +115,4 @@ async function lookup(id, { probe = true } = {}) {
   return null;
 }
 
-module.exports = { lookup, videoId, pickFormats, botBlocked, VOS_UA };
+module.exports = { lookup, videoId, pickFormats, botBlocked, VOS_UA, playerBody, playerHeaders };
