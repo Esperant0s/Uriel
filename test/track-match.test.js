@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { pickBestMatch, splitArtists, cleanTitle, matchQueries, getTrackNormalizedKey, normalizeArtistName } = require('../shared/track-match');
+const { pickBestMatch, splitArtists, cleanTitle, matchQueries, getTrackNormalizedKey, normalizeArtistName, scoreCandidate: tmScore } = require('../shared/track-match');
 
 const r = (artist, title, duration = 0) => ({ artist, title, duration });
 
@@ -139,4 +139,35 @@ test('songs whose own title joins two names still match themselves', () => {
 test('a version word inside another word of the title ("Alive", "Discover") does not let that version through', () => {
   assert.strictEqual(pickBestMatch({ title: 'Alive', artist: 'Pearl Jam', duration: 341 }, [r('Pearl Jam', 'Alive (Live)', 350)]), null);
   assert.strictEqual(pickBestMatch({ title: 'Discover', artist: 'Some Artist', duration: 200 }, [r('Some Artist', 'Discover (Cover)', 200)]), null);
+});
+
+test('a soundtrack name in the title is not what the song is called (Hazbin Hotel)', () => {
+  const sp = { title: 'Poison - Hazbin Hotel Original Soundtrack', artist: 'Blake Roman, Sam Haft, Andrew Underberg', duration: 128 };
+  assert.strictEqual(pickBestMatch(sp, [r('Erika Henningsen, Stephanie Beatriz & Sam Haft', 'Happy Day In Hell (Hazbin Hotel Original Soundtrack) (feat. Mick Lauer, Keith David, Blake Roman & Andrew Underberg)', 178)]), null);
+  assert.ok(pickBestMatch(sp, [r('Blake Roman', 'Poison (Hazbin Hotel Original Soundtrack)', 128)]));
+});
+
+test('of two edits of the song, the one with the closer length wins', () => {
+  const sp = { title: 'Virtual Insanity - Remastered 2006', artist: 'Jamiroquai', duration: 229 };
+  assert.strictEqual(pickBestMatch(sp, [r('Jamiroquai', 'Virtual Insanity', 341), r('Jamiroquai', 'Virtual Insanity (Radio Edit)', 230)]).duration, 230);
+  assert.ok(pickBestMatch({ title: 'Babooshka', artist: 'Kate Bush', duration: 210 }, [r('Kate Bush', 'Babooshka', 200)]));
+});
+
+test('the same artist written another way: name order, $ for s', () => {
+  const sp = { title: 'T-Kt', artist: 'Sawano Hiroyuki', duration: 175 };
+  assert.ok(tmScore(sp, r('Hiroyuki Sawano', 'T-Kt', 175)).aSim >= 0.9);
+  assert.ok(tmScore({ title: 'Die Young', artist: 'Kesha' }, r('Ke$ha', 'Die Young', 212)).aSim >= 0.9);
+});
+
+test('another artist\'s song with the same title and length is not taken', () => {
+  assert.strictEqual(pickBestMatch({ title: "Chippin' In", artist: 'SAMURAI, Refused', duration: 214 }, [r('Damian Ukeje, P.T. Adamczyk & Kerry Eurodyne', "Chippin' In", 216)]), null);
+  assert.strictEqual(pickBestMatch({ title: 'Just One Day', artist: '2winz²', duration: 213 }, [r('Servo', 'Just One Day', 214)]), null);
+  // ...but a name in another script still is (帆足圭吾 is Keigo Hoashi)
+  assert.ok(pickBestMatch({ title: 'Copied City', artist: '帆足圭吾', duration: 240 }, [r('Keigo Hoashi', '複製サレタ街 - Copied City', 240)]));
+  // and a short name that is the start of the channel's still is ("fin" is Fin Argus)
+  assert.ok(pickBestMatch({ title: 'Abandon Ship', artist: 'fin', duration: 229 }, [r('Fin Argus', 'Abandon Ship', 230)]));
+});
+
+test('a soundtrack version named in brackets is kept ("Twilight Soundtrack Version")', () => {
+  assert.ok(pickBestMatch({ title: 'Decode - Twilight Soundtrack Version', artist: 'Paramore', duration: 262 }, [r('Paramore', 'Decode (Twilight Soundtrack Version)', 262)]));
 });
