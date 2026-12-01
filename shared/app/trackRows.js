@@ -75,6 +75,7 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, down
       </div>
       <span class="track-row-album">${escapeHtml(track.album || '')}</span>
       <span class="track-row-added">${track.addedAt ? escapeHtml(new Date(track.addedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })) : ''}</span>
+      <span class="track-row-plays"></span>
       <span class="track-row-duration">${formatDuration(track.duration)}</span>
       <div class="track-row-actions">
       <button class="btn-icon-pill btn-row-fav" title="Favorite" data-i18n-attr="title">
@@ -113,6 +114,9 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, down
           row.classList.add('selectable');
           if (multiSel.tracks.has(canonicalId)) row.classList.add('selected');
         }
+
+        const playsSpan = /** @type {HTMLElement | null} */ (row.querySelector('.track-row-plays'));
+        if (playsSpan) showPlays(track, playsSpan);
 
         row.addEventListener('click', (e) => {
           if (/** @type {HTMLElement} */ (e.target).closest('.track-row-actions')) return;
@@ -430,6 +434,50 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, down
   document.addEventListener('scroll', closeTrackContextMenu, true);
 
   const TABLE_CONTEXTS = new Set(['favorites', 'playlist', 'local', 'history']);
+
+  // ---- the Plays column: Last.fm's play count, asked for the rows on screen only and kept for a week ----
+  const PLAYS_KEY = 'uriel_play_counts';
+  const PLAYS_FOR = 7 * 24 * 3600 * 1000;
+  /** @type {Record<string, [number, number]>} song -> [plays, when asked] */
+  let playCounts = {};
+  try { playCounts = JSON.parse(localStorage.getItem(PLAYS_KEY) || '{}') || {}; } catch (e) {}
+  /** @type {{ key: string, track: UrielTrack, spans: HTMLElement[] }[]} */
+  const playsWaiting = [];
+  let playsAsking = 0;
+  let playsSaveTimer = 0;
+  const playsLabel = (/** @type {number} */ n) => {
+    try { return new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(n); } catch (e) { return String(n); }
+  };
+  let playsTimer = 0;
+  function showPlays(/** @type {UrielTrack} */ track, /** @type {HTMLElement} */ span) {
+    if (!document.body.classList.contains('track-table') || track.platform === 'local' || !track.title) return;
+    const key = `${track.artist || ''}\n${track.title}`.toLowerCase();
+    const known = playCounts[key];
+    if (known && Date.now() - known[1] < PLAYS_FOR) { span.textContent = known[0] ? playsLabel(known[0]) : ''; return; }
+    const waiting = playsWaiting.find((w) => w.key === key);
+    if (waiting) { waiting.spans.push(span); return; }
+    playsWaiting.push({ key, track, spans: [span] });
+    // once the rows being drawn are on the page (a row is built before it's added)
+    if (!playsTimer) playsTimer = window.setTimeout(() => { playsTimer = 0; askPlays(); }, 100);
+  }
+  function askPlays() {
+    while (playsAsking < 2 && playsWaiting.length) {
+      const job = /** @type {{ key: string, track: UrielTrack, spans: HTMLElement[] }} */ (playsWaiting.shift());
+      // rows scrolled away meanwhile aren't asked about
+      if (!job.spans.some((s) => s.isConnected)) continue;
+      playsAsking++;
+      fetch(`http://127.0.0.1:${state.serverPort}/api/play-count?artist=${encodeURIComponent(job.track.artist || '')}&title=${encodeURIComponent(job.track.title || '')}`)
+        .then((r) => r.json())
+        .then((d) => {
+          const n = Number(d && d.plays) || 0;
+          playCounts[job.key] = [n, Date.now()];
+          job.spans.forEach((s) => { s.textContent = n ? playsLabel(n) : ''; });
+          clearTimeout(playsSaveTimer);
+          playsSaveTimer = window.setTimeout(() => { try { localStorage.setItem(PLAYS_KEY, JSON.stringify(playCounts)); } catch (e) {} }, 2000);
+        }, () => {})
+        .finally(() => { playsAsking--; askPlays(); });
+    }
+  }
   function renderTracks(/** @type {HTMLElement} */ container, /** @type {UrielTrack[]} */ tracks, context = 'search') {
     if (!container) return;
     
@@ -444,7 +492,7 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, down
     if (TABLE_CONTEXTS.has(context) && !(container.previousElementSibling && container.previousElementSibling.classList.contains('track-table-head'))) {
       const head = document.createElement('div');
       head.className = 'track-table-head';
-      head.innerHTML = `<span class="tth-index">#</span><span class="tth-title">${escapeHtml(T('Title'))}</span><span class="tth-album">${escapeHtml(T('Album'))}</span><span class="tth-added">${escapeHtml(T('Date added'))}</span><span class="tth-time">${escapeHtml(T('Time'))}</span>`;
+      head.innerHTML = `<span class="tth-index">#</span><span class="tth-title">${escapeHtml(T('Title'))}</span><span class="tth-album">${escapeHtml(T('Album'))}</span><span class="tth-added">${escapeHtml(T('Date added'))}</span><span class="tth-plays">${escapeHtml(T('Plays'))}</span><span class="tth-time">${escapeHtml(T('Time'))}</span>`;
       container.before(head);
     }
 
@@ -653,7 +701,7 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, down
     // layout offsets, not screen positions: the rows are still in their fade-up animation (a transform) here
     const base = /** @type {HTMLElement} */ (row).offsetLeft + (container.offsetLeft - head.offsetLeft);
     /** @type {[string, string][]} */
-    const cols = [['tth-index', '.track-row-index'], ['tth-title', '.track-row-info'], ['tth-album', '.track-row-album'], ['tth-added', '.track-row-added'], ['tth-time', '.track-row-duration']];
+    const cols = [['tth-index', '.track-row-index'], ['tth-title', '.track-row-info'], ['tth-album', '.track-row-album'], ['tth-added', '.track-row-added'], ['tth-plays', '.track-row-plays'], ['tth-time', '.track-row-duration']];
     for (const [h, c] of cols) {
       const span = /** @type {HTMLElement | null} */ (head.querySelector('.' + h));
       const cell = /** @type {HTMLElement | null} */ (row.querySelector(c));

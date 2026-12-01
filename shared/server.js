@@ -7570,6 +7570,21 @@ const server = http.createServer(guardHandler(async (/** @type {import('http').I
     return handleLocalTrack(req, res, trackId);
   }
 
+  // how many times a song was played on Last.fm, for the Plays column of the song table
+  if (parsedUrl.pathname === '/api/play-count') {
+    const artist = String(parsedUrl.query.artist || '').replace(/\s*-\s*Topic$/i, '').trim();
+    const title = String(parsedUrl.query.title || '').trim();
+    let plays = 0;
+    if (artist && title) {
+      try {
+        const data = await lastfmGet({ method: 'track.getInfo', artist, track: title });
+        plays = Number(data && data.track && data.track.playcount) || 0;
+      } catch (e) {}
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ plays }));
+  }
+
   if (parsedUrl.pathname === '/api/downloaded-track') {
     const name = parsedUrl.query.name || '';
     return handleDownloadedTrack(req, res, name);
