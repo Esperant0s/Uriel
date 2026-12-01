@@ -138,6 +138,7 @@ declare global {
     setMixing(o: { mix: boolean }): Promise<void>;
     setVisualizer(o: { on: boolean }): Promise<void>;
     clear(): Promise<void>;
+    setNext(o: { item: Partial<NativeSongInfo> | null }): Promise<void>;
     tailLoad(o: { id: string; path: string; url: string; startAt: number }): Promise<void>;
     tailSet(o: { id: string; play?: boolean; position?: number; volume?: number; speed?: number; preservePitch?: boolean }): Promise<void>;
     tailStop(o: { id: string }): Promise<void>;

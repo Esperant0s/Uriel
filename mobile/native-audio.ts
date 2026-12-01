@@ -64,6 +64,12 @@ class NativeAudio extends EventTarget {
   // next song paused as it started, mostly with the screen off, where the phone is slow to pass the request on.
   private _seq = 0;
   private _adopted = false;
+  // gapless: the saved song queued after this one in the native player (its own load number, below zero), and the
+  // one it went on to by itself, which the page takes on when it loads that song
+  private _next: { cache: string; load: number } | null = null;
+  private _nextIds = 0;
+  private _handover: { cache: string; load: number; state: NativePlayerState } | null = null;
+  private _adoptLoad: number | undefined;
   private _timer: Timer | null = null;
   private _sentSpeed = '';
   private _sentVolume = -1;
@@ -181,8 +187,9 @@ class NativeAudio extends EventTarget {
     const sent = this._sent;
     this._load++;
     this._reset('');
-    // (done: Play on the earbuds must not bring this song back while the next one loads)
-    if (sent) this.player.pause({ seq: ++this._seq, done: true }).catch(() => {});
+    // (done: Play on the earbuds must not bring this song back while the next one loads). After a gapless change
+    // the player is already playing the next song.
+    if (sent && !this._handover) this.player.pause({ seq: ++this._seq, done: true }).catch(() => {});
   }
   canPlayType(type: string): CanPlayTypeResult { return this.webElement.canPlayType(type); }
 
@@ -275,6 +282,9 @@ class NativeAudio extends EventTarget {
     this._sent = false;
     this._startAt = 0;
     this._adopted = false;
+    this._adoptLoad = undefined;
+    // a new song replaces whatever the native player had queued after the old one
+    this._next = null;
     this._error = null;
     this._ended = false;
     this._ready = false;
@@ -313,6 +323,9 @@ class NativeAudio extends EventTarget {
     this._pending = Promise.resolve(local ? resolve(v) : v).then((real): Promise<void> | undefined => {
       if (load !== this._load) return;
       const path = fileOfUrl(real);
+      const h = this._handover;
+      this._handover = null;
+      if (h && path && path.endsWith('/' + h.cache)) { this._takeOver(h, real); return; }
       if (!path && !/^https?:\/\//i.test(real)) throw new Error(`can't play ${String(real).slice(0, 40)}`);
       this._real = real;
       this._sendSettings(true);
@@ -328,11 +341,49 @@ class NativeAudio extends EventTarget {
     });
   }
 
+  // Gapless: the song that comes next, if it's saved on the phone (null: none). The native player queues it after
+  // this one and goes on to it with no gap; the page catches up when it loads that song (_takeOver).
+  queueNext(t: Track | null): void {
+    if (this.backend !== 'native' || !this._sent || this._handover) return;
+    const cache = t ? cachedName(t) : '';
+    if ((this._next ? this._next.cache : '') === cache) return;
+    this._next = cache ? { cache, load: -(++this._nextIds) } : null;
+    const item = this._next && t ? { ...this._describe(t), load: this._next.load } : null;
+    this.player.setNext({ item }).catch(() => {});
+  }
+
+  // the page loaded the song the player had already gone on to: it carries on with it instead of starting it again
+  private _takeOver(h: { cache: string; load: number; state: NativePlayerState }, real: string): void {
+    const s = h.state;
+    this._real = real;
+    this._adopted = true;
+    this._adoptLoad = h.load;
+    this._sent = true;
+    this._sendSettings(true);
+    this._pos = (Number(s.position) || 0) + (s.playing ? (Date.now() - (Number(s.at) || Date.now())) / 1000 : 0);
+    this._posAt = Date.now();
+    const duration = Number(s.duration) || 0;
+    if (duration > 0) { this._duration = duration; this._fire('durationchange'); }
+    this._ready = true;
+    this._fire('loadedmetadata');
+    this._fire('loadeddata');
+    this._fire('canplay');
+    this._fire('canplaythrough');
+    if (s.playing) {
+      this._paused = false;
+      this._wantPlay = true;
+      this._playing = true;
+      this._fire('play');
+      this._fire('playing');
+      this._startTimer();
+    }
+  }
+
   // what the notification and lock screen show for the song, and what PlayerService needs to start it again later
-  private _describe(): Partial<NativeSongInfo> {
+  private _describe(track?: Track): Partial<NativeSongInfo> {
     const c = window.UrielCore;
-    const t = c && c.state && c.state.currentTrack;
-    if (!t) return {};
+    const t = track || (c && c.state && c.state.currentTrack);
+    if (!c || !t) return {};
     let art = '';
     try { art = (c.thumb && c.thumb(t)) || t.thumbnail || ''; } catch (e) { art = t.thumbnail || ''; }
     const q = Array.isArray(c.state.queue) ? c.state.queue : [];
@@ -351,7 +402,23 @@ class NativeAudio extends EventTarget {
     const duration = Number(s.duration) || 0;
     try { item = JSON.parse(s.item || '{}') || {}; } catch (e) {}
     // news about an earlier song
-    if (!(item.load === this._load || (this._adopted && item.load === undefined))) return;
+    // gapless: the player went on to the queued song by itself, so this one has ended
+    if (this._next && item.load === this._next.load) {
+      this._handover = { cache: this._next.cache, load: this._next.load, state: s };
+      this._next = null;
+      if (!this._ended) {
+        this._ended = true;
+        this._playing = false;
+        this._stopTimer();
+        if (Number.isFinite(this._duration)) this._pos = this._duration;
+        if (!this._paused) { this._paused = true; this._fire('pause'); }
+        this._fire('timeupdate');
+        this._fire('ended');
+      }
+      return;
+    }
+    if (this._handover && item.load === this._handover.load) { this._handover.state = s; return; }
+    if (!(item.load === this._load || (this._adopted && (item.load === undefined || item.load === this._adoptLoad)))) return;
     const at = Number(s.at) || Date.now();
     // the player has done everything the page asked: its news says where things stand (see _seq)
     const current = (Number(s.seq) || 0) === this._seq;

@@ -91,6 +91,14 @@ class UrielPlayerPlugin : Plugin(), PlayerService.Page {
         call.resolve()
     }
 
+    // the song that comes next, if it's saved on the phone ({ item } as for load), or { item: null }
+    @PluginMethod
+    fun setNext(call: PluginCall) = withPlayer(call) { s ->
+        val info = call.getObject("item")
+        s.setNext(info?.let { PlayerService.item(context, JSONObject(it.toString())) })
+        call.resolve()
+    }
+
     // { id, url, headers, size, temp, done } from mobile/live-song.ts; the page hears "live" once it's saved or failed
     private fun liveSong(o: JSObject): LiveSong? {
         val id = o.getString("id") ?: return null
