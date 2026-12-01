@@ -86,3 +86,10 @@ test('the same song gets the same key however its title is written', () => {
   assert.equal(normalizeArtistName('Coldplay Topic'), 'coldplay');
   assert.equal(normalizeArtistName('Official Coldplay'), 'coldplay');
 });
+
+test('"ft" inside a name is not a featured artist (Daft Punk, Taylor Swift)', () => {
+  assert.equal(getTrackNormalizedKey('Daft Punk', 'One More Time'), 'daft punk::one more time');
+  assert.equal(getTrackNormalizedKey('Taylor Swift feat. Ed Sheeran', 'Everything Has Changed'), 'taylor swift::everything has changed');
+  assert.equal(getTrackNormalizedKey('Daft Punk', 'Lose Yourself to Dance ft. Pharrell'), 'daft punk::lose yourself to dance');
+  assert.notEqual(getTrackNormalizedKey('Daft Punk', 'Yellow'), getTrackNormalizedKey('Da', 'Yellow'));
+});

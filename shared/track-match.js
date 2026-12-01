@@ -216,9 +216,9 @@ function getTrackNormalizedKey(/** @type {unknown} */ artist, /** @type {unknown
   t = t.replace(/\s*\([^)]*official[^)]*\)/gi, '')
        .replace(/\s*\[[^\]]*\]/gi, '')
        .replace(/\s*\([^)]*(video|audio|remaster(ed)?|lyrics?|visualizer)[^)]*\)/gi, '');
-  t = t.replace(/\s*(feat\.?|ft\.?)\s+[^(\[-]+/gi, '')
+  t = t.replace(/\s*\b(feat\.?|ft\.?)\s+[^(\[-]+/gi, '')
        .replace(/\s*\((feat\.?|ft\.?)[^)]*\)/gi, '');
-  a = a.replace(/\s*(feat\.?|ft\.?)\s+.*$/gi, '');
+  a = a.replace(/\s*\b(feat\.?|ft\.?)\s+.*$/gi, '');
   a = a.replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
   t = t.replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
   return `${a}::${t}`;
@@ -237,3 +237,4 @@ function normalizeArtistName(/** @type {string | null | undefined} */ name) {
 const trackMatch = { getTrackNormalizedKey, normalizeArtistName, matchNorm, splitArtists, cleanTitle, titleSimilarity, artistScore, scoreCandidate, pickBestMatch, matchQueries };
 if (typeof module !== 'undefined' && module.exports) module.exports = trackMatch;
 if (typeof window !== 'undefined') window.trackMatch = trackMatch;
+// (\b: the "ft" in "Daft Punk" or "Swift" is not a featured artist)
