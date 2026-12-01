@@ -48,12 +48,34 @@ window.UrielApp.otherVersion = function ({ getTrackCanonicalId, playTrack, showT
     if (state.currentTrack && getTrackCanonicalId(state.currentTrack) === getTrackCanonicalId(track)) playTrack(state.currentTrack);
   }
 
+  // a YouTube (or YouTube Music) link typed in the song editor: the song plays from that video from now on.
+  // An empty link goes back to the song's own. False when the link isn't a YouTube video.
+  function setSourceLink(/** @type {UrielTrack} */ track, /** @type {string} */ link) {
+    const all = overrides();
+    const key = getTrackCanonicalId(track);
+    if (!link) {
+      delete all[key];
+    } else {
+      let id = '';
+      try {
+        const u = new URL(link);
+        const host = u.hostname.replace(/^(www|m|music)\./, '');
+        if (host === 'youtu.be') id = u.pathname.slice(1);
+        else if (host === 'youtube.com') id = u.searchParams.get('v') || (u.pathname.match(/^\/(?:shorts|live)\/([\w-]+)/) || [])[1] || '';
+      } catch (e) {}
+      if (!/^[\w-]{11}$/.test(id)) return false;
+      all[key] = { id, url: `https://www.youtube.com/watch?v=${id}`, platform: 'youtube' };
+    }
+    localStorage.setItem(KEY, JSON.stringify(all));
+    return true;
+  }
+
   function otherVersionMenuItem(/** @type {UrielTrack} */ track) {
     if (!track || track.platform === 'local' || track.platform === 'soundcloud') return null;
     return { label: 'Find another version', run: () => { findAnotherVersion(track); } };
   }
 
   /** @type {UrielOtherVersionPart} */
-  const api = { sourceOverride, otherVersionMenuItem };
+  const api = { sourceOverride, setSourceLink, otherVersionMenuItem };
   Object.assign(out, api);
 };
