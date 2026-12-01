@@ -673,6 +673,17 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
   window.pauseSmooth = pauseSmooth;
   window.playSmooth = playSmooth;
 
+  // the song that plays next when this one ends by itself, near its end (null when that isn't sure: repeat, trims,
+  // Crossfade, the sleep timer stopping after this song)
+  function gaplessNext(/** @type {number} */ cur, /** @type {number} */ dur, /** @type {number} */ X) {
+    if (X > 0 || state.isRepeat || !(dur > 0) || dur - cur > 20 || (state.sleepTimer && state.sleepTimer.mode === 'end')) return null;
+    let i = state.queueIndex + 1;
+    while (i < state.queue.length && isBlocked(state.queue[i])) i++;
+    const next = state.queue[i];
+    const trimmed = (/** @type {UrielTrack | null} */ t) => { const tr = t && getTrackTrim(t); return !!(tr && window.UrielTrim && window.UrielTrim.isActive(tr)); };
+    if (!next || trimmed(state.currentTrack) || trimmed(next)) return null;
+    return next;
+  }
   let gaplessArmed = -1; // the song whose gapless end is set up, so a failed one isn't tried again
   let queueEndedToken = -1; // the song the queue ended on with repeat off, see the 'ended' handler
   function togglePlayPause() {
@@ -1136,6 +1147,9 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
           prepareCrossfade(end - 1.5, end, true);
         }
       }
+
+      // Gapless on Android: the next song, when it's saved on the phone, waits in the native player
+      if (isPhoneApp && el.nativeAudio.queueNext) el.nativeAudio.queueNext(gaplessNext(cur, dur, X));
 
       if (state.isPlaying && nextPrefetchDue(cur, dur) && !state.nextTrackPrefetched) {
         state.nextTrackPrefetched = true;

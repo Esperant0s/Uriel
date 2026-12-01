@@ -423,6 +423,14 @@ class PlayerService : MediaSessionService() {
         exo.playWhenReady = play
     }
 
+    // Gapless: the saved song the page will play next waits after this one, so the player goes on to it with no
+    // gap (the page catches up, mobile/native-audio.ts). null: nothing waits.
+    fun setNext(item: MediaItem?) {
+        val index = exo.currentMediaItemIndex
+        if (index + 1 < exo.mediaItemCount) exo.removeMediaItems(index + 1, exo.mediaItemCount)
+        if (item != null && exo.mediaItemCount > 0) exo.addMediaItem(item)
+    }
+
     // playing the page's songs stopped (it switched to its own player for the sound effects)
     fun clear() {
         live = null
