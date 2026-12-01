@@ -1018,6 +1018,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                           renameTrackModal: /** @type {HTMLElement} */ (document.getElementById('rename-track-modal')),
                           inputRenameTitle: /** @type {HTMLInputElement} */ (document.getElementById('rename-track-title')),
                           inputRenameArtist: /** @type {HTMLInputElement} */ (document.getElementById('rename-track-artist')),
+                          inputRenameAlbum: /** @type {HTMLInputElement} */ (document.getElementById('rename-track-album')),
+                          inputRenameLink: /** @type {HTMLInputElement} */ (document.getElementById('rename-track-link')),
                           btnCancelRenameTrack: /** @type {HTMLButtonElement} */ (document.getElementById('btn-cancel-rename-track')),
                           btnConfirmRenameTrack: /** @type {HTMLButtonElement} */ (document.getElementById('btn-confirm-rename-track')),
 
@@ -1126,7 +1128,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.UrielApp.touch({ el });
 
   // ---- renaming the playing song (app/renameTrack.js) ----
-  window.UrielApp.renameTrack({ closeModal, el, openModal, renderQueueView, sendStateToServer, showToast, state, Tm, updateMediaSession, updateNowPlayingUI });
+  window.UrielApp.renameTrack({ closeModal, el, openModal, playTrack, renderQueueView, saveLibrary, sendStateToServer, setSourceLink, showToast, sourceOverride, state, Tm, updateMediaSession, updateNowPlayingUI });
 
   const audioEngine = new window.UrielAudioEngine();
   window.audioEngine = audioEngine;
@@ -1726,6 +1728,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---- Find another version: a better source for a song YouTube got wrong (app/otherVersion.js) ----
   const otherVersionPart = /** @type {UrielOtherVersionPart} */ ({});
   function sourceOverride(/** @type {UrielTrack | null} */ track) { return otherVersionPart.sourceOverride(track); }
+  function setSourceLink(/** @type {UrielTrack} */ track, /** @type {string} */ link) { return otherVersionPart.setSourceLink(track, link); }
   function otherVersionMenuItem(/** @type {UrielTrack} */ track) { return otherVersionPart.otherVersionMenuItem(track); }
   window.UrielApp.otherVersion({ getTrackCanonicalId, playTrack, showToast, state, Tm }, otherVersionPart);
 

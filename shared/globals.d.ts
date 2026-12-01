@@ -802,6 +802,7 @@ declare global {
   }
   interface UrielOtherVersionPart {
     sourceOverride(track: UrielTrack | null): { id: string; url: string; platform?: string } | null;
+    setSourceLink(track: UrielTrack, link: string): boolean;
     otherVersionMenuItem(track: UrielTrack): UrielMenuItem | null;
   }
   interface UrielTopMomentPart {
