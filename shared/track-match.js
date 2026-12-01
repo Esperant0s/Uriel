@@ -10,7 +10,9 @@ const MATCH_VERSION_WORDS = ['remix', 'sped up', 'speed up', 'slowed', 'nightcor
   // acoustic and no-vocals versions, and karaoke tracks "originally performed by" the artist
   'stripped', 'unplugged', 'piano', 'lofi', 'lo fi', 'inst', 'backing track', 'no vocals', 'without vocals', 'off vocal',
   'acapella', 'a cappella', 'orchestral', 'music box', 'lullaby', 'type beat', 'mash up', 'medley',
-  'originally performed', 'in the style of', 'made famous'];
+  'originally performed', 'in the style of', 'made famous',
+  // fan edits: "Song (But It's Even More Over Produced)", "A Minecraft Reenactment", game and anime music videos
+  'but it s', 'but its', 'over produced', 'reenactment', 'reacts', 'gmv', 'amv'];
 // words in an act's name that say it plays other people's songs (a "Piano Dreamers" upload of "Yellow")
 const COVER_ACT_WORDS = ['piano', 'acoustic', 'karaoke', 'instrumental', 'instrumentals', 'lullaby', 'lullabies', 'rockabye baby',
   'guitar', 'cover', 'covers', 'tribute', 'orchestra', 'string quartet', 'music box', 'lofi', 'lo fi', 'cello', 'violin', 'choir',
@@ -213,6 +215,9 @@ function scoreCandidate(sp, r) {
   // missing a version the source has (wanted the remix, got the original)
   const missing = [...wantVersions].filter((w) => !hasWord(matchNorm(r.title), w));
   if (missing.length) score -= 0.5;
+  // an official upload over a fan or lyrics one, when both are the song
+  if (/\bofficial\b/i.test(String(r.title || ''))) score += 0.3;
+  else if (/\blyrics?\b/i.test(String(r.title || ''))) score -= 0.3;
   const durationClose = dDiff !== null && dDiff <= 5;
   // an artist name in another script ("帆足圭吾" / "Keigo Hoashi"), which nothing else can match
   const otherScript = wanted.length > 0 && isLatin(sp.artist) !== isLatin(r.artist || r.uploader || '');

@@ -171,3 +171,25 @@ test('another artist\'s song with the same title and length is not taken', () =>
 test('a soundtrack version named in brackets is kept ("Twilight Soundtrack Version")', () => {
   assert.ok(pickBestMatch({ title: 'Decode - Twilight Soundtrack Version', artist: 'Paramore', duration: 262 }, [r('Paramore', 'Decode (Twilight Soundtrack Version)', 262)]));
 });
+
+test('the official upload wins over fan remixes and lyrics videos (Just One Day, Chippin\' In)', () => {
+  const day = { title: 'Just One Day', artist: '2winz²', duration: 213 };
+  const dayResults = [
+    r('brian david gilbert', 'Just One Day - 2winz² (Official Video)', 240),
+    r('Breaker Empathetic', 'Just One Day - 2winz²  Lyrics Video!', 206),
+    r('Panathentic', "Just One Day - 2winz² (But It's Even More Over Produced) #stanjuunyur", 213),
+    r('Joseph Fiddes', 'Just One Day - 2winz² (Even More Even More Over Produced) #justicefordale', 215),
+    r('Eight-Bit Mushroom', '2Winz² JustOneDay - A Minecraft Reenactment', 208),
+  ];
+  assert.strictEqual(pickBestMatch(day, dayResults).artist, 'brian david gilbert');
+  assert.strictEqual(pickBestMatch(day, dayResults.slice(2)), null);
+  const chip = { title: "Chippin' In", artist: 'SAMURAI, Refused', duration: 214 };
+  const chipResults = [
+    r('Cyberpunk 2077', 'Cyberpunk 2077 — Chippin’ In by SAMURAI (Refused)', 216),
+    r('Game Gh_OST', 'Cyberpunk 2077 [GMV] | Chippin’ In by SAMURAI', 156),
+    r('XboxViewTV', 'Cyberpunk 2077 - Chippin’ In by SAMURAI (Refused)', 216),
+    r('SGT', "Samurai - Chippin' In (Lyrics Video / Cyberpunk 2077)", 215),
+  ];
+  assert.strictEqual(pickBestMatch(chip, chipResults).artist, 'Cyberpunk 2077');
+  assert.strictEqual(pickBestMatch(chip, [chipResults[1]]), null);
+});
