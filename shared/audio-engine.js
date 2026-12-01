@@ -569,6 +569,16 @@
     }
 
 
+    // a second element played through the same effects (gapless: the end of a song while the next one loads)
+    connectSecond(/** @type {HTMLMediaElement} */ audioElement) {
+      if (!this.graphInitialized || !this.ctx) return null;
+      try {
+        const source = this.ctx.createMediaElementSource(audioElement);
+        source.connect(this.hqEnabled ? this.hqInput : this.stdInput);
+        return source;
+      } catch (e) { return null; }
+    }
+
     fadeOut(durationSec = 0.25) {
       if (this.masterGain && this.ctx) {
         const current = this.masterGain.gain.value;

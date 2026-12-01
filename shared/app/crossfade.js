@@ -24,10 +24,16 @@ window.UrielApp.crossfade = function ({ audioEngine, el, isPhoneApp, playNext, p
   // next song. Falls back to the plain fade-out when the song can't be opened twice (hls.js / blob sources),
   // and on iPhones, where a player's volume can't be changed (so neither song could fade).
   // prep: the second player, opened at the crossfade point and waiting; tail: the old song fading out on it
-  /** @typedef {{ el: HTMLAudioElement, token: number, point: number, end: number, ready: boolean, timer: number, started?: boolean, matchRate?: () => void }} CrossfadePrep */
-  /** @typedef {{ el: HTMLAudioElement, end: number, point: number, level: number, loop: number }} CrossfadeTail */
-  /** @type {{ prep: CrossfadePrep | null, tail: CrossfadeTail | null, handingOver: boolean, fadeInTimer: number }} */
-  const xfade = { prep: null, tail: null, handingOver: false, fadeInTimer: 0 };
+  // Gapless (computers, Crossfade off): the same second player takes the song's last moments at full volume,
+  // through the effects like the song itself, while the next song loads; that one starts as the tail ends, instead
+  // of after a pause for loading it.
+  /** @typedef {{ el: HTMLAudioElement, token: number, point: number, end: number, ready: boolean, timer: number, gapless: boolean, started?: boolean, matchRate?: () => void }} CrossfadePrep */
+  /** @typedef {{ el: HTMLAudioElement, end: number, point: number, level: number, loop: number, gapless: boolean, done: () => void }} CrossfadeTail */
+  /** @type {{ prep: CrossfadePrep | null, tail: CrossfadeTail | null, handingOver: boolean, fadeInTimer: number, tailDone: Promise<void> | null }} */
+  const xfade = { prep: null, tail: null, handingOver: false, fadeInTimer: 0, tailDone: null };
+  // a tail playing through the effects, and its way in
+  /** @type {WeakMap<HTMLAudioElement, MediaElementAudioSourceNode>} */
+  const tailSources = new WeakMap();
   const crossfadeSeconds = () => parseInt(localStorage.getItem('uriel_crossfade') || '0', 10) || 0;
   /** @type {boolean | null} */
   let volumeWorks = null;
@@ -56,6 +62,8 @@ window.UrielApp.crossfade = function ({ audioEngine, el, isPhoneApp, playNext, p
   function disposeTailEl(/** @type {HTMLAudioElement | null} */ t) {
     if (!t) return;
     try { t.pause(); t.removeAttribute('src'); t.load(); } catch (e) {}
+    const source = tailSources.get(t);
+    if (source) { try { source.disconnect(); } catch (e) {} tailSources.delete(t); }
   }
   function dropCrossfadePrep() {
     const p = xfade.prep;
@@ -68,6 +76,7 @@ window.UrielApp.crossfade = function ({ audioEngine, el, isPhoneApp, playNext, p
     if (!t) return;
     xfade.tail = null;
     clearInterval(t.loop);
+    t.done();
     if (!(fadeSec > 0) || t.el.paused) { disposeTailEl(t.el); return; }
     const from = t.el.volume;
     const started = performance.now();
@@ -87,13 +96,13 @@ window.UrielApp.crossfade = function ({ audioEngine, el, isPhoneApp, playNext, p
     return Math.max(0, (t.end - (t.el.currentTime || 0)) / (t.el.playbackRate || 1));
   }
   // the second player opened at the crossfade point, ready before it's needed
-  function prepareCrossfade(/** @type {number} */ point, /** @type {number} */ end) {
+  function prepareCrossfade(/** @type {number} */ point, /** @type {number} */ end, gapless = false) {
     const a = el.nativeAudio;
     dropCrossfadePrep();
     // Android: a second native player (mobile/native-audio.ts), since the song doesn't play in the page there
     const t = a.createTail ? a.createTail() : new Audio();
     /** @type {CrossfadePrep} */
-    const p = { el: t, token: state.loadToken, point, end, ready: false, timer: 0 };
+    const p = { el: t, token: state.loadToken, point, end, ready: false, timer: 0, gapless };
     xfade.prep = p;
     try {
       t.preload = 'auto';
@@ -137,7 +146,8 @@ window.UrielApp.crossfade = function ({ audioEngine, el, isPhoneApp, playNext, p
     clearTimeout(p.timer);
     const fallback = () => {
       if (xfade.prep === p) dropCrossfadePrep();
-      if (p.token !== state.loadToken || a.paused || playback.crossfadeTriggered) return;
+      // gapless that couldn't start: the song just plays to its end, as without it
+      if (p.gapless || p.token !== state.loadToken || a.paused || playback.crossfadeTriggered) return;
       // the plain fade-out of #22: the song still plays to its end, the next one starts on 'ended'
       playback.crossfadeTriggered = true;
       if (audioEngine) audioEngine.fadeOut(Math.max(0.3, (p.end - a.currentTime) / (a.playbackRate || 1)));
@@ -149,7 +159,13 @@ window.UrielApp.crossfade = function ({ audioEngine, el, isPhoneApp, playNext, p
     const sleepAtEnd = state.sleepTimer && state.sleepTimer.mode === 'end';
     if (!p.ready || p.token !== state.loadToken || a.paused || state.isRepeat || queueFinished() || waveAtEnd || sleepAtEnd) { fallback(); return; }
     const t = p.el;
-    const level = tailLevel();
+    // gapless goes through the effects (volume included), so the end of the song sounds the same
+    if (p.gapless && !tailSources.has(t)) {
+      const source = audioEngine && audioEngine.connectSecond ? audioEngine.connectSecond(t) : null;
+      if (!source) { fallback(); return; }
+      tailSources.set(t, source);
+    }
+    const level = p.gapless ? 1 : tailLevel();
     try { t.currentTime = Math.min(p.end, a.currentTime + 0.02); } catch (e) {}
     if (p.matchRate) p.matchRate(); // the speed may have changed since the tail was opened
     t.volume = 0; // silent until the main player lets go, or the two would play the same seconds twice
@@ -159,17 +175,22 @@ window.UrielApp.crossfade = function ({ audioEngine, el, isPhoneApp, playNext, p
       xfade.prep = null;
       stopCrossfadeTail(0);
       t.volume = level;
+      /** @type {() => void} */
+      let done = () => {};
+      xfade.tailDone = p.gapless ? new Promise((resolve) => { done = resolve; }) : null;
       /** @type {CrossfadeTail} */
-      const tail = { el: t, end: p.end, point: p.point, level, loop: 0 };
+      const tail = { el: t, end: p.end, point: p.point, level, loop: 0, gapless: p.gapless, done: () => { if (xfade.tail !== tail) xfade.tailDone = null; done(); } };
       xfade.tail = tail;
+      if (p.gapless) t.addEventListener('ended', () => { if (xfade.tail === tail) stopCrossfadeTail(0); }, { once: true });
       // fade out along the song's own time, so a pause holds the fade where it is
       tail.loop = window.setInterval(() => {
         if (xfade.tail !== tail) { clearInterval(tail.loop); return; }
         const cur = t.currentTime || 0;
         if (t.ended || cur >= tail.end - 0.02) { stopCrossfadeTail(0); return; }
+        if (tail.gapless) return;
         try { t.volume = tail.level * window.UrielTrim.fadeOutGain((cur - tail.point) / (tail.end - tail.point)); } catch (e) {}
-      }, 40);
-      playback.crossfadeFadeInPending = true;
+      }, tail.gapless ? 10 : 40);
+      if (!p.gapless) playback.crossfadeFadeInPending = true;
       xfade.handingOver = true;
       state._isNaturalEnding = true;
       try { playNext(); } finally { state._isNaturalEnding = false; xfade.handingOver = false; }
@@ -197,6 +218,8 @@ window.UrielApp.crossfade = function ({ audioEngine, el, isPhoneApp, playNext, p
   // anything but the crossfade itself starting a song (a skip, a pick, Previous) ends the tail quickly
   function crossfadeOnTrackChange() {
     dropCrossfadePrep();
+    // gapless: nothing fades, the next song waits for the tail (waitForGaplessTail)
+    if (xfade.handingOver && xfade.tail && xfade.tail.gapless) return;
     if (xfade.handingOver) {
       // the next song starts silent and fades in once it plays ('playing' -> crossfadeFadeIn)
       if (isPhoneApp && elementVolumeWorks()) { try { el.nativeAudio.volume = 0; } catch (e) {} }
@@ -217,6 +240,8 @@ window.UrielApp.crossfade = function ({ audioEngine, el, isPhoneApp, playNext, p
   function pauseCrossfadeTail() { if (xfade.tail) { try { xfade.tail.el.pause(); } catch (e) {} } }
   // the second player is already opened for this song's crossfade
   const crossfadePrepared = () => !!xfade.prep;
+  // the song starting now waits for the last one's gapless tail to finish, or null with none playing
+  const waitForGaplessTail = () => (xfade.tail && xfade.tail.gapless ? xfade.tailDone : null);
 
   // Settings → Crossfade: how many seconds the songs overlap
   const sliderCrossfade = /** @type {HTMLInputElement} */ (document.getElementById('slider-crossfade'));
@@ -235,7 +260,7 @@ window.UrielApp.crossfade = function ({ audioEngine, el, isPhoneApp, playNext, p
   /** @type {UrielCrossfadePart} */
   const api = {
     crossfadeSeconds, canOverlap, prepareCrossfade, crossfadePrepared, crossfadeFadeIn, crossfadeOnTrackChange,
-    cancelEndFade, dropCrossfadePrep, pauseCrossfadeTail, resumeCrossfadeTail,
+    cancelEndFade, dropCrossfadePrep, pauseCrossfadeTail, resumeCrossfadeTail, waitForGaplessTail,
   };
   Object.assign(out, api);
 };
