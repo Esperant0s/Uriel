@@ -1,4 +1,4 @@
-## Uriel 1.5.13
+## Uriel 1.6.0
 
 Uriel is the new name of the Esperant0s fork of [Muriel](https://github.com/cloverscripts/riff-muriel) by cloverscripts, itself based on [Riff](https://github.com/rootscripts/riff) by rootscripts (MIT). It is its own app now and installs next to Muriel.
 
@@ -8,6 +8,38 @@ Uriel is the new name of the Esperant0s fork of [Muriel](https://github.com/clov
 - **Windows:** installer below, or the portable exe on [windows-latest](https://github.com/Esperant0s/Uriel/releases/tag/windows-latest). Windows SmartScreen may warn because the files are unsigned: More info → Run anyway.
 - **macOS:** `.dmg` / `.zip` below, for Apple Silicon and Intel. The app is unsigned: if macOS blocks it, open System Settings → Privacy & Security → Open Anyway.
 - **Linux:** `.AppImage` below (needs FUSE 2: `fuse2` / `libfuse2`)
+
+**Phones: a new app id in 1.6.0**
+- The Android and iPhone apps are now `io.github.esperant0s.uriel` (they were `io.github.esperant0s.mural`), so 1.6.0 installs as a new app next to the old one. Your playlists and favourites don't move over by themselves: in the old app, go to Settings → Storage → Back up this profile, then use Restore a backup in the new one. Once it's all there, the old app can go.
+
+**New in 1.6.0**
+- **Songs start sooner on Android:** a song that isn't saved yet plays while it downloads, about 1.2 s after you press play instead of 3 s or more. It's still downloaded only once and saved for next time.
+- **Gapless playback:** on computers, and on Android when the next song is saved on the phone, the next song starts the moment the last one ends, so albums that run from one song into the next play without a gap. It's on when Crossfade is off.
+- **Search as you type:** results come in while you type, recent searches show under the empty search box, the best match gets its own card, and More results goes past the first 20 songs.
+- **Undo instead of "Are you sure?":** removing a song from Favourites, a playlist, the queue or My files, and clearing the queue, can be undone from the message that pops up. Deleting a file from your device still asks first.
+- **Queue:** Play next plays songs in the order you picked them, songs can be taken out of the queue from their menu, and Previous goes back to the song before without moving it to the end.
+- **Back remembers where you were:** Back (and the Android back button) steps through every page you came from (Favourites, an artist, an album...) and puts each one back where you had scrolled to.
+- **Finding songs in your library:** a sort menu in My files, a sort order of its own for each playlist, an A to Z strip beside long sorted lists, a Downloaded chip that shows only songs that play without internet, a search box in History, and Recently played and Recently added rows on Home.
+- **Phones:** swipe the mini player left or right to skip, swipe a song right to play it next, flick Now Playing down to close it, and watch the mini player's cover grow into the big one when you open it. Pinch-zoom works again.
+- **Downloads:** phones can save songs as Original, M4A, MP3 or FLAC, with the title, artist, album and cover inside the file. Computers save the album, track number, year and cover with every download. A song's offline mark fills up as it downloads, and on computers each song in a batch shows its percentage.
+- **Lyrics:** scroll the lyrics yourself and they stay put for a few seconds, with a Back to current line button. A music note fills up during intros and long instrumental breaks. Lyrics have a new last-resort source, and the song's credits show under them.
+- **Fixing and finding songs:** Find another version swaps a song YouTube matched wrong, Top moment marks a song's best part on the progress bar, Recommended for you suggests songs under playlists and Liked songs, and a playlist imported from a link can be synced with where it came from.
+- **Sleep timer:** +5 min and End of playlist buttons, and on phones it fades out even with the screen locked.
+- **Keyboard and accessibility:** ? shows the keyboard shortcuts, and the keys show in the Ctrl+K palette and in tooltips. Space presses the button you tabbed to, dialogs are announced and keep the focus inside them, buttons on phones are bigger, and with Reduce motion on, lyrics jump to the line and pages switch without the fade.
+- **Computers:** a proxy setting for people who need one, and an optional song table with album and date added columns.
+
+**Faster and smoother in 1.6.0**
+- Long lists sort, filter and scroll faster, covers load without holding the app up, and saving your library no longer happens on every single change.
+- Android uses less battery while paused, and doesn't download the next songs again after every pause.
+- Uriel starts without waiting for its font to download, and the font shows offline too.
+- Pages switch at once with a short fade, and the window opens in your theme's color instead of black.
+
+**Fixed in 1.6.0**
+- Shuffle reorders the queue, and the queue no longer slides away or jumps when you scroll it.
+- The wavy progress bars no longer start filled at the right end.
+- Android downloads keep going with Uriel out of sight.
+- A different song with the same name downloads as "(2)" instead of replacing the first, and FLAC downloads are no longer broken after their first few seconds.
+- A song in the old Music/Mural folder isn't listed twice.
 
 **New in 1.5.13**
 - **Names under the icons:** the tab bar on phones and the left rail on computers show each button's name, so Playlists and the rest are easy to find.
