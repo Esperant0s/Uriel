@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { pickBestMatch, splitArtists, cleanTitle, matchQueries } = require('../shared/track-match');
+const { pickBestMatch, splitArtists, cleanTitle, matchQueries, getTrackNormalizedKey, normalizeArtistName } = require('../shared/track-match');
 
 const r = (artist, title, duration = 0) => ({ artist, title, duration });
 
@@ -76,4 +76,13 @@ test('a fan upload with the same title and length is taken, one with another len
   assert.ok(pickBestMatch({ title: 'Theme of the Celestials', artist: 'T’s MUSIC', duration: 167 }, [r('Ammy', '[Okami] - Theme of the Celestials (HD)', 168)]));
   assert.ok(!pickBestMatch({ title: 'Theme of the Celestials', artist: 'T’s MUSIC', duration: 167 }, [r('Ammy', 'Theme of the Celestials', 190)]));
   assert.ok(!pickBestMatch({ title: 'Yellow', artist: 'Coldplay', duration: 269 }, [r('Tame Impala', 'Yellow', 250)]));
+});
+
+test('the same song gets the same key however its title is written', () => {
+  const key = getTrackNormalizedKey('Coldplay', 'Yellow');
+  assert.equal(key, 'coldplay::yellow');
+  assert.equal(getTrackNormalizedKey('Coldplay feat. Someone', 'Yellow (Official Video)'), key);
+  assert.equal(getTrackNormalizedKey('coldplay', 'Yellow [HD]'), key);
+  assert.equal(normalizeArtistName('Coldplay Topic'), 'coldplay');
+  assert.equal(normalizeArtistName('Official Coldplay'), 'coldplay');
 });

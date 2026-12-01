@@ -12,30 +12,9 @@ window.UrielApp.wave = function ({ capMap, el, escapeHtml, getAdv, getBlocks, ge
   let homeMode = localStorage.getItem('uriel_home_pane') === 'recent' ? 'recent' : 'wave';
   let isExtendingMyWave = false;
 
-  function getTrackNormalizedKey(/** @type {string | undefined} */ artist, /** @type {string | undefined} */ title) {
-    let a = String(artist || '').toLowerCase();
-    let t = String(title || '').toLowerCase();
-    t = t.replace(/\s*\([^)]*official[^)]*\)/gi, '')
-         .replace(/\s*\[[^\]]*\]/gi, '')
-         .replace(/\s*\([^)]*(video|audio|remaster(ed)?|lyrics?|visualizer)[^)]*\)/gi, '');
-    t = t.replace(/\s*(feat\.?|ft\.?)\s+[^(\[-]+/gi, '')
-         .replace(/\s*\((feat\.?|ft\.?)[^)]*\)/gi, '');
-    a = a.replace(/\s*(feat\.?|ft\.?)\s+.*$/gi, '');
-    a = a.replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
-    t = t.replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
-    return `${a}::${t}`;
-  }
+  const { getTrackNormalizedKey, normalizeArtistName } = window.trackMatch;
 
   const WAVE_SKIPS_KEY = 'uriel_wave_skips';
-
-  function normalizeArtistName(/** @type {string} */ name) {
-    return String(name || '')
-      .replace(/\b(official|vevo|records|topic)\b/gi, '')
-      .replace(/[^\w\s&-]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .toLowerCase();
-  }
 
   function getWaveSkips() {
     try {
