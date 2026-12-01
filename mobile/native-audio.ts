@@ -11,7 +11,7 @@ import { registerPlugin } from '@capacitor/core';
 import songFilesModule = require('./song-files');
 const { cachedName, thumbName, fileOfUrl } = songFilesModule;
 import liveSongModule = require('./live-song');
-const { liveInfo } = liveSongModule;
+const { liveInfo, savedFile } = liveSongModule;
 
 // the element's events app.js and the rest listen to, passed on from the real element while it plays
 const EVENTS = ['loadstart', 'emptied', 'loadedmetadata', 'loadeddata', 'durationchange', 'canplay', 'canplaythrough',
@@ -604,7 +604,8 @@ class NativeTail extends EventTarget {
   get src(): string { return this._src; }
   set src(v: string) {
     this._src = String(v || '');
-    const path = fileOfUrl(this._src);
+    // a song played while it downloaded: its end comes from the saved file, not the network again
+    const path = fileOfUrl(this._src) || savedFile(this._src);
     if (!path && !/^https?:\/\//i.test(this._src)) { setTimeout(() => this.dispatchEvent(new Event('error')), 0); return; }
     Promise.resolve(this.player.addListener('tail', (s) => this._onState(s || {}))).then((l) => {
       // let go of before it was listening
