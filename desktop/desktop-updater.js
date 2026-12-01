@@ -55,13 +55,19 @@ function macBundle(exePath) {
   return /\.app$/.test(bundle) ? bundle : null;
 }
 
+// Where GitHub's release files are also served, for places where GitHub's own downloads are slow or blocked. Only
+// tried after GitHub itself failed, and a file from them still has to match GitHub's checksum before it's used.
+const MIRRORS = ['https://ghfast.top/', 'https://ghp.ci/'];
+
 // Streams url to dest, checking the size and SHA-256 on the way; dest only appears once both match.
-/** @param {{ fetch: (url: string, init?: RequestInit) => Promise<Response>, url: string, sha256?: string, size?: number, dest: string, onProgress?: (p: { received: number, total: number }) => void, signal?: AbortSignal }} o */
-async function download({ fetch, url, sha256, size, dest, onProgress = () => {}, signal }) {
+// mirror: one of MIRRORS to fetch the GitHub url through.
+/** @param {{ fetch: (url: string, init?: RequestInit) => Promise<Response>, url: string, sha256?: string, size?: number, dest: string, onProgress?: (p: { received: number, total: number }) => void, signal?: AbortSignal, mirror?: string }} o */
+async function download({ fetch, url, sha256, size, dest, onProgress = () => {}, signal, mirror = '' }) {
   if (!updateCore.isGithubUrl(url)) throw new Error('not a GitHub download');
-  const res = await fetch(url, { redirect: 'follow', signal });
+  if (mirror && (!MIRRORS.includes(mirror) || !sha256 || !size)) throw new Error('not a known mirror');
+  const res = await fetch(mirror + url, { redirect: 'follow', signal });
   if (!res.ok || !res.body) throw new Error(`download failed (HTTP ${res.status})`);
-  if (res.url && !updateCore.isGithubUrl(res.url)) throw new Error('redirected away from GitHub');
+  if (!mirror && res.url && !updateCore.isGithubUrl(res.url)) throw new Error('redirected away from GitHub');
   const total = size || Number(res.headers.get('content-length')) || 0;
   const part = `${dest}.part`;
   const hash = crypto.createHash('sha256');
@@ -231,10 +237,20 @@ function register() {
     const file = kind === 'appimage' ? path.join(dir, `.${path.basename(appImage)}.update`) : path.join(dir, asset.name);
     fs.rmSync(file, { recursive: true, force: true });
     let last = 0;
-    await download({
-      fetch: net.fetch, url: asset.url, sha256: asset.sha256, size: asset.size, dest: file,
+    const get = (/** @type {string} */ mirror) => download({
+      fetch: net.fetch, url: asset.url, sha256: asset.sha256, size: asset.size, dest: file, mirror,
       onProgress: (p) => { const now = Date.now(); if (now - last > 150 || p.received === p.total) { last = now; onProgress(p); } },
     });
+    try {
+      await get('');
+    } catch (e) {
+      // GitHub's download failed: the mirrors, one after the other, with the same checks
+      let done = false;
+      for (const mirror of MIRRORS) {
+        try { await get(mirror); done = true; break; } catch (_) {}
+      }
+      if (!done) throw e;
+    }
     if (kind === 'appimage') fs.chmodSync(file, 0o755);
     if (kind === 'mac') return { kind, file: await unzipApp(file), version };
     return { kind, file, version };
