@@ -840,7 +840,7 @@ declare global {
     compactCount(n: number): string;
     getFollowedArtists(): { name: string; id?: string; avatar?: string; fans?: number; [field: string]: unknown }[];
     setFollowedArtists(list: { name: string; [field: string]: unknown }[]): void;
-    openArtistProfile(name: string, o?: { id?: string; video?: string }): Promise<void>;
+    openArtistProfile(name: string, o?: { id?: string; video?: string; tab?: string }): Promise<void>;
     openTrackArtist(track: UrielTrack): void;
     renderAlbumCards(container: HTMLElement, albums: UrielAlbum[], subOf: (album: UrielAlbum) => string): void;
     updateFollowButton(): void;
