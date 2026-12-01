@@ -774,7 +774,7 @@ declare global {
   interface UrielCrossfadePart {
     crossfadeSeconds(): number;
     canOverlap(a: HTMLAudioElement | null): boolean;
-    prepareCrossfade(point: number, end: number): void;
+    prepareCrossfade(point: number, end: number, gapless?: boolean): void;
     crossfadePrepared(): boolean;
     crossfadeFadeIn(): void;
     crossfadeOnTrackChange(): void;
@@ -782,6 +782,7 @@ declare global {
     dropCrossfadePrep(): void;
     pauseCrossfadeTail(): void;
     resumeCrossfadeTail(): void;
+    waitForGaplessTail(): Promise<void> | null;
   }
   interface UrielTrimPart {
     getTrackTrim(track: UrielTrack): { start: number; end: number } | null;
