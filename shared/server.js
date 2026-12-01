@@ -26,6 +26,7 @@ const logger = require('../desktop/logger');
 const { getSystemAudioOutputInfo } = require('../desktop/audio-output');
 const ytmArtist = require('./ytm-artist');
 const libraryPages = require('./library-pages');
+const { getTrackNormalizedKey, normalizeArtistName } = require('./track-match');
 const recommendCore = require('./recommend-core');
 const { createTaskQueue, lowerPriority } = require('./ytdlp-queue');
 const { searchSoundcloudApi } = require('./soundcloud-search');
@@ -724,20 +725,6 @@ function safeJsonParse(/** @type {string} */ value, /** @type {unknown} */ fallb
   }
 }
 
-function getTrackNormalizedKey(/** @type {unknown} */ artist, /** @type {unknown} */ title) {
-  let a = String(artist || '').toLowerCase();
-  let t = String(title || '').toLowerCase();
-  t = t.replace(/\s*\([^)]*official[^)]*\)/gi, '')
-       .replace(/\s*\[[^\]]*\]/gi, '')
-       .replace(/\s*\([^)]*(video|audio|remaster(ed)?|lyrics?|visualizer)[^)]*\)/gi, '');
-  t = t.replace(/\s*(feat\.?|ft\.?)\s+[^(\[-]+/gi, '')
-       .replace(/\s*\((feat\.?|ft\.?)[^)]*\)/gi, '');
-  a = a.replace(/\s*(feat\.?|ft\.?)\s+.*$/gi, '');
-  a = a.replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
-  t = t.replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
-  return `${a}::${t}`;
-}
-
 function normalizeTrack(/** @type {Partial<UrielTrack> | null | undefined} */ track) {
   if (!track || typeof track !== 'object') return null;
   const title = String(track.title || '').trim();
@@ -754,15 +741,6 @@ function normalizeTrack(/** @type {Partial<UrielTrack> | null | undefined} */ tr
     platform: track.platform || 'soundcloud',
     searchQuery: track.searchQuery || ''
   };
-}
-
-function normalizeArtistName(/** @type {string | null | undefined} */ name) {
-  return String(name || '')
-    .replace(/\b(official|vevo|records|topic)\b/gi, '')
-    .replace(/[^\w\s&-]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
 }
 
 const recentlyRecommendedTrackIds = new Set();

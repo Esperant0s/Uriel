@@ -209,6 +209,31 @@ function matchQueries(sp) {
   return out;
 }
 
-const trackMatch = { matchNorm, splitArtists, cleanTitle, titleSimilarity, artistScore, scoreCandidate, pickBestMatch, matchQueries };
+// the key the same song has however it is written: "Artist::title" without (Official Video), [tags] and feat.
+function getTrackNormalizedKey(/** @type {unknown} */ artist, /** @type {unknown} */ title) {
+  let a = String(artist || '').toLowerCase();
+  let t = String(title || '').toLowerCase();
+  t = t.replace(/\s*\([^)]*official[^)]*\)/gi, '')
+       .replace(/\s*\[[^\]]*\]/gi, '')
+       .replace(/\s*\([^)]*(video|audio|remaster(ed)?|lyrics?|visualizer)[^)]*\)/gi, '');
+  t = t.replace(/\s*(feat\.?|ft\.?)\s+[^(\[-]+/gi, '')
+       .replace(/\s*\((feat\.?|ft\.?)[^)]*\)/gi, '');
+  a = a.replace(/\s*(feat\.?|ft\.?)\s+.*$/gi, '');
+  a = a.replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+  t = t.replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+  return `${a}::${t}`;
+}
+
+// an artist name without "Official", "VEVO", "Records" or "Topic", for comparing
+function normalizeArtistName(/** @type {string | null | undefined} */ name) {
+  return String(name || '')
+    .replace(/\b(official|vevo|records|topic)\b/gi, '')
+    .replace(/[^\w\s&-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+const trackMatch = { getTrackNormalizedKey, normalizeArtistName, matchNorm, splitArtists, cleanTitle, titleSimilarity, artistScore, scoreCandidate, pickBestMatch, matchQueries };
 if (typeof module !== 'undefined' && module.exports) module.exports = trackMatch;
 if (typeof window !== 'undefined') window.trackMatch = trackMatch;
