@@ -774,6 +774,7 @@ declare global {
   interface UrielCrossfadePart {
     crossfadeSeconds(): number;
     canOverlap(a: HTMLAudioElement | null): boolean;
+    canGapless(a: HTMLAudioElement | null): boolean;
     prepareCrossfade(point: number, end: number, gapless?: boolean): void;
     crossfadePrepared(): boolean;
     crossfadeFadeIn(): void;

@@ -24,7 +24,7 @@ window.UrielApp.crossfade = function ({ audioEngine, el, isPhoneApp, playNext, p
   // next song. Falls back to the plain fade-out when the song can't be opened twice (hls.js / blob sources),
   // and on iPhones, where a player's volume can't be changed (so neither song could fade).
   // prep: the second player, opened at the crossfade point and waiting; tail: the old song fading out on it
-  // Gapless (computers, Crossfade off): the same second player takes the song's last moments at full volume,
+  // Gapless (computers and iPhones, Crossfade off): the same second player takes the song's last moments at full volume,
   // through the effects like the song itself, while the next song loads; that one starts as the tail ends, instead
   // of after a pause for loading it.
   /** @typedef {{ el: HTMLAudioElement, token: number, point: number, end: number, ready: boolean, timer: number, gapless: boolean, started?: boolean, matchRate?: () => void }} CrossfadePrep */
@@ -43,12 +43,14 @@ window.UrielApp.crossfade = function ({ audioEngine, el, isPhoneApp, playNext, p
     }
     return volumeWorks;
   }
-  function canOverlap(/** @type {HTMLAudioElement | null} */ a) {
+  // the song can be opened a second time (not hls.js, not a blob)
+  function canGapless(/** @type {HTMLAudioElement | null} */ a) {
     if (!a || usingHls()) return false;
     const src = a.currentSrc || '';
-    if (!src || /^(blob|data):/.test(src)) return false;
-    return elementVolumeWorks();
+    return !!src && !/^(blob|data):/.test(src);
   }
+  // and faded, which iPhones can't do with a player's volume (gapless doesn't need it)
+  const canOverlap = (/** @type {HTMLAudioElement | null} */ a) => canGapless(a) && elementVolumeWorks();
   // the level the song plays at: on computers the engine's master volume (the tail skips the effects chain)
   function tailLevel() {
     if (!audioEngine) return 1;
@@ -259,7 +261,7 @@ window.UrielApp.crossfade = function ({ audioEngine, el, isPhoneApp, playNext, p
 
   /** @type {UrielCrossfadePart} */
   const api = {
-    crossfadeSeconds, canOverlap, prepareCrossfade, crossfadePrepared, crossfadeFadeIn, crossfadeOnTrackChange,
+    crossfadeSeconds, canOverlap, canGapless, prepareCrossfade, crossfadePrepared, crossfadeFadeIn, crossfadeOnTrackChange,
     cancelEndFade, dropCrossfadePrep, pauseCrossfadeTail, resumeCrossfadeTail, waitForGaplessTail,
   };
   Object.assign(out, api);

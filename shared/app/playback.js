@@ -5,7 +5,7 @@
 // calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielPlaybackPart} out */
-window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEngine, cancelEndFade, canOverlap, crossfadeFadeIn, crossfadeOnTrackChange, crossfadePrepared, crossfadeSeconds, dropCrossfadePrep, el, emitPluginEvent, enforceTrackTrim, extendMyWaveQueue, formatDuration, getTrackCanonicalId, getTrackNormalizedKey, getTrackTrim, initAudioContext, isBlocked, isPhoneApp, isSameTrack, loadScriptOnce, loadSyncedLyrics, m3cDraw, m3cEnabled, m3cStart, miniLyricsShown, nextPrefetchDue, offlineChanged, onTrackAudioTrackChange, pauseCrossfadeTail, playback, prepareCrossfade, recordWaveSkip, registerMediaActions, renderHistoryView, renderQueueView, resetLevelWatcher, resumeCrossfadeTail, saveQueueState, sendStateToServer, showToast, sourceOverride, startVisualizers, state, stopLyricsScroll, syncTvkProgress, Tm, tokenUrl, toolsReady, updateDiscordPresence, updateMediaPositionState, updateMediaSession, updateMiniLyricsHighlight, updateNowPlayingUI, updatePlayPauseButton, updateQueueBadge, updateSleepTimerUI, updateSyncedLyricsHighlight, visualizerPart, viz, waitForGaplessTail }, out) {
+window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEngine, cancelEndFade, canGapless, canOverlap, crossfadeFadeIn, crossfadeOnTrackChange, crossfadePrepared, crossfadeSeconds, dropCrossfadePrep, el, emitPluginEvent, enforceTrackTrim, extendMyWaveQueue, formatDuration, getTrackCanonicalId, getTrackNormalizedKey, getTrackTrim, initAudioContext, isBlocked, isPhoneApp, isSameTrack, loadScriptOnce, loadSyncedLyrics, m3cDraw, m3cEnabled, m3cStart, miniLyricsShown, nextPrefetchDue, offlineChanged, onTrackAudioTrackChange, pauseCrossfadeTail, playback, prepareCrossfade, recordWaveSkip, registerMediaActions, renderHistoryView, renderQueueView, resetLevelWatcher, resumeCrossfadeTail, saveQueueState, sendStateToServer, showToast, sourceOverride, startVisualizers, state, stopLyricsScroll, syncTvkProgress, Tm, tokenUrl, toolsReady, updateDiscordPresence, updateMediaPositionState, updateMediaSession, updateMiniLyricsHighlight, updateNowPlayingUI, updatePlayPauseButton, updateQueueBadge, updateSleepTimerUI, updateSyncedLyricsHighlight, visualizerPart, viz, waitForGaplessTail }, out) {
   function pushPlayHistory(/** @type {UrielTrack} */ track) {
     if (!track) return;
     const h = state.playHistory || (state.playHistory = []);
@@ -1137,12 +1137,13 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
         }
       }
 
-      // Gapless (computers, Crossfade off): the last 1.5 s move to the second player while the next song loads
-      if (X === 0 && !isPhoneApp && gaplessArmed !== state.loadToken && !state.isRepeat && !el.nativeAudio.paused && audioEngine && !audioEngine.isLiveStream(el.nativeAudio) && window.UrielTrim) {
+      // Gapless (computers and iPhones, Crossfade off): the last 1.5 s move to the second player while the next
+      // song loads. Android queues the next song in its own player instead (below).
+      if (X === 0 && !el.nativeAudio.queueNext && gaplessArmed !== state.loadToken && !state.isRepeat && !el.nativeAudio.paused && audioEngine && !audioEngine.isLiveStream(el.nativeAudio) && window.UrielTrim) {
         const trim = state.currentTrack ? getTrackTrim(state.currentTrack) : null;
         const end = trim && window.UrielTrim.isActive(trim) ? Math.min(trim.end, dur) : dur;
         const sleepAtEnd = state.sleepTimer && state.sleepTimer.mode === 'end';
-        if (end > 10 && cur >= end - 8 && cur < end - 2 && !sleepAtEnd && !queueFinished() && canOverlap(el.nativeAudio) && !crossfadePrepared()) {
+        if (end > 10 && cur >= end - 8 && cur < end - 2 && !sleepAtEnd && !queueFinished() && canGapless(el.nativeAudio) && !crossfadePrepared()) {
           gaplessArmed = state.loadToken;
           prepareCrossfade(end - 1.5, end, true);
         }
