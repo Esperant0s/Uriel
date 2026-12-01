@@ -17,6 +17,8 @@ const PORT = 38472;
 const { DATA_DIR, CACHE_DIR, CUSTOM_LYRICS_DIR, LYRICS_DIR, THUMBNAILS_DIR, METADATA_PATH, LIBRARY_DIR, LIBRARY_PATH, ytDlpCommand, resolveDownloadDir, resolveBinary } = require('../desktop/platform');
 // iOS can't hand a cross-origin stream to Web Audio, so it plays everything from the disk cache.
 const STREAM_VIA_CACHE = !!/** @type {{ STREAM_VIA_CACHE?: boolean }} */ (require('../desktop/platform')).STREAM_VIA_CACHE;
+// Android: a song plays while its player downloads it (mobile/live-song.ts)
+const phoneLiveStream = /** @type {{ liveStream?: (target: string, id: string) => Promise<{ url: string, saved: Promise<number> } | null> }} */ (require('../desktop/platform')).liveStream;
 // phones only: writes a downloaded song in the chosen format with its tags (mobile/save-download.ts)
 /** @type {((o: { cached: string, dir: string, base: string, format: string, quality: string, duration: number, tags: import('./audio-tags').Tags, thumbnail?: string, source: string, id: string, signal?: AbortSignal }) => Promise<{ filename: string, note?: string }>) | undefined} */
 const phoneSaveDownload = /** @type {{ saveDownload?: any }} */ (require('../desktop/platform')).saveDownload;
@@ -2902,6 +2904,21 @@ async function handleStreamInfo(/** @type {import('http').IncomingMessage} */ re
     });
     const skip = { aborted: false };
     req.on('close', () => { if (gone) skip.aborted = true; });
+    // the player downloads it while it plays: the answer comes once the URL is known, not the whole song.
+    // A download already under way (the next song, fetched ahead) is waited for as before.
+    const live = phoneLiveStream && ytTarget.youtube && cleanId && !downloadingSet.has(cleanId)
+      ? await phoneLiveStream(trackUrl, cleanId).catch(() => null) : null;
+    if (gone) { resolveLookup({ success: false, error: 'cancelled' }); if (cacheKey && streamUrlCache.get(cacheKey) === inFlightEntry) streamUrlCache.delete(cacheKey); return; }
+    if (live) {
+      live.saved.then((size) => {
+        if (size) saveTrackMetadata(cleanId, { id: cleanId, title: title || '', artist: artist || '', duration: Number(duration) || 0, thumbnail: thumbnail || '', platform: platform || 'youtube', fileSize: size });
+      });
+      const outcome = { success: true, streamUrl: live.url };
+      resolveLookup(outcome);
+      if (cacheKey && streamUrlCache.get(cacheKey) === inFlightEntry) streamUrlCache.delete(cacheKey);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify(outcome));
+    }
     let blocked = false;
     try {
       await streamResolver.resolve({ id: cleanId, cleanId, trackUrl, platform, title, artist, duration, meta, youtube: ytTarget.youtube }, { reason: 'play', deadlineMs: 180000, signal: skip });

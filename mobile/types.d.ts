@@ -127,7 +127,7 @@ declare global {
   // UrielPlayerPlugin.kt
   interface UrielPlayerPlugin {
     attach(): Promise<NativeSnapshot>;
-    load(o: { path: string; url: string; item: Partial<NativeSongInfo>; startAt: number; play: boolean; seq: number }): Promise<void>;
+    load(o: { path: string; url: string; item: Partial<NativeSongInfo>; startAt: number; play: boolean; seq: number; live?: { id: string; url: string; headers: Record<string, string>; size: number; temp: string; done: string } | null }): Promise<void>;
     play(o: { seq: number }): Promise<void>;
     pause(o: { seq: number; done?: boolean }): Promise<void>;
     seek(o: { position: number; seq: number }): Promise<void>;
@@ -141,7 +141,7 @@ declare global {
     tailLoad(o: { id: string; path: string; url: string; startAt: number }): Promise<void>;
     tailSet(o: { id: string; play?: boolean; position?: number; volume?: number; speed?: number; preservePitch?: boolean }): Promise<void>;
     tailStop(o: { id: string }): Promise<void>;
-    addListener: AddListener<{ state: NativePlayerState; error: { code?: number; message?: string }; action: MediaActionEvent; tail: NativeTailState; viz: { bars?: number[] } }>;
+    addListener: AddListener<{ state: NativePlayerState; error: { code?: number; message?: string }; action: MediaActionEvent; tail: NativeTailState; viz: { bars?: number[] }; live: { id?: string; ok?: boolean; size?: number } }>;
   }
 
   interface IslandStatus { supported?: boolean; vendor?: string; defaultOn?: boolean; notifications?: boolean; promoted?: boolean }
