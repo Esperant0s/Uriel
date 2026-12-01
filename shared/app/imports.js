@@ -151,6 +151,7 @@ window.UrielApp.imports = function ({ normalizeImportText, state, pool, escapeHt
   const spChkPlaylists = /** @type {HTMLInputElement} */ (document.getElementById('sp-chk-playlists'));
   const spClientIdInput = /** @type {HTMLInputElement} */ (document.getElementById('sp-client-id'));
   const btnSpLogin = /** @type {HTMLButtonElement} */ (document.getElementById('btn-sp-login'));
+  const btnSpLogout = /** @type {HTMLButtonElement} */ (document.getElementById('btn-sp-logout'));
   const spRedirectUri = /** @type {HTMLElement} */ (document.getElementById('sp-redirect-uri'));
   const spLoginStatus = /** @type {HTMLElement} */ (document.getElementById('sp-login-status'));
   const spChkLikes2 = /** @type {HTMLInputElement} */ (document.getElementById('sp-chk-likes-2'));
@@ -168,6 +169,7 @@ window.UrielApp.imports = function ({ normalizeImportText, state, pool, escapeHt
       const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/spotify-status`, { headers: spotifyHeaders });
       const data = await res.json();
       spotifyConnected = !!data.connected;
+      if (btnSpLogout) btnSpLogout.classList.toggle('hidden', !spotifyConnected);
       if (spLoginStatus) {
         if (spotifyConnected) {
           spLoginStatus.textContent = data.error ? `Connected · ${data.error}` : 'Connected';
@@ -328,6 +330,7 @@ window.UrielApp.imports = function ({ normalizeImportText, state, pool, escapeHt
               if (spLoginPollTimer) clearInterval(spLoginPollTimer);
               spLoginPollTimer = null;
               spotifyConnected = true;
+              if (btnSpLogout) btnSpLogout.classList.remove('hidden');
               if (spLoginStatus) {
                 spLoginStatus.textContent = sData.error ? `Connected · ${sData.error}` : 'Connected';
                 spLoginStatus.style.color = 'var(--md-sys-color-primary, #6750A4)';
@@ -351,6 +354,29 @@ window.UrielApp.imports = function ({ normalizeImportText, state, pool, escapeHt
           spLoginStatus.textContent = (err instanceof Error && err.message) || 'Error connecting to server';
           spLoginStatus.style.color = 'var(--md-sys-color-error, #ba1a1a)';
         }
+      }
+    });
+  }
+
+  if (btnSpLogout) {
+    btnSpLogout.addEventListener('click', async () => {
+      btnSpLogout.disabled = true;
+      try {
+        const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/spotify-logout`, { method: 'POST', headers: spotifyHeaders });
+        const data = await res.json();
+        if (!data.success && spLoginStatus) {
+          spLoginStatus.textContent = data.error || 'Could not disconnect';
+          spLoginStatus.style.color = 'var(--md-sys-color-error, #ba1a1a)';
+          return;
+        }
+        await checkSpotifyAuthStatus();
+      } catch (e) {
+        if (spLoginStatus) {
+          spLoginStatus.textContent = 'Error connecting to server';
+          spLoginStatus.style.color = 'var(--md-sys-color-error, #ba1a1a)';
+        }
+      } finally {
+        btnSpLogout.disabled = false;
       }
     });
   }
