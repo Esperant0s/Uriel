@@ -36,7 +36,6 @@
     "events": "^3.3.0",
     "path-browserify": "^1.0.1",
     "peerjs": "1.5.5",
-    "qrcode-generator": "2.0.4",
     "typescript": "^5.9.3",
     "youtubei.js": "^18.3.0"
   },
