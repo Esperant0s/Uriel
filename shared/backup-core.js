@@ -236,7 +236,7 @@
     devsize_history: (/** @type {unknown} */ v) => cleanTrackList(v, 5000),
   };
 
-  // Older names of the same keys: upstream Riff's riff_x (tools/rename-riff.py) and Muriel's and Mural's muriel_x
+  // Older names of the same keys: upstream Riff's riff_x and Muriel's and Mural's muriel_x
   // (and mural_x) are uriel_x now
   const fromOlder = (/** @type {string} */ k) => (typeof k === 'string' ? k.replace(/^(?:riff|muriel|mural)_/, 'uriel_') : k);
 

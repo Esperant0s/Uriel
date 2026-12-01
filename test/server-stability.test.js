@@ -142,9 +142,6 @@ test('a range past the end of a file is clamped and an impossible one gets 416',
 });
 
 test('a file that fails to read ends the response instead of crashing the process', async () => {
-  fs.mkdirSync(path.join(tmp, 'Downloads', '.tmp', 'broken.wav'), { recursive: true });
-  const wav = await call('GET', '/api/tmp-file?name=broken.wav');
-  assert.ok(!wav.timedOut, 'tmp-file hung');
   const cover = await call('GET', '/api/local-cover?id=local_000000000001');
   assert.ok(!cover.timedOut, 'local-cover hung');
   await settle();

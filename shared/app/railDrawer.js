@@ -100,11 +100,6 @@ window.UrielApp.railDrawer = function ({ el, renderPlaylistsList, renderPresets,
     }
   }
 
-  function openDrawer(/** @type {string} */ mode, /** @type {HTMLElement} */ triggerBtn) {
-    openDrawerState = mode;
-    applyDrawerState(triggerBtn);
-  }
-
   function closeDrawer() {
     openDrawerState = null;
     applyDrawerState();

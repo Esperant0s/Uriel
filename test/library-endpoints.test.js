@@ -131,12 +131,10 @@ const call = (route) => new Promise((resolve, reject) => {
 });
 
 test('an album by its iTunes id: its songs in order, explicit ones marked', async () => {
-  const { status, body } = await call('/api/album?id=11');
+  const { status, body } = await call('/api/album-tracks?id=11');
   assert.equal(status, 200);
   assert.deepEqual(body.album, { id: '11', title: 'Nevermind', artist: 'Nirvana', year: '1991', trackCount: 3, cover: 'https://is1.mzstatic.com/nevermind/600x600bb.jpg' });
   assert.deepEqual(body.tracks.map((t) => [t.no, t.title, !!t.isExplicit]), [[1, 'Smells Like Teen Spirit', false], [2, 'In Bloom', false], [3, 'Come as You Are (Explicit)', true]]);
-  // the old route still answers
-  assert.equal((await call('/api/albums/tracks?id=11')).body.tracks.length, 3);
 });
 
 test('an id that finds nothing (another country) falls back to the title and artist', async () => {
@@ -148,13 +146,13 @@ test('an id that finds nothing (another country) falls back to the title and art
 });
 
 test('an album from Deezer, and albums that are not there', async () => {
-  const { body } = await call('/api/album?id=302127&source=deezer');
+  const { body } = await call('/api/album-tracks?id=302127&source=deezer');
   assert.equal(body.album.title, 'Discovery');
   assert.equal(body.album.source, 'deezer');
   assert.deepEqual(body.tracks.map((t) => [t.no, t.title, t.durationMs]), [[1, 'One More Time', 320000], [2, 'Aerodynamic', 212000]]);
-  assert.equal((await call('/api/album?title=Nothing%20Like%20It&artist=Nobody')).status, 404);
-  assert.equal((await call('/api/album?id=abc')).status, 400);
-  assert.equal((await call('/api/album')).status, 400);
+  assert.equal((await call('/api/album-tracks?title=Nothing%20Like%20It&artist=Nobody')).status, 404);
+  assert.equal((await call('/api/album-tracks?id=abc')).status, 400);
+  assert.equal((await call('/api/album-tracks')).status, 400);
 });
 
 test('Trending now: the most played songs, played by YouTube search', async () => {

@@ -765,12 +765,6 @@ function normalizeArtistName(/** @type {string | null | undefined} */ name) {
     .toLowerCase();
 }
 
-function trackFingerprint(/** @type {Partial<UrielTrack> | null | undefined} */ track) {
-  const clean = normalizeTrack(track);
-  if (!clean) return '';
-  return getTrackNormalizedKey(clean.artist, clean.title);
-}
-
 const recentlyRecommendedTrackIds = new Set();
 const recentlyRecommendedKeys = new Set();
 
@@ -3808,7 +3802,7 @@ function ytdlpTimeoutFor(/** @type {number} */ duration) {
   return Math.min(60 * 60000, Math.max(180000, 120000 + 2000 * (Number(duration) || 0)));
 }
 
-async function handleDownload(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {string} */ trackUrl, /** @type {string} */ title, /** @type {string} */ artist, format = 'mp3', quality = '0', /** @type {number | string | null} */ startParam = null, /** @type {number | string | null} */ endParam = null, raw = false, /** @type {string | null} */ trackId = null, /** @type {string | null} */ streamUrlParam = null) {
+async function handleDownload(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {string} */ trackUrl, /** @type {string} */ title, /** @type {string} */ artist, format = 'mp3', quality = '0', /** @type {number | string | null} */ startParam = null, /** @type {number | string | null} */ endParam = null, /** @type {string | null} */ trackId = null, /** @type {string | null} */ streamUrlParam = null) {
   if (!trackUrl && (!title || !artist)) {
     res.writeHead(400, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ success: false, error: 'missing track information' }));
@@ -3843,20 +3837,14 @@ async function handleDownload(/** @type {import('http').IncomingMessage} */ req,
     trimArgs.push('--postprocessor-args', 'ffmpeg:-ss ' + s + (end ? ' -to ' + end : ''));
   }
 
-  const isRaw = Boolean(raw);
   const downloadsDir = getDownloadsDir();
-  const tmpDir = path.join(downloadsDir, '.tmp');
-  if (isRaw && !fs.existsSync(tmpDir)) {
-    try { await fs.promises.mkdir(tmpDir, { recursive: true }); } catch (_) {}
-  }
 
   const cleanTitle = sanitizeFilename(title || 'untitled');
   const cleanArtist = sanitizeFilename(artist || 'unknown artist');
   const validFormats = ['original', 'mp3', 'm4a', 'flac', 'opus', 'wav', 'ogg'];
   const safeFormat = String(format || '').toLowerCase();
-  const ext = isRaw ? 'wav' : (validFormats.includes(safeFormat) ? safeFormat : 'mp3');
+  const ext = validFormats.includes(safeFormat) ? safeFormat : 'mp3';
   const safeQuality = /^\d+$/.test(String(quality)) ? String(quality) : '0';
-  const tempName = isRaw ? ('raw_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.wav') : null;
 
   // a % in a title would be read by yt-dlp as a template field: %% writes a plain %
   const tplSafe = (/** @type {string} */ x) => String(x).replace(/%/g, '%%');
@@ -3876,13 +3864,13 @@ async function handleDownload(/** @type {import('http').IncomingMessage} */ req,
   // which song this is, for the downloads' file → song list (an album's song is asked for by its YouTube id)
   const songId = cleanTrackId(String(query.songId || '')) || cleanId;
   // "Artist - Title", or "Artist - Title (2)" when a different song is saved under that name already
-  const fileBase = isRaw ? '' : await downloadBase(`${cleanArtist} - ${cleanTitle}`, songId);
-  const outFilename = isRaw ? tempName : `${fileBase}.${ext}`;
-  const outPath = isRaw ? path.join(tmpDir, /** @type {string} */ (tempName)) : path.join(downloadsDir, /** @type {string} */ (outFilename));
-  const tempTemplate = isRaw ? path.join(tmpDir, /** @type {string} */ (tempName).replace(/\.wav$/, '.%(ext)s')) : path.join(downloadsDir, `${tplSafe(fileBase)}.%(ext)s`);
+  const fileBase = await downloadBase(`${cleanArtist} - ${cleanTitle}`, songId);
+  const outFilename = `${fileBase}.${ext}`;
+  const outPath = path.join(downloadsDir, outFilename);
+  const tempTemplate = path.join(downloadsDir, `${tplSafe(fileBase)}.%(ext)s`);
 
-  const downloadKey = !isRaw ? JSON.stringify([cleanId || targetUrl, cleanArtist, cleanTitle, ext, safeQuality, start, end]) : null;
-  if (downloadKey && downloadInFlight.has(downloadKey)) {
+  const downloadKey = JSON.stringify([cleanId || targetUrl, cleanArtist, cleanTitle, ext, safeQuality, start, end]);
+  if (downloadInFlight.has(downloadKey)) {
     const shared = downloadInFlight.get(downloadKey);
     shared.waiting = (shared.waiting || 0) + 1;
     res.on('close', () => { if (!res.writableEnded) shared.waiting--; });
@@ -3893,8 +3881,8 @@ async function handleDownload(/** @type {import('http').IncomingMessage} */ req,
 
   /** @type {(value: HttpOutcome) => void} */
   let resolveDownload = () => {};
-  downloadPromise = downloadKey ? new Promise(resolve => { resolveDownload = resolve; }) : null;
-  if (downloadKey) downloadInFlight.set(downloadKey, downloadPromise);
+  downloadPromise = new Promise(resolve => { resolveDownload = resolve; });
+  downloadInFlight.set(downloadKey, downloadPromise);
   /** @type {HttpOutcome | null} */
   let downloadOutcome = null;
   const sendDownloadResponse = (/** @type {number} */ status, /** @type {unknown} */ body) => {
@@ -3910,7 +3898,7 @@ async function handleDownload(/** @type {import('http').IncomingMessage} */ req,
   // Phones have no ffmpeg: fetch the song the way playback does (into the cache) and copy that file into
   // Downloads under its real extension. Before, the response named a .mp3 while an .aac was written, cached
   // songs were downloaded again, and a cancelled download kept running next to its retry.
-  if (STREAM_VIA_CACHE && !isRaw) {
+  if (STREAM_VIA_CACHE) {
     const cacheId = cleanId || cleanTrackId(`dl_${crypto.createHash('sha1').update(`${cleanArtist}|${cleanTitle}`).digest('hex').slice(0, 12)}`);
     // a download the listener asked for runs at 'normal' priority: as 'background' a song that had failed once
     // (YouTube refusing a long "Download all", #29) was skipped without a try for the next minutes, so retrying
@@ -3960,7 +3948,7 @@ async function handleDownload(/** @type {import('http').IncomingMessage} */ req,
   }
   const tags = { title: title || cleanTitle, artist: artist || cleanArtist, album: String(query.album || ''), track: String(query.track || ''), year: String(query.year || '') };
   // the cover: the song's thumbnail, kept with the cache's (THUMBNAILS_DIR)
-  const coverPath = !isRaw && cleanId ? await cacheThumbnailToDisk(cleanId, String(query.thumbnail || (trackMetadataIndex[cleanId] || {}).thumbnail || '')) : null;
+  const coverPath = cleanId ? await cacheThumbnailToDisk(cleanId, String(query.thumbnail || (trackMetadataIndex[cleanId] || {}).thumbnail || '')) : null;
   // Original is YouTube's own file: the cache can hold a re-encoded copy (cache-copy.js), so it isn't used
   const cachedFile = cleanId && ext !== 'original' ? await findCachedFile(cleanId) : null;
   if (cachedFile) {
@@ -3973,7 +3961,7 @@ async function handleDownload(/** @type {import('http').IncomingMessage} */ req,
       if (start !== null) ffmpegArgs.push('-ss', String(start));
       if (end !== null) ffmpegArgs.push('-to', String(end));
       ffmpegArgs.push('-i', cachedFile);
-      const tagArgs = await ffmpegTagArgs(ext, tags, isRaw ? null : coverPath);
+      const tagArgs = await ffmpegTagArgs(ext, tags, coverPath);
       ffmpegArgs.push(...tagArgs.inputs, ...tagArgs.args);
       if (['mp3', 'm4a', 'opus', 'ogg'].includes(ext)) {
         ffmpegArgs.push('-b:a', bitrate);
@@ -3994,11 +3982,8 @@ async function handleDownload(/** @type {import('http').IncomingMessage} */ req,
       try {
         await runFfmpeg(ffmpegBin, ffmpegArgs, (p) => { ffmpegProc = p; }).finally(() => { if (tagArgs.tmp) fs.promises.unlink(tagArgs.tmp).catch(() => {}); });
         downloadsIndex = null;
-        if (!isRaw) rememberDownload(/** @type {string} */ (outFilename), songId);
-        return sendDownloadResponse(200, isRaw ? {
-          success: true,
-          tempName: tempName
-        } : {
+        rememberDownload(outFilename, songId);
+        return sendDownloadResponse(200, {
           success: true,
           filename: outFilename,
           directory: downloadsDir
@@ -4010,15 +3995,14 @@ async function handleDownload(/** @type {import('http').IncomingMessage} */ req,
     }
   }
 
-  const targetDir = isRaw ? tmpDir : downloadsDir;
-  const beforeFiles = new Set(await fs.promises.readdir(targetDir).catch(() => []));
+  const beforeFiles = new Set(await fs.promises.readdir(downloadsDir).catch(() => []));
   /** @type {import('child_process').ChildProcess | null} */
   let child = null;
 
   async function cleanupPartial() {
     try {
-      const files = await fs.promises.readdir(targetDir);
-      const prefix = isRaw ? /** @type {string} */ (tempName).replace(/\.wav$/, '') : `${fileBase}.`;
+      const files = await fs.promises.readdir(downloadsDir);
+      const prefix = `${fileBase}.`;
       for (const f of files) {
         if (beforeFiles.has(f)) continue;
         if (!f.startsWith(prefix)) continue;
@@ -4030,7 +4014,7 @@ async function handleDownload(/** @type {import('http').IncomingMessage} */ req,
           f === outFilename ||
           !res.writableEnded
         ) {
-          try { await fs.promises.unlink(path.join(targetDir, f)); } catch (_) {}
+          try { await fs.promises.unlink(path.join(downloadsDir, f)); } catch (_) {}
         }
       }
     } catch (_) {}
@@ -4060,11 +4044,11 @@ async function handleDownload(/** @type {import('http').IncomingMessage} */ req,
     });
   };
 
-  const baseName = isRaw ? /** @type {string} */ (tempName).replace(/\.wav$/, '') : fileBase;
+  const baseName = fileBase;
   const videoId = cleanId;
 
   const coverFormats = ['original', 'mp3', 'm4a', 'flac', 'opus', 'ogg'];
-  const canCarryCover = !isRaw && coverFormats.includes(ext);
+  const canCarryCover = coverFormats.includes(ext);
 
   if (targetUrl.startsWith('ytsearch1:') && duration > 0) {
     const found = await directYoutubeSearch(`${cleanArtist} ${cleanTitle}`).catch(() => []);
@@ -4075,10 +4059,10 @@ async function handleDownload(/** @type {import('http').IncomingMessage} */ req,
   const formatArgs = ext === 'original' ? ['--audio-format', 'best'] : ['--audio-format', ext, '--audio-quality', safeQuality];
   // with Original the extension is only known afterwards: the new "Artist - Title.*" audio file
   const savedName = async () => {
-    if (ext !== 'original') return /** @type {string} */ (outFilename);
+    if (ext !== 'original') return outFilename;
     const files = await fs.promises.readdir(downloadsDir).catch(() => /** @type {string[]} */ ([]));
     const audio = files.filter((f) => f.startsWith(`${baseName}.`) && /\.(opus|m4a|ogg|mp3|aac|flac|webm)$/i.test(f));
-    return audio.find((f) => !beforeFiles.has(f)) || audio[0] || /** @type {string} */ (outFilename);
+    return audio.find((f) => !beforeFiles.has(f)) || audio[0] || outFilename;
   };
   // the file yt-dlp saved gets the app's title, artist, album and cover (yt-dlp's are the video's)
   const finishSaved = async () => {
@@ -4110,11 +4094,8 @@ async function handleDownload(/** @type {import('http').IncomingMessage} */ req,
 
   try {
     await executeYtDlp(args, ytdlpTimeoutFor(duration), { onChild, reason: 'download' });
-    const name = isRaw ? null : await finishSaved();
-    sendDownloadResponse(200, isRaw ? {
-      success: true,
-      tempName: tempName
-    } : {
+    const name = await finishSaved();
+    sendDownloadResponse(200, {
       success: true,
       filename: name,
       directory: downloadsDir
@@ -4148,21 +4129,14 @@ async function handleDownload(/** @type {import('http').IncomingMessage} */ req,
       fallbackArgs.push('--', targetUrl);
 
       await executeYtDlp(fallbackArgs, ytdlpTimeoutFor(duration), { onChild, reason: 'download-fallback' });
-      const name = isRaw ? null : await finishSaved();
-      sendDownloadResponse(200, isRaw ? {
-        success: true,
-        tempName: tempName
-      } : {
+      const name = await finishSaved();
+      sendDownloadResponse(200, {
         success: true,
         filename: name,
         directory: downloadsDir
       });
     } catch (e2) {
-      if (!isRaw) {
-        await cleanupDownloadArtifacts(downloadsDir, beforeFiles, baseName, videoId, ext, false);
-      } else {
-        await cleanupPartial();
-      }
+      await cleanupDownloadArtifacts(downloadsDir, beforeFiles, baseName, videoId, ext, false);
       const why = (e2 instanceof Error && e2.message) || errMessage(err);
       try { logger.error('Download failure: ' + (title || trackUrl) + ' (' + why + ')', e2); } catch (_) {}
       const short = downloadErrorText(why);
@@ -4172,7 +4146,7 @@ async function handleDownload(/** @type {import('http').IncomingMessage} */ req,
   }
   } finally {
     if (cleanId) downloadProgress.delete(cleanId);
-    if (downloadKey && downloadInFlight.get(downloadKey) === downloadPromise) {
+    if (downloadInFlight.get(downloadKey) === downloadPromise) {
       downloadInFlight.delete(downloadKey);
     }
     if (!downloadOutcome) {
@@ -4181,28 +4155,7 @@ async function handleDownload(/** @type {import('http').IncomingMessage} */ req,
   }
 }
 
-function handleTmpFile(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {Omit<import('url').UrlWithParsedQuery, 'query' | 'pathname'> & { pathname: string, query: Record<string, string> }} */ parsedUrl) {
-  const fileName = parsedUrl.query.name || '';
-  if (!/^[\w .-]+\.wav$/.test(fileName) || fileName.includes('/') || fileName.includes('\\') || fileName.includes('..')) {
-    res.writeHead(400, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ success: false, error: 'Invalid file name' }));
-  }
-  const downloadsDir = getDownloadsDir();
-  const filePath = path.join(downloadsDir, '.tmp', fileName);
-  if (!fs.existsSync(filePath)) {
-    res.writeHead(404, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ success: false, error: 'File not found' }));
-  }
-  const stat = fs.statSync(filePath);
-  res.writeHead(200, {
-    'Content-Type': 'audio/wav',
-    'Content-Length': stat.size
-  });
-  streamFileToResponse(fs.createReadStream(filePath), res);
-}
-
 async function handleEncode(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {Omit<import('url').UrlWithParsedQuery, 'query' | 'pathname'> & { pathname: string, query: Record<string, string> }} */ parsedUrl) {
-  const sourceName = parsedUrl.query.name || '';
   const title = parsedUrl.query.title || 'untitled';
   const artist = parsedUrl.query.artist || 'unknown artist';
   const format = parsedUrl.query.format || 'mp3';
@@ -4322,7 +4275,7 @@ async function handleEncode(/** @type {import('http').IncomingMessage} */ req, /
     }
   } catch (err) {
     const why = err instanceof Error ? err.message : '';
-    try { logger.error('Encode failure: ' + (title || sourceName) + ' (' + why + ')', err); } catch (_) {}
+    try { logger.error('Encode failure: ' + title + ' (' + why + ')', err); } catch (_) {}
     try { await fs.promises.unlink(outPath); } catch (_) {}
     if (!res.writableEnded) {
       res.writeHead(500, { 'Content-Type': 'application/json' });
@@ -4330,9 +4283,6 @@ async function handleEncode(/** @type {import('http').IncomingMessage} */ req, /
     }
   } finally {
     try { await fs.promises.unlink(renderTempPath); } catch (_) {}
-    if (sourceName && /^[\w .-]+\.wav$/.test(sourceName)) {
-      try { await fs.promises.unlink(path.join(tmpDir, sourceName)); } catch (_) {}
-    }
   }
 }
 
@@ -4526,7 +4476,6 @@ const TOKEN_PROTECTED_ROUTES = new Set([
   '/api/prefetch',
   '/api/check-cache',
   '/api/stream-info',
-  '/api/track-analysis',
   '/api/tools-status',
   '/api/tools-install',
   '/api/library',
@@ -7273,7 +7222,6 @@ const server = http.createServer(guardHandler(async (/** @type {import('http').I
     const artist = parsedUrl.query.artist || '';
     const format = parsedUrl.query.format || 'mp3';
     const quality = parsedUrl.query.quality || '0';
-    const raw = parsedUrl.query.raw === '1' || parsedUrl.query.raw === 'true';
     let start = null;
     if (parsedUrl.query.start !== undefined && parsedUrl.query.start !== '') {
       const n = parseFloat(parsedUrl.query.start);
@@ -7284,11 +7232,7 @@ const server = http.createServer(guardHandler(async (/** @type {import('http').I
       const n = parseFloat(parsedUrl.query.end);
       if (!isNaN(n)) end = Math.max(0, n);
     }
-    return handleDownload(req, res, trackUrl, title, artist, format, quality, start, end, raw, trackId, streamUrl);
-  }
-
-  if (parsedUrl.pathname === '/api/tmp-file') {
-    return handleTmpFile(req, res, parsedUrl);
+    return handleDownload(req, res, trackUrl, title, artist, format, quality, start, end, trackId, streamUrl);
   }
 
   if (parsedUrl.pathname === '/api/encode' && req.method === 'POST') {
@@ -7326,7 +7270,7 @@ const server = http.createServer(guardHandler(async (/** @type {import('http').I
     return handleArtistAlbums(req, res, parsedUrl);
   }
 
-  if (parsedUrl.pathname === '/api/albums/tracks' || parsedUrl.pathname === '/api/album' || parsedUrl.pathname === '/api/album-tracks') {
+  if (parsedUrl.pathname === '/api/album-tracks') {
     return handleAlbumTracks(req, res, parsedUrl);
   }
 
@@ -7870,8 +7814,7 @@ const server = http.createServer(guardHandler(async (/** @type {import('http').I
             localThumbnail: fs.existsSync(path.join(THUMBNAILS_DIR, `${cleanId}.jpg`)) ? withToken(`${serverOrigin()}/api/local-thumbnail?id=${cleanId}`) : (meta.thumbnail || ''),
             platform: meta.platform || 'youtube',
             fileSize: stat.size,
-            lastPlayed: meta.lastPlayed || stat.mtimeMs,
-            analysis: meta.analysis || null
+            lastPlayed: meta.lastPlayed || stat.mtimeMs
           });
         }
       }
@@ -7892,32 +7835,6 @@ const server = http.createServer(guardHandler(async (/** @type {import('http').I
     }
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ success: true, count: tracks.length, totalBytes, tracks, downloads }));
-  }
-
-  if (parsedUrl.pathname === '/api/track-analysis') {
-    if (req.method === 'POST') {
-      let body = '';
-      req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
-      req.on('end', () => {
-        try {
-          const payload = JSON.parse(body || '{}');
-          const cleanId = cleanTrackId(payload.id || '');
-          if (cleanId && payload.analysis) {
-            saveTrackMetadata(cleanId, { analysis: payload.analysis });
-          }
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: true }));
-        } catch (e) {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: errMessage(e) }));
-        }
-      });
-      return;
-    }
-    const cleanId = cleanTrackId(parsedUrl.query.id || '');
-    const meta = trackMetadataIndex[cleanId] || {};
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ success: true, analysis: meta.analysis || null }));
   }
 
   if (parsedUrl.pathname === '/api/offline-delete' && req.method === 'POST') {

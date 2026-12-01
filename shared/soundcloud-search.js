@@ -50,4 +50,4 @@ async function searchSoundcloudApi(query, limit, opts) {
   return body.collection.filter((/** @type {ScTrack | null} */ t) => t && (t.kind === 'track' || t.kind === undefined) && playable(t)).slice(0, limit).map(toEntry);
 }
 
-module.exports = { searchSoundcloudApi, soundcloudSearchPlayable: playable };
+module.exports = { searchSoundcloudApi };

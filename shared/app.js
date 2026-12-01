@@ -2158,7 +2158,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.UrielApp.wave({ capMap, el, escapeHtml, getAdv, getBlocks, getMixFeedback, getTrackCanonicalId, getTrackThumbUrl, homeReady: () => spHomeReady, I18N, isBlocked, isPhoneApp, isSpotifyHome, Lib, listThumb, offlineState, openArtistProfile, performSearch, playTrack, renderMadeForYou, renderQueueView, safeJson, showToast, state, T, THUMB_FALLBACK, Tm, trackArtCandidates, updateQueueBadge }, wavePart);
   const { computeTasteProfile } = wavePart;
   const { normalizeArtistName, getWaveAvoid, warmHomeSongs } = wavePart;
-  const analysisCache = wavePart.analysisCache;
 
   // ---- the Artists tab (#10): the artists you follow, like the Albums tab; Settings > Tracks > Show Artists tab ----
   function updateArtistsCount() {
@@ -2288,7 +2287,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const trackArtPart = /** @type {UrielTrackArtPart} */ ({});
   function openTrackArtModal(/** @type {UrielTrack} */ track, /** @type {HTMLElement | null} */ triggerEl = null) { return trackArtPart.openTrackArtModal(track, triggerEl); }
   function applyTrackBannerFx(/** @type {UrielTrackArt | null} */ art) { return trackArtPart.applyTrackBannerFx(art); }
-  window.UrielApp.trackArt({ I18N, LiquidMotion, T, Tm, YT_THUMB, analysisCache, closeModal, coverAnalysisCache, el, getTrackArt, getTrackCanonicalId, getTrackThumbUrl, isSameTrack, listThumb, m3cSetImage, nextTrackArt, setTrackArt, showToast, state, syncTvBanner, trackArtCandidates, trackYoutubeId, updateMediaSession, updateThemeFromState }, trackArtPart);
+  window.UrielApp.trackArt({ I18N, LiquidMotion, T, Tm, YT_THUMB, closeModal, coverAnalysisCache, el, getTrackArt, getTrackCanonicalId, getTrackThumbUrl, isSameTrack, listThumb, m3cSetImage, nextTrackArt, setTrackArt, showToast, state, syncTvBanner, trackArtCandidates, trackYoutubeId, updateMediaSession, updateThemeFromState }, trackArtPart);
 
   // ---- who wrote and produced the song, under its lyrics (app/credits.js) ----
   window.UrielApp.credits({ state, T });

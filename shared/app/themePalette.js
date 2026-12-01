@@ -281,34 +281,6 @@ window.UrielApp.themePalette = function ({ getAdv, hexToRgb, hslToHex, mixHex, r
     if (site) applySiteThemeTokens(site, br, setToken, setSurfaceToken);
   }
 
-  function extractDominantColor(/** @type {string} */ imgSrc) {
-    return new Promise((resolve) => {
-      if (!imgSrc) return resolve('#6750A4');
-      const img = new Image();
-      img.crossOrigin = 'Anonymous';
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
-        canvas.width = 10;
-        canvas.height = 10;
-        ctx.drawImage(img, 0, 0, 10, 10);
-        const data = ctx.getImageData(0, 0, 10, 10).data;
-        let r = 0, g = 0, b = 0;
-        for (let i = 0; i < data.length; i += 4) {
-          r += data[i]; g += data[i+1]; b += data[i+2];
-        }
-        const count = data.length / 4;
-        r = Math.floor(r / count);
-        g = Math.floor(g / count);
-        b = Math.floor(b / count);
-        const hex = '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
-        resolve(hex);
-      };
-      img.onerror = () => resolve('#6750A4');
-      img.src = imgSrc;
-    });
-  }
-
   /** @type {UrielThemePalettePart} */
   const api = { PALETTE_STYLES, SITE_THEMES, activeSiteTheme, generateM3Palette };
   Object.assign(out, api);
