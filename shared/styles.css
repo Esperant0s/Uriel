@@ -7057,7 +7057,8 @@ body.has-video-bg :is(.lyrics-header-actions, .right-panel .lyrics-header-action
 }
 
 #btn-sp-pick-files,
-#btn-sp-login {
+#btn-sp-login,
+#btn-sp-logout {
   background: var(--md-sys-color-surface-container-high);
   border: 1px solid var(--md-sys-color-outline-variant, rgba(255, 255, 255, 0.12));
   color: var(--md-sys-color-on-surface);
@@ -7074,7 +7075,8 @@ body.has-video-bg :is(.lyrics-header-actions, .right-panel .lyrics-header-action
 }
 
 #btn-sp-pick-files:hover,
-#btn-sp-login:not(:disabled):hover {
+#btn-sp-login:not(:disabled):hover,
+#btn-sp-logout:hover {
   background: var(--md-sys-color-surface-container-highest);
   border-color: var(--md-sys-color-outline);
 }
