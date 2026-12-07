@@ -269,7 +269,8 @@ function clampBoundsToDisplay(bounds) {
                                    additionalArguments: [`--uriel-token=${getServerToken()}`],
                                    nodeIntegration: false,
                                    contextIsolation: true,
-                                   webSecurity: false,
+                                   // webSecurity stays on: the local server answers with CORS headers, and covers
+                                   // and audio are loaded with crossorigin, as the phone apps already do
                                    backgroundThrottling: true,
                                    spellcheck: false,
                                    // songs start from a lookup that finishes after the click's user activation is gone (#17)

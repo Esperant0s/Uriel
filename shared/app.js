@@ -5,8 +5,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   await libraryUnavailableScreen();
   try { localStorage.removeItem('uriel_stats'); } catch (e) {}
 
-  const THUMB_FALLBACK = "if(window.urielArtNext){window.urielArtNext(this)}else if(this.dataset.full&&this.src!==this.dataset.full){this.src=this.dataset.full}else{this.style.visibility='hidden'}";
-
   function escapeHtml(/** @type {unknown} */ value) {
     return String(value == null ? '' : value)
       .replace(/&/g, '&amp;')
@@ -1716,7 +1714,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function createTrackRow(/** @type {UrielTrack} */ track, /** @type {number} */ idx, /** @type {string} */ currentCanonicalId, /** @type {string} */ context, /** @type {UrielTrack[]} */ tracks, /** @type {HTMLElement} */ container) { return trackRowsPart.createTrackRow(track, idx, currentCanonicalId, context, tracks, container); }
   function renderTracks(/** @type {HTMLElement} */ container, /** @type {UrielTrack[]} */ tracks, context = 'search') { return trackRowsPart.renderTracks(container, tracks, context); }
   function highlightPlayingRow() { return trackRowsPart.highlightPlayingRow(); }
-  window.UrielApp.trackRows({ canReorder, checkOffline, copyText, downloadProgressOf, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isSongPinned, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, queuePlayNext, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, showUndoToast, songRadioEnabled, sortTracksFor, startMultiSelect, startSongRadio, state, T, Tf, THUMB_FALLBACK, trackSortModeFor, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleSongPin, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, trackRowsPart);
+  window.UrielApp.trackRows({ canReorder, checkOffline, copyText, downloadProgressOf, dragGrip, el, escapeHtml, formatDuration, getBlocks, getTrackCanonicalId, getTrackThumbUrl, I18N, isBlocked, isSongPinned, isPhoneApp, isSameTrack, Lib, listThumb, multiSel, OFFLINE_ICON, offlineKey, offlineState, openAddToPlaylistModal, openDownloadModal, openTrackArtist, openTrackArtModal, playTrack, queuePlayNext, removeTrackFromCurrentPlaylist, renderBlockedSettings, renderLocalView, rowTitle, sharePlaylist, shownThumbs, showToast, showUndoToast, songRadioEnabled, sortTracksFor, startMultiSelect, startSongRadio, state, T, Tf, trackSortModeFor, Tm, toggleBlockArtist, toggleBlockSong, toggleFavoriteTrack, toggleSongPin, toggleTrackSelection, topMomentMenuItem, otherVersionMenuItem, trackArtCandidates, updateArtistBlockButton, updateLocalBadge, updateQueueBadge }, trackRowsPart);
   const { showActionMenu } = trackRowsPart;
   const { isFavoriteSong } = trackRowsPart;
 
@@ -2156,7 +2154,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   /** @param {boolean} [force] */
   function loadForYou(force) { return wavePart.loadForYou(force); }
   function loadHomePage(isRefresh = false) { return wavePart.loadHomePage(isRefresh); }
-  window.UrielApp.wave({ capMap, el, escapeHtml, getAdv, getBlocks, getMixFeedback, getTrackCanonicalId, getTrackThumbUrl, homeReady: () => spHomeReady, I18N, isBlocked, isPhoneApp, isSpotifyHome, Lib, listThumb, offlineState, openArtistProfile, performSearch, playTrack, renderMadeForYou, renderQueueView, safeJson, showToast, state, T, THUMB_FALLBACK, Tm, trackArtCandidates, updateQueueBadge }, wavePart);
+  window.UrielApp.wave({ capMap, el, escapeHtml, getAdv, getBlocks, getMixFeedback, getTrackCanonicalId, getTrackThumbUrl, homeReady: () => spHomeReady, I18N, isBlocked, isPhoneApp, isSpotifyHome, Lib, listThumb, offlineState, openArtistProfile, performSearch, playTrack, renderMadeForYou, renderQueueView, safeJson, showToast, state, T, Tm, trackArtCandidates, updateQueueBadge }, wavePart);
   const { computeTasteProfile } = wavePart;
   const { normalizeArtistName, getWaveAvoid, warmHomeSongs } = wavePart;
 

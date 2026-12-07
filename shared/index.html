@@ -4,6 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Uriel</title>
+  <!-- Only Uriel's own script files run: no inline scripts or on...= handlers (img-fallback.js covers pictures),
+       so text from YouTube, a playlist or a lyrics site that slipped past escapeHtml still can't run code.
+       'unsafe-eval' is for plugins (app/plugins.js runs them with new Function). Pictures, audio and requests
+       may come from anywhere, as songs, covers and lyrics do. The phone build takes this out (mobile/build.mjs). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src * data: blob: file:; media-src * data: blob: file:; connect-src * data: blob:; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <!-- the font ships with the app: no request to Google at start, and it shows offline too -->
   <link rel="preload" href="assets/fonts/google-sans/latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/fonts/google-sans/google-sans.css">
@@ -11,6 +16,7 @@
 </head>
 <body class="no-nav-transition">
   <!-- first: the open profile's storage, then its theme before anything is drawn (theme-boot.js) -->
+  <script src="img-fallback.js"></script>
   <script src="storage-migrate.js"></script>
   <script src="library-store.js"></script>
   <script src="profiles-core.js"></script>
@@ -3278,7 +3284,7 @@
       </div>
 
       <div class="download-track-preview">
-        <img class="download-preview-thumb" id="download-preview-thumb" src="" alt="" onerror="this.style.display='none'">
+        <img class="download-preview-thumb" id="download-preview-thumb" src="" alt="" data-fallback="none">
         <div class="download-preview-fallback" id="download-preview-fallback">🎵</div>
         <div class="download-preview-info">
           <span class="download-preview-title" id="download-preview-title">Song title</span>
