@@ -56,7 +56,7 @@ await build({
   logLevel: 'warning',
 });
 
-for (const f of ['storage-migrate.js', 'app.js', 'styles.css', 'audio-engine.js', 'm3shapes.js', 'lyrics-rtl.js', 'playback-recovery.js', 'track-sort.js', 'search-text.js', 'track-match.js', 'library-tools.js', 'library-pages.js', 'update-core.js', 'update-notifier.js', 'lyrics-match.js', 'encore.js', 'sync-core.js', 'sync.js', 'share-link.js', 'library-store.js', 'profiles-core.js', 'theme-boot.js', 'profiles.js', 'lastfm-core.js', 'lastfm.js', 'backup-core.js', 'backup.js', 'i18n.js', 'lyrics-sources.js', 'track-trim.js', 'download-batch.js', 'track-audio.js', 'now-playing.js', 'import-core.js']) cpSync(join(shared, f), join(out, f));
+for (const f of ['img-fallback.js', 'storage-migrate.js', 'app.js', 'styles.css', 'audio-engine.js', 'm3shapes.js', 'lyrics-rtl.js', 'playback-recovery.js', 'track-sort.js', 'search-text.js', 'track-match.js', 'library-tools.js', 'library-pages.js', 'update-core.js', 'update-notifier.js', 'lyrics-match.js', 'encore.js', 'sync-core.js', 'sync.js', 'share-link.js', 'library-store.js', 'profiles-core.js', 'theme-boot.js', 'profiles.js', 'lastfm-core.js', 'lastfm.js', 'backup-core.js', 'backup.js', 'i18n.js', 'lyrics-sources.js', 'track-trim.js', 'download-batch.js', 'track-audio.js', 'now-playing.js', 'import-core.js']) cpSync(join(shared, f), join(out, f));
 // iOS or Android is read at runtime; CI fills in the commit and run number
 writeFileSync(join(out, 'build-info.js'), buildInfoScript(''));
 cpSync(join(shared, 'assets'), join(out, 'assets'), { recursive: true });
@@ -70,6 +70,9 @@ await build({ entryPoints: [join(root, 'mobile', 'mobile-ui.ts')], outfile: join
 // profiles-core.js stays the first script: everything after it (mobile-bridge.js too) sees the open profile's storage
 let html = readFileSync(join(shared, 'index.html'), 'utf8');
 html = html
+  // the desktop page's Content-Security-Policy is not tried on phones yet: their WebViews load from their own
+  // origins and native bridges, which need checking on a device first
+  .replace(/  <!-- Only Uriel's own script files run[\s\S]*?<meta http-equiv="Content-Security-Policy"[^>]*>\n/, '')
   .replace('<meta name="viewport"', '<meta name="viewport-desktop"')
   .replace('<head>', '<head>\n  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">')
   .replace('<link rel="stylesheet" href="styles.css">', '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="mobile.css">')
