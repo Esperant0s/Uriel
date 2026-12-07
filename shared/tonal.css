@@ -1,0 +1,95 @@
+/* Tonal: the look Majd picked from the redesign proposals (2026-12). Today's Material look, calmed down:
+   colour still comes from the cover (--md-sys-color-primary), but it reaches the page as a soft tint
+   (--tonal-container) instead of solid accent blocks, cards and buttons share one set of corners, and Now
+   Playing gives the cover and the play button more room.
+   Loaded after styles.css (and, on phones, after mobile.css), so these rules win without touching the
+   thousands of lines they adjust. This first step is the phone layout; the desktop window keeps its look
+   until it has been checked the same way. */
+
+:root {
+  /* old Android WebViews have no color-mix(): they get the plain raised surface instead of the tint */
+  --tonal-container: var(--md-sys-color-surface-container-high-solid, #28292C);
+  --tonal-container-strong: var(--md-sys-color-surface-container-highest-solid, #333438);
+  --tonal-veil: rgba(255, 255, 255, 0.08);
+  --tonal-card-radius: 20px;
+}
+@supports (color: color-mix(in srgb, red 50%, transparent)) {
+  :root {
+    --tonal-container: color-mix(in srgb, var(--md-sys-color-primary) 18%, var(--md-sys-color-surface-container-solid, #1E1F22));
+    --tonal-container-strong: color-mix(in srgb, var(--md-sys-color-primary) 28%, var(--md-sys-color-surface-container-solid, #1E1F22));
+    --tonal-veil: color-mix(in srgb, var(--md-sys-color-on-surface-solid, #E6E6E8) 9%, transparent);
+  }
+}
+
+/* ---------- calmer page ---------- */
+/* the cover's glow behind Discover stays, at half strength, so text over it reads as on a plain surface */
+html.is-mobile .home-ambient-layer.on { opacity: 0.45; }
+
+/* ---------- bottom navigation ---------- */
+html.is-mobile .sidebar { background: var(--md-sys-color-surface-container-low-solid, #1A1B1E) !important; }
+html.is-mobile .sidebar .nav-indicator { width: 56px !important; height: 32px !important; border-radius: 16px !important; }
+/* the active tab sits in a tinted pill with its icon in the accent, not in a solid accent block */
+html.is-mobile .sidebar .nav-item.active .nav-indicator {
+  background: var(--tonal-container-strong) !important;
+  color: var(--md-sys-color-primary) !important;
+}
+
+/* ---------- mini player ---------- */
+html.is-mobile body:not(.np-open) .playbar {
+  background: var(--tonal-container) !important;
+  border-radius: var(--tonal-card-radius) !important;
+  overflow: hidden !important;
+}
+/* the progress line runs the full width along the bottom edge, like a fill level */
+html.is-mobile body:not(.np-open) .playbar::after { left: 0; right: 0; bottom: 0; height: 3px; border-radius: 0; }
+html.is-mobile body:not(.np-open) .playbar .artwork-wrapper,
+html.is-mobile body:not(.np-open) .playbar .track-artwork { border-radius: 12px !important; }
+/* the play button keeps its Material morph (a circle while paused, a rounded square while playing), one size up */
+html.is-mobile body:not(.np-open) .btn-play-pause,
+html.is-mobile body:not(.np-open) .btn-play-pause.playing {
+  width: 48px !important; height: 48px !important; min-height: 48px !important; max-height: 48px !important;
+  border-radius: 24px !important;
+}
+html.is-mobile body:not(.np-open) .btn-play-pause.playing { border-radius: 16px !important; }
+
+/* ---------- Now Playing ---------- */
+@supports (color: color-mix(in srgb, red 50%, transparent)) {
+  html.is-mobile #right-panel {
+    background: linear-gradient(180deg,
+      color-mix(in srgb, var(--md-sys-color-primary) 16%, var(--md-sys-color-background-solid, #121214)) 0%,
+      var(--md-sys-color-background-solid, #121214) 70%) !important;
+  }
+}
+html.is-mobile .cover-container,
+html.is-mobile .right-panel-cover,
+html.is-mobile .right-panel-cover-fallback {
+  width: min(84vw, 342px) !important; height: min(84vw, 342px) !important;
+  border-radius: 28px !important;
+}
+html.is-mobile .right-panel-cover { box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4); }
+html.is-mobile .right-panel-title { font-size: calc(22px * var(--font-scale, 1)) !important; font-weight: 600 !important; letter-spacing: -0.2px; }
+html.is-mobile .right-panel-artist { font-size: calc(14px * var(--font-scale, 1)) !important; }
+
+/* the controls: a wide rounded play button, previous and next in tinted squares, shuffle and repeat plain */
+/* its wrapper is as wide as the playing shape, so the morph never pushes Previous and Next aside */
+html.is-mobile body.np-open .play-pause-wrapper { width: 92px !important; height: 72px !important; min-height: 72px !important; max-height: 72px !important; }
+html.is-mobile body.np-open .btn-play-pause {
+  width: 72px !important; height: 72px !important; min-height: 72px !important; max-height: 72px !important;
+  border-radius: 36px !important;
+}
+html.is-mobile body.np-open .btn-play-pause.playing { width: 92px !important; border-radius: 26px !important; }
+html.is-mobile body.np-open :is(#btn-prev, #btn-next) {
+  width: 56px !important; height: 52px !important;
+  border-radius: 18px !important;
+  background: var(--tonal-veil) !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+html.is-mobile body.np-open .playbar-right .btn-icon-pill { background: var(--tonal-veil) !important; }
+
+/* ---------- one set of corners ---------- */
+html.is-mobile :is(.sync-invite, .settings-card, .m3-group) { border-radius: var(--tonal-card-radius) !important; }
+html.is-mobile .sp-tile { border-radius: 14px !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.is-mobile .home-ambient-layer { transition: none; }
+}
