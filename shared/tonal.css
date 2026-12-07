@@ -3,8 +3,8 @@
    (--tonal-container) instead of solid accent blocks, cards and buttons share one set of corners, and Now
    Playing gives the cover and the play button more room.
    Loaded after styles.css (and, on phones, after mobile.css), so these rules win without touching the
-   thousands of lines they adjust. This first step is the phone layout; the desktop window keeps its look
-   until it has been checked the same way. */
+   thousands of lines they adjust. Phones (html.is-mobile) and the desktop window (html:not(.is-mobile))
+   each get their own section; what both share comes first. */
 
 :root {
   /* old Android WebViews have no color-mix(): they get the plain raised surface instead of the tint */
@@ -23,7 +23,13 @@
 
 /* ---------- calmer page ---------- */
 /* the cover's glow behind Discover stays, at half strength, so text over it reads as on a plain surface */
-html.is-mobile .home-ambient-layer.on { opacity: 0.45; }
+.home-ambient-layer.on { opacity: 0.45; }
+
+/* ---------- one set of corners ---------- */
+:is(.sync-invite, .settings-card, .m3-group) { border-radius: var(--tonal-card-radius) !important; }
+.sp-tile { border-radius: 14px !important; }
+
+/* ================= phones ================= */
 
 /* ---------- bottom navigation ---------- */
 html.is-mobile .sidebar { background: var(--md-sys-color-surface-container-low-solid, #1A1B1E) !important; }
@@ -62,10 +68,9 @@ html.is-mobile body:not(.np-open) .btn-play-pause.playing { border-radius: 16px 
 }
 html.is-mobile .cover-container,
 html.is-mobile .right-panel-cover,
-html.is-mobile .right-panel-cover-fallback {
-  width: min(84vw, 342px) !important; height: min(84vw, 342px) !important;
-  border-radius: 28px !important;
-}
+html.is-mobile .right-panel-cover-fallback { width: min(84vw, 342px) !important; height: min(84vw, 342px) !important; }
+/* not in vinyl mode, whose cover is a round disc */
+.cover-container:not(.vinyl-mode) :is(.right-panel-cover, .right-panel-cover-fallback) { border-radius: 28px !important; }
 html.is-mobile .right-panel-cover { box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4); }
 html.is-mobile .right-panel-title { font-size: calc(22px * var(--font-scale, 1)) !important; font-weight: 600 !important; letter-spacing: -0.2px; }
 html.is-mobile .right-panel-artist { font-size: calc(14px * var(--font-scale, 1)) !important; }
@@ -86,10 +91,38 @@ html.is-mobile body.np-open :is(#btn-prev, #btn-next) {
 }
 html.is-mobile body.np-open .playbar-right .btn-icon-pill { background: var(--tonal-veil) !important; }
 
-/* ---------- one set of corners ---------- */
-html.is-mobile :is(.sync-invite, .settings-card, .m3-group) { border-radius: var(--tonal-card-radius) !important; }
-html.is-mobile .sp-tile { border-radius: 14px !important; }
+/* ================= desktop window ================= */
+/* the side rail: a calmer surface, and the active item's pill tinted with its icon in the accent */
+html:not(.is-mobile) .sidebar { background: var(--md-sys-color-surface-container-low); }
+html:not(.is-mobile) .nav-active-indicator { background: var(--tonal-container-strong); }
+html:not(.is-mobile) .nav-item.active .nav-indicator { color: var(--md-sys-color-primary); }
+
+/* the player bar sits on the cover's tint, like the phone's mini player */
+html:not(.is-mobile) body:not(.mini) .playbar { background: var(--tonal-container) !important; }
+html:not(.is-mobile) body:not(.mini) :is(#btn-prev, #btn-next) {
+  width: 44px; height: 40px;
+  border-radius: 14px;
+  background: var(--tonal-veil);
+}
+html:not(.is-mobile) body:not(.mini) :is(#btn-shuffle, #btn-repeat) { background: transparent; }
+/* the bar's small icon buttons stay flat on the tint until hovered or switched on */
+html:not(.is-mobile) body:not(.mini) .playbar .btn-icon-pill:not(:hover):not(.active) { background: transparent; }
+
+/* Now Playing panel: a tinted top, and the cover fills the panel's width (up to 300px) */
+@supports (color: color-mix(in srgb, red 50%, transparent)) {
+  html:not(.is-mobile) .right-panel {
+    background: linear-gradient(180deg,
+      color-mix(in srgb, var(--md-sys-color-primary) 14%, var(--md-sys-color-surface-container-low)) 0%,
+      var(--md-sys-color-surface-container-low) 55%);
+  }
+}
+html:not(.is-mobile) :is(.cover-container, .right-panel-cover, .right-panel-cover-fallback) {
+  width: min(300px, calc(var(--right-panel-width, 340px) - 56px));
+  height: min(300px, calc(var(--right-panel-width, 340px) - 56px));
+}
+html:not(.is-mobile) .right-panel-cover { box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35); }
+html:not(.is-mobile) .right-panel-title { font-size: calc(19px * var(--font-scale, 1)); font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) {
-  html.is-mobile .home-ambient-layer { transition: none; }
+  .home-ambient-layer { transition: none; }
 }
