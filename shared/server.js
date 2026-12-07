@@ -34,6 +34,8 @@ const diskCache = require('./disk-cache');
 const { copyStreamToCache } = require('./cache-copy');
 const streamSource = require('./stream-source');
 const ytFast = require('./yt-fast');
+const { createRouteTable } = require('./route-table');
+/** @typedef {import('./route-table').RequestUrl} RequestUrl */
 // request headers yt-dlp would use for each media URL it resolved (#17), for the audio proxy
 const streamHeaders = new Map();
 function rememberStreamHeaders(/** @type {string | null | undefined} */ url, /** @type {Record<string, string> | undefined} */ headers) {
@@ -3019,7 +3021,7 @@ async function lookupYtmArtist(/** @type {string} */ id, /** @type {string} */ c
 }
 
 // other artists with the same name, for the chooser on the artist page
-async function handleArtistMatches(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {Omit<import('url').UrlWithParsedQuery, 'query' | 'pathname'> & { pathname: string, query: Record<string, string> }} */ parsedUrl) {
+async function handleArtistMatches(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
   const name = (parsedUrl.query.name || '').trim();
   const cacheKey = `artist-matches:${ytmArtist.nameKey(name)}`;
   let artists = getAlbumCache(cacheKey);
@@ -3596,7 +3598,7 @@ async function fetchProxiedImage(/** @type {string} */ target) {
   }
 }
 
-async function handleImageProxy(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {Omit<import('url').UrlWithParsedQuery, 'query' | 'pathname'> & { pathname: string, query: Record<string, string> }} */ parsedUrl) {
+async function handleImageProxy(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
   const target = String(parsedUrl.query.url || '');
   const artist = String(parsedUrl.query.artist || '').slice(0, 200);
   const title = String(parsedUrl.query.title || '').slice(0, 300);
@@ -3665,7 +3667,7 @@ function queueLocalCovers(/** @type {string[]} */ ids) {
   if (localCoverQueue.length) processLocalCovers().catch(() => {});
 }
 
-function handleLocalCover(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {Omit<import('url').UrlWithParsedQuery, 'query' | 'pathname'> & { pathname: string, query: Record<string, string> }} */ parsedUrl) {
+function handleLocalCover(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
   const id = String(parsedUrl.query.id || '');
   const file = /^[\w-]{1,64}$/.test(id) && libraryItem(id) ? localCoverPath(id) : '';
   if (!file || !fs.existsSync(file)) {
@@ -4124,7 +4126,7 @@ async function handleDownload(/** @type {import('http').IncomingMessage} */ req,
   }
 }
 
-async function handleEncode(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {Omit<import('url').UrlWithParsedQuery, 'query' | 'pathname'> & { pathname: string, query: Record<string, string> }} */ parsedUrl) {
+async function handleEncode(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
   const title = parsedUrl.query.title || 'untitled';
   const artist = parsedUrl.query.artist || 'unknown artist';
   const format = parsedUrl.query.format || 'mp3';
@@ -6088,7 +6090,7 @@ function fetchItunesJson(/** @type {string} */ url) {
   });
 }
 
-async function handleAlbumSearch(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {Omit<import('url').UrlWithParsedQuery, 'query' | 'pathname'> & { pathname: string, query: Record<string, string> }} */ parsedUrl) {
+async function handleAlbumSearch(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
   const q = (parsedUrl.query.q || '').trim();
 
   if (!q) {
@@ -6229,7 +6231,7 @@ async function handleAlbumSearch(/** @type {import('http').IncomingMessage} */ r
   }
 }
 
-async function handleArtistAlbums(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {Omit<import('url').UrlWithParsedQuery, 'query' | 'pathname'> & { pathname: string, query: Record<string, string> }} */ parsedUrl) {
+async function handleArtistAlbums(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
   const name = (parsedUrl.query.name || '').trim();
   if (!name) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -6397,7 +6399,7 @@ async function findItunesAlbum(/** @type {string} */ title, /** @type {string} *
   return hit ? lookupItunesAlbum(String(hit.collectionId)) : null;
 }
 
-async function handleAlbumTracks(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {Omit<import('url').UrlWithParsedQuery, 'query' | 'pathname'> & { pathname: string, query: Record<string, string> }} */ parsedUrl) {
+async function handleAlbumTracks(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
   const id = (parsedUrl.query.id || '').trim();
   const title = (parsedUrl.query.title || '').trim();
   const artist = (parsedUrl.query.artist || '').trim();
@@ -6521,7 +6523,7 @@ async function handleTrending(/** @type {import('http').IncomingMessage} */ req,
 /** @type {{ data: { title: string, tracks: Partial<UrielTrack>[] } | null, expires: number, promise?: Promise<HotPicksOutcome> }} */
 let hotPicksCache = { data: null, expires: 0 };
 
-async function handleHotPicks(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {Omit<import('url').UrlWithParsedQuery, 'query' | 'pathname'> & { pathname: string, query: Record<string, string> }} */ parsedUrl) {
+async function handleHotPicks(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
   const limit = Math.max(1, Math.min(25, parseInt(parsedUrl.query.limit || '12', 10) || 12));
 
   if (hotPicksCache.promise) {
@@ -7053,6 +7055,875 @@ async function handleYandexImport(/** @type {import('http').IncomingMessage} */ 
   }
 }
 
+// ---- the routes: one function each, found through the table below (route-table.js) ----
+
+async function routeAudioOutputInfo(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const info = await getSystemAudioOutputInfo();
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  return res.end(JSON.stringify(info));
+}
+
+async function routeTranslate(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  let body = '';
+  req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
+  req.on('end', () => {
+    const payload = safeJsonParse(body, {});
+    const raw = payload.texts || payload.lines || [];
+    // a null or number among the lines used to throw outside any handler and leave the request hanging
+    const texts = Array.isArray(raw) ? raw.map((t) => (typeof t === 'string' ? t : t == null ? '' : String(t))) : [];
+    const targetLang = typeof (payload.targetLang || payload.to) === 'string' ? (payload.targetLang || payload.to) : 'en';
+    handleTranslate(req, res, texts, targetLang).catch((e) => {
+      if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false, error: e.message }));
+    });
+  });
+  return;
+}
+
+async function routeI18nBatch(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const reply = (/** @type {HttpOutcome} */ r) => { res.writeHead(r.status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(r.body)); };
+  if (req.method === 'GET') return reply(i18nAll(parsedUrl.query.target));
+  if (req.method !== 'POST') { res.writeHead(405); return res.end(); }
+  let body = '';
+  req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
+  req.on('end', () => {
+    const payload = safeJsonParse(body, {}) || {};
+    handleI18nBatch(payload.target || payload.targetLang || payload.to, payload.texts).then(reply, (e) => {
+      if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false, error: e.message }));
+    });
+  });
+  return;
+}
+
+async function routeState(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  let body = '';
+  req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
+  req.on('end', () => {
+    try {
+      const state = JSON.parse(body);
+      currentAppState = state;
+      broadcastSSE(state);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: true }));
+    } catch (e) {
+      res.writeHead(400); res.end();
+    }
+  });
+  return;
+}
+
+async function routeLyricsStream(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache',
+    'Connection': 'keep-alive',
+    'Access-Control-Allow-Origin': '*'
+  });
+  sseClients.add(res);
+  res.write(`data: ${JSON.stringify(currentAppState)}\n\n`);
+  req.on('close', () => sseClients.delete(res));
+  return;
+}
+
+async function routeDownload(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const trackUrl = parsedUrl.query.url || '';
+  const trackId = parsedUrl.query.id || '';
+  const streamUrl = parsedUrl.query.streamUrl || '';
+  const title = parsedUrl.query.title || '';
+  const artist = parsedUrl.query.artist || '';
+  const format = parsedUrl.query.format || 'mp3';
+  const quality = parsedUrl.query.quality || '0';
+  let start = null;
+  if (parsedUrl.query.start !== undefined && parsedUrl.query.start !== '') {
+    const n = parseFloat(parsedUrl.query.start);
+    if (!isNaN(n)) start = Math.max(0, n);
+  }
+  let end = null;
+  if (parsedUrl.query.end !== undefined && parsedUrl.query.end !== '') {
+    const n = parseFloat(parsedUrl.query.end);
+    if (!isNaN(n)) end = Math.max(0, n);
+  }
+  return handleDownload(req, res, trackUrl, title, artist, format, quality, start, end, trackId, streamUrl);
+}
+
+async function routeEncode(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  return handleEncode(req, res, parsedUrl);
+}
+
+async function routeSpotifyImport(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const spotifyUrl = parsedUrl.query.url || '';
+  return handleSpotifyImport(req, res, spotifyUrl);
+}
+
+async function routeAppleImport(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const appleUrl = parsedUrl.query.url || '';
+  return handleAppleImport(req, res, appleUrl);
+}
+
+async function routePlaylistImport(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const playlistUrl = parsedUrl.query.url || '';
+  return handlePlaylistImport(req, res, playlistUrl);
+}
+
+async function routeYandexImport(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  return handleYandexImport(req, res, parsedUrl.query.url || '');
+}
+
+async function routeLastfm(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  return handleLastFmRoute(req, res, parsedUrl.pathname);
+}
+
+async function routeAlbumsSearch(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  return handleAlbumSearch(req, res, parsedUrl);
+}
+
+async function routeArtistAlbums(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  return handleArtistAlbums(req, res, parsedUrl);
+}
+
+async function routeAlbumTracks(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  return handleAlbumTracks(req, res, parsedUrl);
+}
+
+async function routeTrending(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  return handleTrending(req, res);
+}
+
+async function routeHot(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  return handleHotPicks(req, res, parsedUrl);
+}
+
+async function routeSpotifyAuthStart(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  loadSpotifyAuth();
+  spotifyAuthLoaded = true;
+  const clientId = parsedUrl.query.clientId || '';
+  if (!/^[a-f0-9]{32}$/i.test(clientId)) {
+    res.writeHead(400, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ success: false, error: 'Invalid Client ID' }));
+  }
+  const verifier = crypto.randomBytes(48).toString('base64url');
+  const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+  const state = crypto.randomBytes(16).toString('hex');
+  spotifyAuth = { verifier, state, clientId, token: '', refreshToken: '', expiresAt: 0 };
+  spotifyAuthError = '';
+  const redirectUri = getSpotifyRedirectUri();
+  const authUrl = `https://accounts.spotify.com/authorize?response_type=code&client_id=${encodeURIComponent(clientId)}&scope=${encodeURIComponent(SPOTIFY_SCOPES)}&redirect_uri=${encodeURIComponent(redirectUri)}&state=${encodeURIComponent(state)}&code_challenge_method=S256&code_challenge=${encodeURIComponent(challenge)}`;
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  return res.end(JSON.stringify({ success: true, url: authUrl, redirectUri }));
+}
+
+async function routeSpotifyCallback(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const code = parsedUrl.query.code;
+  const state = parsedUrl.query.state;
+  const errParam = parsedUrl.query.error;
+  if (!spotifyAuth.state || !state || state !== spotifyAuth.state) {
+    res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
+    return res.end('<!DOCTYPE html><html><body><p>Invalid Spotify login session.</p></body></html>');
+  }
+  if (errParam || !code) {
+    spotifyAuthError = errParam === 'access_denied' ? 'Spotify authorization was denied.' : 'Spotify login failed. Check the Client ID, allowed account and redirect URI.';
+    spotifyAuth.state = '';
+    res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
+    return res.end('<!DOCTYPE html><html><body><p>Spotify login failed. Return to Uriel for details.</p></body></html>');
+  }
+  const redirectUri = getSpotifyRedirectUri();
+  try {
+    const session = spotifyAuth;
+    const tokenResult = await requestSpotifyToken({ grant_type: 'authorization_code', code, redirect_uri: redirectUri, client_id: spotifyAuth.clientId, code_verifier: spotifyAuth.verifier });
+    if (spotifyAuth !== session) {
+      res.writeHead(409, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end('<!DOCTYPE html><html><body><p>Spotify login session changed. Return to Uriel and try again.</p></body></html>');
+    }
+    spotifyAuth.state = '';
+    if (tokenResult.status >= 200 && tokenResult.status < 300 && typeof tokenResult.data?.access_token === 'string' && tokenResult.data.access_token) {
+      spotifyAuth.token = tokenResult.data.access_token;
+      spotifyAuth.refreshToken = typeof tokenResult.data.refresh_token === 'string' ? tokenResult.data.refresh_token : '';
+      const expiresIn = tokenResult.data.expires_in;
+      spotifyAuth.expiresAt = Date.now() + (typeof expiresIn === 'number' && Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : 3600) * 1000;
+      if (!spotifyAuth.refreshToken) spotifyAuthError = 'Spotify did not provide a refresh token; reconnect when this session expires.';
+      else if (!saveSpotifyAuth()) spotifyAuthError = 'Spotify login could not be saved securely; reconnect after restarting Uriel.';
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end('<!DOCTYPE html><html><body><p>Uriel is connected to Spotify. You can close this tab.</p></body></html>');
+    } else {
+      const reason = tokenResult.data?.error_description || tokenResult.data?.error || `HTTP ${tokenResult.status}`;
+      spotifyAuthError = `Spotify token exchange failed: ${reason}`;
+      res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end('<!DOCTYPE html><html><body><p>Spotify login failed. Return to Uriel for details.</p></body></html>');
+    }
+  } catch (err) {
+    spotifyAuth.state = '';
+    spotifyAuthError = `Could not reach Spotify: ${errMessage(err)}`;
+    res.writeHead(500, { 'Content-Type': 'text/html; charset=utf-8' });
+    return res.end('<!DOCTYPE html><html><body><p>Spotify login failed. Return to Uriel for details.</p></body></html>');
+  }
+}
+
+async function routeSpotifyStatus(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  loadSpotifyAuth();
+  if (spotifyAuth.refreshToken) {
+    try { await getSpotifyAccessToken(); }
+    catch (e) { spotifyAuthError = errMessage(e); }
+  }
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  return res.end(JSON.stringify({ connected: Boolean(spotifyAuth.token && (!spotifyAuth.expiresAt || Date.now() < spotifyAuth.expiresAt)), error: spotifyAuthError }));
+}
+
+async function routeSpotifyLogout(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  try { clearStoredSpotifyAuth(); }
+  catch (e) {
+    res.writeHead(500, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ success: false, error: 'Could not remove saved Spotify login' }));
+  }
+  spotifyAuth = { verifier: '', state: '', clientId: '', token: '', refreshToken: '', expiresAt: 0 };
+  spotifyAuthError = '';
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  return res.end(JSON.stringify({ success: true }));
+}
+
+async function routeSpotifyLibrary(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  return handleSpotifyLibrary(req, res, parsedUrl.query);
+}
+
+async function routeSearch(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const q = parsedUrl.query.q || '';
+  const platform = parsedUrl.query.platform || 'youtube';
+  const limit = Math.max(1, Math.min(50, parseInt(parsedUrl.query.limit || '20', 10) || 20));
+  return handleSearch(req, res, q, platform, limit);
+}
+
+async function routeVibe(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  let body = '';
+  req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
+  req.on('end', () => {
+    const payload = safeJsonParse(body, {});
+    handleVibeRecommendations(req, res, payload);
+  });
+  return;
+}
+
+async function routeRadio(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  let body = '';
+  req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
+  req.on('end', () => handleSongRadio(req, res, safeJsonParse(body, {})));
+  return;
+}
+
+async function routeDiscover(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  let body = '';
+  req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
+  req.on('end', async () => {
+    const payload = safeJsonParse(body, {});
+    try {
+      const data = await buildDiscover(Array.isArray(payload.history) ? payload.history : [], Array.isArray(payload.favorites) ? payload.favorites : []);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: true, ...data }));
+    } catch (e) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false, error: errMessage(e) }));
+    }
+  });
+  return;
+}
+
+async function routeArtist(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const name = parsedUrl.query.name || '';
+  if (!name) {
+    res.writeHead(400, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ success: false, error: 'Missing artist name' }));
+  }
+  const info = await fetchArtistInfo(name, parsedUrl.query.id || '', parsedUrl.query.video || '');
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  return res.end(JSON.stringify({ success: true, artist: info }));
+}
+
+async function routeArtistMatches(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  return handleArtistMatches(req, res, parsedUrl);
+}
+
+async function routePrefetch(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const trackUrl = parsedUrl.query.url || '';
+  const trackId = parsedUrl.query.id || '';
+  const platform = parsedUrl.query.platform || 'youtube';
+  const q = parsedUrl.query;
+  prefetchTrack(trackUrl, trackId, platform, q.title ? { title: q.title, artist: q.artist || '', duration: Number(q.duration) || 0, thumbnail: q.thumbnail || '' } : null, q.next === '1' ? 'normal' : 'background');
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  return res.end(JSON.stringify({ success: true }));
+}
+
+// which songs of a list are on this device already (a downloaded file, or the offline cache): the album
+// page's Download button (#19) skips them and says so
+async function routeDownloadProgress(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  return res.end(JSON.stringify(downloadProgress.get(cleanTrackId(String(parsedUrl.query.id || ''))) || {}));
+}
+
+async function routeDownloadedStatus(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  let body = '';
+  req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
+  req.on('end', async () => {
+    const payload = safeJsonParse(body, {});
+    const tracks = (Array.isArray(payload.tracks) ? payload.tracks : []).slice(0, 500);
+    try {
+      const downloaded = await Promise.all(tracks.map(async (/** @type {Partial<UrielTrack> | null} */ t) => {
+        if (!t || typeof t !== 'object') return false;
+        const title = typeof t.title === 'string' ? t.title : '';
+        const artist = typeof t.artist === 'string' ? t.artist : '';
+        if (await isDownloaded(title, artist, cleanTrackId(typeof t.id === 'string' ? t.id : ''))) return true;
+        // the same song already on the device (Music folder, phone library) is not downloaded again either
+        if (findLocalSong(title, artist, t.duration)) return true;
+        // "Download all" (#29) only skips songs that are in the Downloads folder, not ones merely cached
+        if (payload.filesOnly) return false;
+        const id = cleanTrackId(typeof t.id === 'string' ? t.id : '');
+        return !!(id && await findCachedFile(id));
+      }));
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: true, downloaded, localVersion: localSongsVersion }));
+    } catch (e) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false, error: errMessage(e) }));
+    }
+  });
+  return;
+}
+
+async function routeCheckCache(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const trackId = parsedUrl.query.id || '';
+  const cleanId = cleanTrackId(trackId);
+  const cachedFile = await findCachedFile(cleanId);
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  return res.end(JSON.stringify({ 
+    cached: !!cachedFile, 
+    streamUrl: cachedFile ? withToken(`${serverOrigin()}/api/local-track?id=${encodeURIComponent(cleanId)}`) : null 
+  }));
+}
+
+async function routeToolsStatus(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  return res.end(JSON.stringify(require('../desktop/tools').toolsStatus()));
+}
+
+async function routeToolsInstall(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  require('../desktop/tools').ensureTools().catch(() => {});
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  return res.end(JSON.stringify({ started: true }));
+}
+
+async function routeStreamInfo(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const trackUrl = parsedUrl.query.url || '';
+  const trackId = parsedUrl.query.id || '';
+  const platform = parsedUrl.query.platform || 'youtube';
+  const title = parsedUrl.query.title || '';
+  const artist = parsedUrl.query.artist || '';
+  // a number: as text it went on into the saved song details ("239")
+  const duration = Number(parsedUrl.query.duration) || 0;
+  const thumbnail = parsedUrl.query.thumbnail || '';
+  return handleStreamInfo(req, res, trackUrl, trackId, platform, title, artist, duration, thumbnail, parsedUrl.query.fresh === '1', parsedUrl.query.localOnly === '1');
+}
+
+async function routeLocalTrack(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const trackId = parsedUrl.query.id || '';
+  return handleLocalTrack(req, res, trackId);
+}
+
+// how many times a song was played on Last.fm, for the Plays column of the song table
+async function routePlayCount(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const artist = String(parsedUrl.query.artist || '').replace(/\s*-\s*Topic$/i, '').trim();
+  const title = String(parsedUrl.query.title || '').trim();
+  let plays = 0;
+  if (artist && title) {
+    try {
+      const data = await lastfmGet({ method: 'track.getInfo', artist, track: title });
+      plays = Number(data && data.track && data.track.playcount) || 0;
+    } catch (e) {}
+  }
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  return res.end(JSON.stringify({ plays }));
+}
+
+async function routeDownloadedTrack(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const name = parsedUrl.query.name || '';
+  return handleDownloadedTrack(req, res, name);
+}
+
+async function routeLibraryAdd(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  let body = '';
+  req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
+  req.on('end', () => {
+    try {
+      const payload = JSON.parse(body || '{}');
+      const items = Array.isArray(payload.items) ? payload.items : [];
+      const fileRegex = /^local_[a-f0-9]{12}\.[a-z0-9]+$/;
+      let addedCount = 0;
+      for (const item of items) {
+        // "__proto__" as a key would replace the index's prototype instead of adding a track
+        if (!item || typeof item.id !== 'string' || !item.id || item.id === '__proto__' || typeof item.file !== 'string') continue;
+        if (!fileRegex.test(item.file)) continue;
+        const fullPath = path.join(LIBRARY_DIR, item.file);
+        if (!fs.existsSync(fullPath)) continue;
+
+        let rawName = String(item.name || '').trim();
+        let cleanName = rawName.replace(/^\d+(?:[.\s-]+)\s*/, '').trim() || rawName || 'Untitled';
+
+        const dashIdx = cleanName.indexOf(' - ');
+        let artist = 'Unknown artist';
+        let title = cleanName;
+        if (dashIdx !== -1) {
+          artist = cleanName.slice(0, dashIdx).trim() || 'Unknown artist';
+          title = cleanName.slice(dashIdx + 3).trim() || cleanName;
+        }
+
+        libraryIndex[item.id] = {
+          id: item.id,
+          file: item.file,
+          ext: item.ext || path.extname(item.file).slice(1).toLowerCase(),
+          title: title,
+          artist: artist,
+          duration: 0,
+          addedAt: Date.now()
+        };
+        addedCount++;
+      }
+      saveLibraryIndex();
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: true, count: addedCount }));
+    } catch (err) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false, error: errMessage(err) }));
+    }
+  });
+  return;
+}
+
+async function routeLibraryUpdate(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  let body = '';
+  req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
+  req.on('end', () => {
+    try {
+      const payload = JSON.parse(body || '{}');
+      const { id, duration } = payload;
+      // own keys only: id "__proto__" used to write `duration` onto Object.prototype for the whole process
+      if (typeof id === 'string' && hasOwn(libraryIndex, id) && typeof duration === 'number' && !isNaN(duration)) {
+        libraryIndex[id].duration = duration;
+        saveLibraryIndex();
+      } else if (libraryItem(id) && typeof duration === 'number' && duration > 0) {
+        deviceIndex[id].duration = duration;
+        deviceMusic.durations[id] = duration;
+        saveDeviceMusic();
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: true }));
+    } catch (err) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false, error: errMessage(err) }));
+    }
+  });
+  return;
+}
+
+// Settings → Local files: whether music on the device is found, and where it is looked for
+async function routeDeviceMusic(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const answer = () => {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
+      success: true,
+      enabled: deviceMusic.enabled,
+      count: deviceMusic.enabled ? Object.keys(deviceIndex).filter((id) => !hasOwn(libraryIndex, id)).length : 0,
+      hidden: deviceMusic.hidden.length,
+      // changes when the songs on the device do (local-match.js): the page asks about "offline" again
+      localVersion: localSongsVersion,
+      folders: STREAM_VIA_CACHE ? [] : deviceFolders().map((f) => f.dir),
+    }));
+  };
+  if (req.method !== 'POST') return answer();
+  let body = '';
+  req.on('data', (/** @type {Buffer} */ chunk) => { body += chunk; if (body.length > 4096) req.destroy(); });
+  req.on('end', async () => {
+    const payload = safeJsonParse(body, {});
+    if (typeof payload.enabled === 'boolean') deviceMusic.enabled = payload.enabled;
+    // "Show removed songs again"
+    if (payload.unhide === true) deviceMusic.hidden = [];
+    saveDeviceMusic();
+    try { await rescanDeviceMusic(); } catch (e) {}
+    answer();
+  });
+  return;
+}
+
+async function routeLibrary(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  // imported songs first (newest first), then the ones found on the device, by artist and title
+  const found = deviceMusic.enabled ? Object.values(deviceIndex).filter((d) => !hasOwn(libraryIndex, d.id))
+    .sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0) || String(a.artist).localeCompare(String(b.artist)) || String(a.title).localeCompare(String(b.title))) : [];
+  const items = Object.values(libraryIndex).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)).concat(found);
+  queueLocalCovers(items.map(item => item.id));
+  const list = items.map(item => ({
+      id: item.id,
+      platform: 'local',
+      title: item.title,
+      artist: item.artist,
+      album: item.album || '',
+      duration: Number(item.duration) || 0,
+      addedAt: Number(item.addedAt) || 0,
+      // 'imported' (copied into Uriel) or where a found song is: 'music', 'downloads', 'device', 'files'
+      source: item.source || 'imported',
+      thumbnail: fs.existsSync(localCoverPath(item.id)) ? withToken(`${serverOrigin()}/api/local-cover?id=${encodeURIComponent(item.id)}`) : ''
+    }));
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  return res.end(JSON.stringify(list));
+}
+
+async function routeLocalCover(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  return handleLocalCover(req, res, parsedUrl);
+}
+
+async function routeLibraryFile(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const trackId = parsedUrl.query.id || '';
+  return handleLibraryFile(req, res, trackId);
+}
+
+async function routeLibraryRemove(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  let body = '';
+  req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
+  req.on('end', () => {
+    try {
+      const payload = JSON.parse(body || '{}');
+      const id = payload.id || parsedUrl.query.id || '';
+      if (typeof id === 'string' && hasOwn(libraryIndex, id)) {
+        const item = libraryIndex[id];
+        if (item.file) {
+          const fullPath = path.join(LIBRARY_DIR, item.file);
+          try {
+            if (fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
+          } catch (e) {}
+        }
+        delete libraryIndex[id];
+        saveLibraryIndex();
+      } else if (libraryItem(id)) {
+        // a song found on the device: never deleted, only left out of the library from now on
+        if (!deviceMusic.hidden.includes(id)) deviceMusic.hidden.push(id);
+        delete deviceIndex[id];
+        localMatchIndex = null;
+        localSongsVersion++;
+        saveDeviceMusic();
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: true }));
+    } catch (err) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false, error: errMessage(err) }));
+    }
+  });
+  return;
+}
+
+async function routeImageProxy(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  return handleImageProxy(req, res, parsedUrl);
+}
+
+async function routeLocalThumbnail(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const trackId = parsedUrl.query.id || '';
+  const cleanId = cleanTrackId(trackId);
+  const thumbPath = path.join(THUMBNAILS_DIR, `${cleanId}.jpg`);
+  if (fs.existsSync(thumbPath)) {
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000' });
+    return streamFileToResponse(fs.createReadStream(thumbPath), res);
+  }
+  res.writeHead(404);
+  return res.end('Thumbnail not cached');
+}
+
+// Automatic backups (backup.js): one file a day per profile in the data folder, the newest few kept. They are
+// files, so they are still there when the saved lists (the page's own storage) are lost.
+async function routeAutoBackups(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const profile = parsedUrl.query.profile || '';
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(profile)) {
+    res.writeHead(400, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ success: false, error: 'bad profile' }));
+  }
+  const dir = path.join(BACKUPS_DIR, profile);
+  const names = async () => { try { return (await fs.promises.readdir(dir)).filter((n) => backupCore.AUTO_NAME.test(n)).sort().reverse(); } catch (e) { return []; } };
+  if (parsedUrl.pathname === '/api/auto-backups') {
+    const backups = [];
+    for (const name of await names()) {
+      try { backups.push({ name, day: backupCore.autoBackupDay(name), size: (await fs.promises.stat(path.join(dir, name))).size }); } catch (e) {}
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ success: true, backups }));
+  }
+  if (req.method === 'POST') {
+    const name = backupCore.autoBackupName(parsedUrl.query.day || '');
+    if (!backupCore.AUTO_NAME.test(name)) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ success: false, error: 'bad day' }));
+    }
+    /** @type {Buffer[]} */
+    const chunks = [];
+    let size = 0;
+    req.on('data', (/** @type {Buffer} */ chunk) => {
+      if (res.writableEnded) return;
+      size += chunk.length;
+      if (size > AUTO_BACKUP_MAX_BYTES) { res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'backup too large' })); req.resume(); return; }
+      chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
+    });
+    req.on('end', async () => {
+      if (res.writableEnded) return;
+      try {
+        const text = Buffer.concat(chunks).toString('utf8');
+        if (JSON.parse(text).kind !== 'uriel-backup') throw new Error('not a backup');
+        await fs.promises.mkdir(dir, { recursive: true });
+        const file = path.join(dir, name);
+        // A day's backup is written once. The app asks again the same day only when it has forgotten that it
+        // saved (its storage was lost), and what it has then must not replace what it had this morning.
+        if (!fs.existsSync(file)) {
+          // written beside and renamed into place, so a crash halfway never leaves half a backup under a good name
+          await fs.promises.writeFile(`${file}.tmp`, text, 'utf-8');
+          await fs.promises.rename(`${file}.tmp`, file);
+        }
+        for (const old of backupCore.autoBackupsToDrop(await names())) await fs.promises.unlink(path.join(dir, old)).catch(() => {});
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: true, name, kept: (await names()).length }));
+      } catch (e) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: errMessage(e) }));
+      }
+    });
+    return;
+  }
+  const name = parsedUrl.query.name || '';
+  if (!backupCore.AUTO_NAME.test(name)) {
+    res.writeHead(400, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ success: false, error: 'bad name' }));
+  }
+  try {
+    const text = await fs.promises.readFile(path.join(dir, name), 'utf-8');
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(text);
+  } catch (e) {
+    res.writeHead(404, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ success: false, error: 'no such backup' }));
+  }
+}
+
+async function routeOfflineLibrary(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const tracks = [];
+  let totalBytes = 0;
+  try {
+    const files = await fs.promises.readdir(CACHE_DIR);
+    const audioExtRegex = /\.(opus|webm|m4a|mp3|aac)$/i;
+    for (const file of files) {
+      if (audioExtRegex.test(file) && !file.includes('.temp.')) {
+        const cleanId = file.replace(audioExtRegex, '');
+        const stat = await fs.promises.stat(path.join(CACHE_DIR, file));
+        totalBytes += stat.size;
+        const meta = trackMetadataIndex[cleanId] || {};
+        tracks.push({
+          id: meta.id || cleanId,
+          cleanId: cleanId,
+          title: meta.title || cleanId,
+          artist: meta.artist || 'Unknown artist',
+          duration: meta.duration || 0,
+          thumbnail: meta.thumbnail || '',
+          localThumbnail: fs.existsSync(path.join(THUMBNAILS_DIR, `${cleanId}.jpg`)) ? withToken(`${serverOrigin()}/api/local-thumbnail?id=${cleanId}`) : (meta.thumbnail || ''),
+          platform: meta.platform || 'youtube',
+          fileSize: stat.size,
+          lastPlayed: meta.lastPlayed || stat.mtimeMs
+        });
+      }
+    }
+  } catch (e) {}
+  // the restore dialog (Settings → Storage) also lists the songs in the Downloads folder: they outlive a wiped
+  // library too. Their names are "Artist - Title", and the song each was saved from is known for newer ones.
+  const downloads = [];
+  if (parsedUrl.query.downloads === '1') {
+    const have = new Set(tracks.map((t) => t.id));
+    for (const file of (await buildDownloadsIndex()).values()) {
+      const id = downloadIds[file.toLowerCase()] || '';
+      if (id && have.has(id)) continue;
+      const base = file.slice(0, file.length - path.extname(file).length);
+      const cut = base.indexOf(' - ');
+      const artist = cut > 0 ? base.slice(0, cut).trim() : '';
+      downloads.push({ id, title: (cut > 0 ? base.slice(cut + 3) : base).trim(), artist: /^unknown artist$/i.test(artist) ? '' : artist, download: file });
+    }
+  }
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  return res.end(JSON.stringify({ success: true, count: tracks.length, totalBytes, tracks, downloads }));
+}
+
+async function routeOfflineDelete(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const trackId = parsedUrl.query.id || '';
+  const cleanId = cleanTrackId(trackId);
+  const audioPath = await findCachedFile(cleanId);
+  const thumbPath = path.join(THUMBNAILS_DIR, `${cleanId}.jpg`);
+  try { if (audioPath && fs.existsSync(audioPath)) await fs.promises.unlink(audioPath); } catch (e) {}
+  try { if (fs.existsSync(thumbPath)) await fs.promises.unlink(thumbPath); } catch (e) {}
+  delete trackMetadataIndex[cleanId];
+  try { writeJsonFile(METADATA_PATH, trackMetadataIndex); } catch (e) {}
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  return res.end(JSON.stringify({ success: true }));
+}
+
+// apply=1: the user just changed it, so it applies now. Otherwise it applies after the next finished download,
+// so opening the app never deletes anything by itself.
+async function routeCacheLimit(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const mb = Number(parsedUrl.query.mb);
+  if (!Number.isFinite(mb) || mb < 0) {
+    res.writeHead(400, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ success: false, error: 'bad limit' }));
+  }
+  cacheLimitBytes = mb * 1024 * 1024;
+  if (parsedUrl.query.apply === '1') await enforceCacheLimit();
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  return res.end(JSON.stringify({ success: true }));
+}
+
+async function routeClearOfflineLibrary(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  try {
+    const files = await fs.promises.readdir(CACHE_DIR);
+    const audioExtRegex = /\.(opus|webm|m4a|mp3|aac)$/i;
+    for (const file of files) {
+      if (audioExtRegex.test(file)) {
+        try { await fs.promises.unlink(path.join(CACHE_DIR, file)); } catch (e) {}
+      }
+    }
+    const thumbFiles = await fs.promises.readdir(THUMBNAILS_DIR);
+    for (const file of thumbFiles) {
+      try { await fs.promises.unlink(path.join(THUMBNAILS_DIR, file)); } catch (e) {}
+    }
+    trackMetadataIndex = {};
+    try { writeJsonFile(METADATA_PATH, trackMetadataIndex); } catch (e) {}
+  } catch (e) {}
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  return res.end(JSON.stringify({ success: true }));
+}
+
+async function routeAudioProxy(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const targetUrl = parsedUrl.query.url || '';
+  return handleAudioProxy(req, res, targetUrl);
+}
+
+async function routeSaveCustomLyrics(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const title = parsedUrl.query.title || '';
+  const artist = parsedUrl.query.artist || '';
+  return handleSaveCustomLyrics(req, res, title, artist);
+}
+
+async function routeLyrics(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const title = parsedUrl.query.title || '';
+  const artist = parsedUrl.query.artist || '';
+  const allowOnline = parsedUrl.query.online !== '0';
+  const duration = Number(parsedUrl.query.duration) || 0;
+  const source = parsedUrl.query.source === 'genius' ? 'genius' : 'lrclib';
+  return handleLyrics(req, res, title, artist, allowOnline, duration, source);
+}
+
+// who wrote, composed and produced the song (Now playing), from the same Kugou lookup as its lyrics
+async function routeCredits(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const title = parsedUrl.query.title || '';
+  const artist = parsedUrl.query.artist || '';
+  const key = `${artist}:${title}`;
+  if (!kugouCredits.has(key)) {
+    try { await fetchKugouLyrics(title, artist, Number(parsedUrl.query.duration) || 0); } catch (e) {}
+    if (!kugouCredits.has(key)) kugouCredits.set(key, {}); // nothing found: not asked again for this song
+  }
+  const credits = kugouCredits.get(key) || {};
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  return res.end(JSON.stringify({ success: Object.keys(credits).length > 0, credits }));
+}
+
+// Settings → Proxy → Test: can the proxy be reached, and how fast
+async function routeProxyTest(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  let u = null;
+  try { u = new URL(String(parsedUrl.query.url || '')); } catch (e) {}
+  const port = u ? Number(u.port) || (u.protocol === 'https:' ? 443 : 80) : 0;
+  const started = Date.now();
+  const ok = await new Promise((resolve) => {
+    if (!u || !/^(https?|socks[45]):$/.test(u.protocol)) return resolve(false);
+    const sock = require('net').connect({ host: u.hostname, port, timeout: 4000 });
+    const done = (/** @type {boolean} */ v) => { try { sock.destroy(); } catch (e) {} resolve(v); };
+    sock.on('connect', () => done(true));
+    sock.on('timeout', () => done(false));
+    sock.on('error', () => done(false));
+  });
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  return res.end(JSON.stringify({ success: ok, ms: ok ? Date.now() - started : null }));
+}
+
+// word timings for karaoke (Settings → Word-by-word source), lined up with the lyrics by app.js
+async function routeLyricsWords(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
+  const title = parsedUrl.query.title || '';
+  const artist = parsedUrl.query.artist || '';
+  const duration = Number(parsedUrl.query.duration) || 0;
+  let lines = null;
+  try { lines = await fetchNetEaseWords(title, artist, duration); } catch (e) {}
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  return res.end(JSON.stringify({ success: !!(lines && lines.length), lines: lines || [] }));
+}
+
+// Every route the server answers: its path (or a path prefix), the one method it takes when it takes only one, and
+// its handler. Anything else is a 404.
+const routes = createRouteTable([
+  { path: '/api/audio-output-info', method: 'GET', handle: routeAudioOutputInfo },
+  { path: '/api/translate', method: 'POST', handle: routeTranslate },
+  { path: '/api/i18n-batch', handle: routeI18nBatch },
+  { path: '/api/state', method: 'POST', handle: routeState },
+  { path: '/api/lyrics-stream', handle: routeLyricsStream },
+  { path: '/api/download', handle: routeDownload },
+  { path: '/api/encode', method: 'POST', handle: routeEncode },
+  { path: '/api/spotify-import', handle: routeSpotifyImport },
+  { path: '/api/apple-import', handle: routeAppleImport },
+  { path: '/api/playlist-import', handle: routePlaylistImport },
+  { path: '/api/yandex-import', handle: routeYandexImport },
+  { prefix: '/api/lastfm/', handle: routeLastfm },
+  { path: '/api/albums/search', handle: routeAlbumsSearch },
+  { path: '/api/artist-albums', handle: routeArtistAlbums },
+  { path: '/api/album-tracks', handle: routeAlbumTracks },
+  { path: '/api/trending', handle: routeTrending },
+  { path: '/api/hot', handle: routeHot },
+  { path: '/api/spotify-auth-start', handle: routeSpotifyAuthStart },
+  { path: '/api/spotify-callback', handle: routeSpotifyCallback },
+  { path: '/api/spotify-status', handle: routeSpotifyStatus },
+  { path: '/api/spotify-logout', handle: routeSpotifyLogout },
+  { path: '/api/spotify-library', handle: routeSpotifyLibrary },
+  { path: '/api/search', handle: routeSearch },
+  { path: '/api/vibe', method: 'POST', handle: routeVibe },
+  { path: '/api/radio', method: 'POST', handle: routeRadio },
+  { path: '/api/discover', method: 'POST', handle: routeDiscover },
+  { path: '/api/artist', handle: routeArtist },
+  { path: '/api/artist-matches', handle: routeArtistMatches },
+  { path: '/api/prefetch', handle: routePrefetch },
+  { path: '/api/download-progress', handle: routeDownloadProgress },
+  { path: '/api/downloaded-status', method: 'POST', handle: routeDownloadedStatus },
+  { path: '/api/check-cache', handle: routeCheckCache },
+  { path: '/api/tools-status', handle: routeToolsStatus },
+  { path: '/api/tools-install', handle: routeToolsInstall },
+  { path: '/api/stream-info', handle: routeStreamInfo },
+  { path: '/api/local-track', handle: routeLocalTrack },
+  { path: '/api/play-count', handle: routePlayCount },
+  { path: '/api/downloaded-track', handle: routeDownloadedTrack },
+  { path: '/api/library-add', method: 'POST', handle: routeLibraryAdd },
+  { path: '/api/library-update', method: 'POST', handle: routeLibraryUpdate },
+  { path: '/api/device-music', handle: routeDeviceMusic },
+  { path: '/api/library', handle: routeLibrary },
+  { path: '/api/local-cover', handle: routeLocalCover },
+  { path: '/api/library-file', handle: routeLibraryFile },
+  { path: '/api/library-remove', method: 'POST', handle: routeLibraryRemove },
+  { path: '/api/image-proxy', handle: routeImageProxy },
+  { path: '/api/local-thumbnail', handle: routeLocalThumbnail },
+  { path: '/api/auto-backups', handle: routeAutoBackups },
+  { path: '/api/auto-backup', handle: routeAutoBackups },
+  { path: '/api/offline-library', handle: routeOfflineLibrary },
+  { path: '/api/offline-delete', method: 'POST', handle: routeOfflineDelete },
+  { path: '/api/cache-limit', method: 'POST', handle: routeCacheLimit },
+  { path: '/api/clear-offline-library', method: 'POST', handle: routeClearOfflineLibrary },
+  { path: '/api/audio-proxy', handle: routeAudioProxy },
+  { path: '/api/save-custom-lyrics', method: 'POST', handle: routeSaveCustomLyrics },
+  { path: '/api/lyrics', handle: routeLyrics },
+  { path: '/api/credits', handle: routeCredits },
+  { path: '/api/proxy-test', handle: routeProxyTest },
+  { path: '/api/lyrics-words', handle: routeLyricsWords },
+]);
+
+
 // a throw inside a route must not become an unhandled rejection that leaves the request hanging
 const guardHandler = (/** @type {(req: import('http').IncomingMessage, res: import('http').ServerResponse) => unknown} */ handler) => (/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res) => {
   Promise.resolve().then(() => handler(req, res)).catch((e) => {
@@ -7097,7 +7968,7 @@ const server = http.createServer(guardHandler(async (/** @type {import('http').I
   }
 
   // (the query has single values only: see just below)
-  const parsedUrl = /** @type {Omit<import('url').UrlWithParsedQuery, 'query' | 'pathname'> & { pathname: string, query: Record<string, string> }} */ (url.parse(req.url || '', true));
+  const parsedUrl = /** @type {RequestUrl} */ (url.parse(req.url || '', true));
   // a repeated parameter (?id=a&id=b) arrives as an array, which every route would choke on; keep the last
   // value like the phone build's url shim does
   for (const key of Object.keys(parsedUrl.query)) {
@@ -7114,807 +7985,8 @@ const server = http.createServer(guardHandler(async (/** @type {import('http').I
     return res.end(JSON.stringify({ success: false, error: 'forbidden' }));
   }
 
-  if (parsedUrl.pathname === '/api/audio-output-info' && req.method === 'GET') {
-    const info = await getSystemAudioOutputInfo();
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify(info));
-  }
-
-  if (parsedUrl.pathname === '/api/translate' && req.method === 'POST') {
-    let body = '';
-    req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
-    req.on('end', () => {
-      const payload = safeJsonParse(body, {});
-      const raw = payload.texts || payload.lines || [];
-      // a null or number among the lines used to throw outside any handler and leave the request hanging
-      const texts = Array.isArray(raw) ? raw.map((t) => (typeof t === 'string' ? t : t == null ? '' : String(t))) : [];
-      const targetLang = typeof (payload.targetLang || payload.to) === 'string' ? (payload.targetLang || payload.to) : 'en';
-      handleTranslate(req, res, texts, targetLang).catch((e) => {
-        if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: false, error: e.message }));
-      });
-    });
-    return;
-  }
-
-  if (parsedUrl.pathname === '/api/i18n-batch') {
-    const reply = (/** @type {HttpOutcome} */ r) => { res.writeHead(r.status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(r.body)); };
-    if (req.method === 'GET') return reply(i18nAll(parsedUrl.query.target));
-    if (req.method !== 'POST') { res.writeHead(405); return res.end(); }
-    let body = '';
-    req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
-    req.on('end', () => {
-      const payload = safeJsonParse(body, {}) || {};
-      handleI18nBatch(payload.target || payload.targetLang || payload.to, payload.texts).then(reply, (e) => {
-        if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: false, error: e.message }));
-      });
-    });
-    return;
-  }
-
-  if (parsedUrl.pathname === '/api/state' && req.method === 'POST') {
-    let body = '';
-    req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
-    req.on('end', () => {
-      try {
-        const state = JSON.parse(body);
-        currentAppState = state;
-        broadcastSSE(state);
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true }));
-      } catch (e) {
-        res.writeHead(400); res.end();
-      }
-    });
-    return;
-  }
-
-  if (parsedUrl.pathname === '/api/lyrics-stream') {
-    res.writeHead(200, {
-      'Content-Type': 'text/event-stream',
-      'Cache-Control': 'no-cache',
-      'Connection': 'keep-alive',
-      'Access-Control-Allow-Origin': '*'
-    });
-    sseClients.add(res);
-    res.write(`data: ${JSON.stringify(currentAppState)}\n\n`);
-    req.on('close', () => sseClients.delete(res));
-    return;
-  }
-
-  if (parsedUrl.pathname === '/api/download') {
-    const trackUrl = parsedUrl.query.url || '';
-    const trackId = parsedUrl.query.id || '';
-    const streamUrl = parsedUrl.query.streamUrl || '';
-    const title = parsedUrl.query.title || '';
-    const artist = parsedUrl.query.artist || '';
-    const format = parsedUrl.query.format || 'mp3';
-    const quality = parsedUrl.query.quality || '0';
-    let start = null;
-    if (parsedUrl.query.start !== undefined && parsedUrl.query.start !== '') {
-      const n = parseFloat(parsedUrl.query.start);
-      if (!isNaN(n)) start = Math.max(0, n);
-    }
-    let end = null;
-    if (parsedUrl.query.end !== undefined && parsedUrl.query.end !== '') {
-      const n = parseFloat(parsedUrl.query.end);
-      if (!isNaN(n)) end = Math.max(0, n);
-    }
-    return handleDownload(req, res, trackUrl, title, artist, format, quality, start, end, trackId, streamUrl);
-  }
-
-  if (parsedUrl.pathname === '/api/encode' && req.method === 'POST') {
-    return handleEncode(req, res, parsedUrl);
-  }
-
-  if (parsedUrl.pathname === '/api/spotify-import') {
-    const spotifyUrl = parsedUrl.query.url || '';
-    return handleSpotifyImport(req, res, spotifyUrl);
-  }
-
-  if (parsedUrl.pathname === '/api/apple-import') {
-    const appleUrl = parsedUrl.query.url || '';
-    return handleAppleImport(req, res, appleUrl);
-  }
-
-  if (parsedUrl.pathname === '/api/playlist-import') {
-    const playlistUrl = parsedUrl.query.url || '';
-    return handlePlaylistImport(req, res, playlistUrl);
-  }
-
-  if (parsedUrl.pathname === '/api/yandex-import') {
-    return handleYandexImport(req, res, parsedUrl.query.url || '');
-  }
-
-  if (parsedUrl.pathname.startsWith('/api/lastfm/')) {
-    return handleLastFmRoute(req, res, parsedUrl.pathname);
-  }
-
-  if (parsedUrl.pathname === '/api/albums/search') {
-    return handleAlbumSearch(req, res, parsedUrl);
-  }
-
-  if (parsedUrl.pathname === '/api/artist-albums') {
-    return handleArtistAlbums(req, res, parsedUrl);
-  }
-
-  if (parsedUrl.pathname === '/api/album-tracks') {
-    return handleAlbumTracks(req, res, parsedUrl);
-  }
-
-  if (parsedUrl.pathname === '/api/trending') {
-    return handleTrending(req, res);
-  }
-
-  if (parsedUrl.pathname === '/api/hot') {
-    return handleHotPicks(req, res, parsedUrl);
-  }
-
-  if (parsedUrl.pathname === '/api/spotify-auth-start') {
-    loadSpotifyAuth();
-    spotifyAuthLoaded = true;
-    const clientId = parsedUrl.query.clientId || '';
-    if (!/^[a-f0-9]{32}$/i.test(clientId)) {
-      res.writeHead(400, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ success: false, error: 'Invalid Client ID' }));
-    }
-    const verifier = crypto.randomBytes(48).toString('base64url');
-    const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
-    const state = crypto.randomBytes(16).toString('hex');
-    spotifyAuth = { verifier, state, clientId, token: '', refreshToken: '', expiresAt: 0 };
-    spotifyAuthError = '';
-    const redirectUri = getSpotifyRedirectUri();
-    const authUrl = `https://accounts.spotify.com/authorize?response_type=code&client_id=${encodeURIComponent(clientId)}&scope=${encodeURIComponent(SPOTIFY_SCOPES)}&redirect_uri=${encodeURIComponent(redirectUri)}&state=${encodeURIComponent(state)}&code_challenge_method=S256&code_challenge=${encodeURIComponent(challenge)}`;
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ success: true, url: authUrl, redirectUri }));
-  }
-
-  if (parsedUrl.pathname === '/api/spotify-callback') {
-    const code = parsedUrl.query.code;
-    const state = parsedUrl.query.state;
-    const errParam = parsedUrl.query.error;
-    if (!spotifyAuth.state || !state || state !== spotifyAuth.state) {
-      res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
-      return res.end('<!DOCTYPE html><html><body><p>Invalid Spotify login session.</p></body></html>');
-    }
-    if (errParam || !code) {
-      spotifyAuthError = errParam === 'access_denied' ? 'Spotify authorization was denied.' : 'Spotify login failed. Check the Client ID, allowed account and redirect URI.';
-      spotifyAuth.state = '';
-      res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
-      return res.end('<!DOCTYPE html><html><body><p>Spotify login failed. Return to Uriel for details.</p></body></html>');
-    }
-    const redirectUri = getSpotifyRedirectUri();
-    try {
-      const session = spotifyAuth;
-      const tokenResult = await requestSpotifyToken({ grant_type: 'authorization_code', code, redirect_uri: redirectUri, client_id: spotifyAuth.clientId, code_verifier: spotifyAuth.verifier });
-      if (spotifyAuth !== session) {
-        res.writeHead(409, { 'Content-Type': 'text/html; charset=utf-8' });
-        return res.end('<!DOCTYPE html><html><body><p>Spotify login session changed. Return to Uriel and try again.</p></body></html>');
-      }
-      spotifyAuth.state = '';
-      if (tokenResult.status >= 200 && tokenResult.status < 300 && typeof tokenResult.data?.access_token === 'string' && tokenResult.data.access_token) {
-        spotifyAuth.token = tokenResult.data.access_token;
-        spotifyAuth.refreshToken = typeof tokenResult.data.refresh_token === 'string' ? tokenResult.data.refresh_token : '';
-        const expiresIn = tokenResult.data.expires_in;
-        spotifyAuth.expiresAt = Date.now() + (typeof expiresIn === 'number' && Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : 3600) * 1000;
-        if (!spotifyAuth.refreshToken) spotifyAuthError = 'Spotify did not provide a refresh token; reconnect when this session expires.';
-        else if (!saveSpotifyAuth()) spotifyAuthError = 'Spotify login could not be saved securely; reconnect after restarting Uriel.';
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        return res.end('<!DOCTYPE html><html><body><p>Uriel is connected to Spotify. You can close this tab.</p></body></html>');
-      } else {
-        const reason = tokenResult.data?.error_description || tokenResult.data?.error || `HTTP ${tokenResult.status}`;
-        spotifyAuthError = `Spotify token exchange failed: ${reason}`;
-        res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
-        return res.end('<!DOCTYPE html><html><body><p>Spotify login failed. Return to Uriel for details.</p></body></html>');
-      }
-    } catch (err) {
-      spotifyAuth.state = '';
-      spotifyAuthError = `Could not reach Spotify: ${errMessage(err)}`;
-      res.writeHead(500, { 'Content-Type': 'text/html; charset=utf-8' });
-      return res.end('<!DOCTYPE html><html><body><p>Spotify login failed. Return to Uriel for details.</p></body></html>');
-    }
-  }
-
-  if (parsedUrl.pathname === '/api/spotify-status') {
-    loadSpotifyAuth();
-    if (spotifyAuth.refreshToken) {
-      try { await getSpotifyAccessToken(); }
-      catch (e) { spotifyAuthError = errMessage(e); }
-    }
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ connected: Boolean(spotifyAuth.token && (!spotifyAuth.expiresAt || Date.now() < spotifyAuth.expiresAt)), error: spotifyAuthError }));
-  }
-
-  if (parsedUrl.pathname === '/api/spotify-logout') {
-    try { clearStoredSpotifyAuth(); }
-    catch (e) {
-      res.writeHead(500, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ success: false, error: 'Could not remove saved Spotify login' }));
-    }
-    spotifyAuth = { verifier: '', state: '', clientId: '', token: '', refreshToken: '', expiresAt: 0 };
-    spotifyAuthError = '';
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ success: true }));
-  }
-
-  if (parsedUrl.pathname === '/api/spotify-library') {
-    return handleSpotifyLibrary(req, res, parsedUrl.query);
-  }
-
-  if (parsedUrl.pathname === '/api/search') {
-    const q = parsedUrl.query.q || '';
-    const platform = parsedUrl.query.platform || 'youtube';
-    const limit = Math.max(1, Math.min(50, parseInt(parsedUrl.query.limit || '20', 10) || 20));
-    return handleSearch(req, res, q, platform, limit);
-  }
-
-  if (parsedUrl.pathname === '/api/vibe' && req.method === 'POST') {
-    let body = '';
-    req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
-    req.on('end', () => {
-      const payload = safeJsonParse(body, {});
-      handleVibeRecommendations(req, res, payload);
-    });
-    return;
-  }
-
-  if (parsedUrl.pathname === '/api/radio' && req.method === 'POST') {
-    let body = '';
-    req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
-    req.on('end', () => handleSongRadio(req, res, safeJsonParse(body, {})));
-    return;
-  }
-
-  if (parsedUrl.pathname === '/api/discover' && req.method === 'POST') {
-    let body = '';
-    req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
-    req.on('end', async () => {
-      const payload = safeJsonParse(body, {});
-      try {
-        const data = await buildDiscover(Array.isArray(payload.history) ? payload.history : [], Array.isArray(payload.favorites) ? payload.favorites : []);
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true, ...data }));
-      } catch (e) {
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: false, error: errMessage(e) }));
-      }
-    });
-    return;
-  }
-
-  if (parsedUrl.pathname === '/api/artist') {
-    const name = parsedUrl.query.name || '';
-    if (!name) {
-      res.writeHead(400, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ success: false, error: 'Missing artist name' }));
-    }
-    const info = await fetchArtistInfo(name, parsedUrl.query.id || '', parsedUrl.query.video || '');
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ success: true, artist: info }));
-  }
-
-  if (parsedUrl.pathname === '/api/artist-matches') {
-    return handleArtistMatches(req, res, parsedUrl);
-  }
-
-  if (parsedUrl.pathname === '/api/prefetch') {
-    const trackUrl = parsedUrl.query.url || '';
-    const trackId = parsedUrl.query.id || '';
-    const platform = parsedUrl.query.platform || 'youtube';
-    const q = parsedUrl.query;
-    prefetchTrack(trackUrl, trackId, platform, q.title ? { title: q.title, artist: q.artist || '', duration: Number(q.duration) || 0, thumbnail: q.thumbnail || '' } : null, q.next === '1' ? 'normal' : 'background');
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ success: true }));
-  }
-
-  // which songs of a list are on this device already (a downloaded file, or the offline cache): the album
-  // page's Download button (#19) skips them and says so
-  if (parsedUrl.pathname === '/api/download-progress') {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify(downloadProgress.get(cleanTrackId(String(parsedUrl.query.id || ''))) || {}));
-  }
-
-  if (parsedUrl.pathname === '/api/downloaded-status' && req.method === 'POST') {
-    let body = '';
-    req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
-    req.on('end', async () => {
-      const payload = safeJsonParse(body, {});
-      const tracks = (Array.isArray(payload.tracks) ? payload.tracks : []).slice(0, 500);
-      try {
-        const downloaded = await Promise.all(tracks.map(async (/** @type {Partial<UrielTrack> | null} */ t) => {
-          if (!t || typeof t !== 'object') return false;
-          const title = typeof t.title === 'string' ? t.title : '';
-          const artist = typeof t.artist === 'string' ? t.artist : '';
-          if (await isDownloaded(title, artist, cleanTrackId(typeof t.id === 'string' ? t.id : ''))) return true;
-          // the same song already on the device (Music folder, phone library) is not downloaded again either
-          if (findLocalSong(title, artist, t.duration)) return true;
-          // "Download all" (#29) only skips songs that are in the Downloads folder, not ones merely cached
-          if (payload.filesOnly) return false;
-          const id = cleanTrackId(typeof t.id === 'string' ? t.id : '');
-          return !!(id && await findCachedFile(id));
-        }));
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true, downloaded, localVersion: localSongsVersion }));
-      } catch (e) {
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: false, error: errMessage(e) }));
-      }
-    });
-    return;
-  }
-
-  if (parsedUrl.pathname === '/api/check-cache') {
-    const trackId = parsedUrl.query.id || '';
-    const cleanId = cleanTrackId(trackId);
-    const cachedFile = await findCachedFile(cleanId);
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ 
-      cached: !!cachedFile, 
-      streamUrl: cachedFile ? withToken(`${serverOrigin()}/api/local-track?id=${encodeURIComponent(cleanId)}`) : null 
-    }));
-  }
-
-  if (parsedUrl.pathname === '/api/tools-status') {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify(require('../desktop/tools').toolsStatus()));
-  }
-
-  if (parsedUrl.pathname === '/api/tools-install') {
-    require('../desktop/tools').ensureTools().catch(() => {});
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ started: true }));
-  }
-
-  if (parsedUrl.pathname === '/api/stream-info') {
-    const trackUrl = parsedUrl.query.url || '';
-    const trackId = parsedUrl.query.id || '';
-    const platform = parsedUrl.query.platform || 'youtube';
-    const title = parsedUrl.query.title || '';
-    const artist = parsedUrl.query.artist || '';
-    // a number: as text it went on into the saved song details ("239")
-    const duration = Number(parsedUrl.query.duration) || 0;
-    const thumbnail = parsedUrl.query.thumbnail || '';
-    return handleStreamInfo(req, res, trackUrl, trackId, platform, title, artist, duration, thumbnail, parsedUrl.query.fresh === '1', parsedUrl.query.localOnly === '1');
-  }
-
-  if (parsedUrl.pathname === '/api/local-track') {
-    const trackId = parsedUrl.query.id || '';
-    return handleLocalTrack(req, res, trackId);
-  }
-
-  // how many times a song was played on Last.fm, for the Plays column of the song table
-  if (parsedUrl.pathname === '/api/play-count') {
-    const artist = String(parsedUrl.query.artist || '').replace(/\s*-\s*Topic$/i, '').trim();
-    const title = String(parsedUrl.query.title || '').trim();
-    let plays = 0;
-    if (artist && title) {
-      try {
-        const data = await lastfmGet({ method: 'track.getInfo', artist, track: title });
-        plays = Number(data && data.track && data.track.playcount) || 0;
-      } catch (e) {}
-    }
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ plays }));
-  }
-
-  if (parsedUrl.pathname === '/api/downloaded-track') {
-    const name = parsedUrl.query.name || '';
-    return handleDownloadedTrack(req, res, name);
-  }
-
-  if (parsedUrl.pathname === '/api/library-add' && req.method === 'POST') {
-    let body = '';
-    req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
-    req.on('end', () => {
-      try {
-        const payload = JSON.parse(body || '{}');
-        const items = Array.isArray(payload.items) ? payload.items : [];
-        const fileRegex = /^local_[a-f0-9]{12}\.[a-z0-9]+$/;
-        let addedCount = 0;
-        for (const item of items) {
-          // "__proto__" as a key would replace the index's prototype instead of adding a track
-          if (!item || typeof item.id !== 'string' || !item.id || item.id === '__proto__' || typeof item.file !== 'string') continue;
-          if (!fileRegex.test(item.file)) continue;
-          const fullPath = path.join(LIBRARY_DIR, item.file);
-          if (!fs.existsSync(fullPath)) continue;
-
-          let rawName = String(item.name || '').trim();
-          let cleanName = rawName.replace(/^\d+(?:[.\s-]+)\s*/, '').trim() || rawName || 'Untitled';
-
-          const dashIdx = cleanName.indexOf(' - ');
-          let artist = 'Unknown artist';
-          let title = cleanName;
-          if (dashIdx !== -1) {
-            artist = cleanName.slice(0, dashIdx).trim() || 'Unknown artist';
-            title = cleanName.slice(dashIdx + 3).trim() || cleanName;
-          }
-
-          libraryIndex[item.id] = {
-            id: item.id,
-            file: item.file,
-            ext: item.ext || path.extname(item.file).slice(1).toLowerCase(),
-            title: title,
-            artist: artist,
-            duration: 0,
-            addedAt: Date.now()
-          };
-          addedCount++;
-        }
-        saveLibraryIndex();
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true, count: addedCount }));
-      } catch (err) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: false, error: errMessage(err) }));
-      }
-    });
-    return;
-  }
-
-  if (parsedUrl.pathname === '/api/library-update' && req.method === 'POST') {
-    let body = '';
-    req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
-    req.on('end', () => {
-      try {
-        const payload = JSON.parse(body || '{}');
-        const { id, duration } = payload;
-        // own keys only: id "__proto__" used to write `duration` onto Object.prototype for the whole process
-        if (typeof id === 'string' && hasOwn(libraryIndex, id) && typeof duration === 'number' && !isNaN(duration)) {
-          libraryIndex[id].duration = duration;
-          saveLibraryIndex();
-        } else if (libraryItem(id) && typeof duration === 'number' && duration > 0) {
-          deviceIndex[id].duration = duration;
-          deviceMusic.durations[id] = duration;
-          saveDeviceMusic();
-        }
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true }));
-      } catch (err) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: false, error: errMessage(err) }));
-      }
-    });
-    return;
-  }
-
-  // Settings → Local files: whether music on the device is found, and where it is looked for
-  if (parsedUrl.pathname === '/api/device-music') {
-    const answer = () => {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({
-        success: true,
-        enabled: deviceMusic.enabled,
-        count: deviceMusic.enabled ? Object.keys(deviceIndex).filter((id) => !hasOwn(libraryIndex, id)).length : 0,
-        hidden: deviceMusic.hidden.length,
-        // changes when the songs on the device do (local-match.js): the page asks about "offline" again
-        localVersion: localSongsVersion,
-        folders: STREAM_VIA_CACHE ? [] : deviceFolders().map((f) => f.dir),
-      }));
-    };
-    if (req.method !== 'POST') return answer();
-    let body = '';
-    req.on('data', (/** @type {Buffer} */ chunk) => { body += chunk; if (body.length > 4096) req.destroy(); });
-    req.on('end', async () => {
-      const payload = safeJsonParse(body, {});
-      if (typeof payload.enabled === 'boolean') deviceMusic.enabled = payload.enabled;
-      // "Show removed songs again"
-      if (payload.unhide === true) deviceMusic.hidden = [];
-      saveDeviceMusic();
-      try { await rescanDeviceMusic(); } catch (e) {}
-      answer();
-    });
-    return;
-  }
-
-  if (parsedUrl.pathname === '/api/library') {
-    // imported songs first (newest first), then the ones found on the device, by artist and title
-    const found = deviceMusic.enabled ? Object.values(deviceIndex).filter((d) => !hasOwn(libraryIndex, d.id))
-      .sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0) || String(a.artist).localeCompare(String(b.artist)) || String(a.title).localeCompare(String(b.title))) : [];
-    const items = Object.values(libraryIndex).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)).concat(found);
-    queueLocalCovers(items.map(item => item.id));
-    const list = items.map(item => ({
-        id: item.id,
-        platform: 'local',
-        title: item.title,
-        artist: item.artist,
-        album: item.album || '',
-        duration: Number(item.duration) || 0,
-        addedAt: Number(item.addedAt) || 0,
-        // 'imported' (copied into Uriel) or where a found song is: 'music', 'downloads', 'device', 'files'
-        source: item.source || 'imported',
-        thumbnail: fs.existsSync(localCoverPath(item.id)) ? withToken(`${serverOrigin()}/api/local-cover?id=${encodeURIComponent(item.id)}`) : ''
-      }));
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify(list));
-  }
-
-  if (parsedUrl.pathname === '/api/local-cover') {
-    return handleLocalCover(req, res, parsedUrl);
-  }
-
-  if (parsedUrl.pathname === '/api/library-file') {
-    const trackId = parsedUrl.query.id || '';
-    return handleLibraryFile(req, res, trackId);
-  }
-
-  if (parsedUrl.pathname === '/api/library-remove' && req.method === 'POST') {
-    let body = '';
-    req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
-    req.on('end', () => {
-      try {
-        const payload = JSON.parse(body || '{}');
-        const id = payload.id || parsedUrl.query.id || '';
-        if (typeof id === 'string' && hasOwn(libraryIndex, id)) {
-          const item = libraryIndex[id];
-          if (item.file) {
-            const fullPath = path.join(LIBRARY_DIR, item.file);
-            try {
-              if (fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
-            } catch (e) {}
-          }
-          delete libraryIndex[id];
-          saveLibraryIndex();
-        } else if (libraryItem(id)) {
-          // a song found on the device: never deleted, only left out of the library from now on
-          if (!deviceMusic.hidden.includes(id)) deviceMusic.hidden.push(id);
-          delete deviceIndex[id];
-          localMatchIndex = null;
-          localSongsVersion++;
-          saveDeviceMusic();
-        }
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true }));
-      } catch (err) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: false, error: errMessage(err) }));
-      }
-    });
-    return;
-  }
-
-  if (parsedUrl.pathname === '/api/image-proxy') {
-    return handleImageProxy(req, res, parsedUrl);
-  }
-
-  if (parsedUrl.pathname === '/api/local-thumbnail') {
-    const trackId = parsedUrl.query.id || '';
-    const cleanId = cleanTrackId(trackId);
-    const thumbPath = path.join(THUMBNAILS_DIR, `${cleanId}.jpg`);
-    if (fs.existsSync(thumbPath)) {
-      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000' });
-      return streamFileToResponse(fs.createReadStream(thumbPath), res);
-    }
-    res.writeHead(404);
-    return res.end('Thumbnail not cached');
-  }
-
-  // Automatic backups (backup.js): one file a day per profile in the data folder, the newest few kept. They are
-  // files, so they are still there when the saved lists (the page's own storage) are lost.
-  if (parsedUrl.pathname === '/api/auto-backups' || parsedUrl.pathname === '/api/auto-backup') {
-    const profile = parsedUrl.query.profile || '';
-    if (!/^[A-Za-z0-9_-]{1,40}$/.test(profile)) {
-      res.writeHead(400, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ success: false, error: 'bad profile' }));
-    }
-    const dir = path.join(BACKUPS_DIR, profile);
-    const names = async () => { try { return (await fs.promises.readdir(dir)).filter((n) => backupCore.AUTO_NAME.test(n)).sort().reverse(); } catch (e) { return []; } };
-    if (parsedUrl.pathname === '/api/auto-backups') {
-      const backups = [];
-      for (const name of await names()) {
-        try { backups.push({ name, day: backupCore.autoBackupDay(name), size: (await fs.promises.stat(path.join(dir, name))).size }); } catch (e) {}
-      }
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ success: true, backups }));
-    }
-    if (req.method === 'POST') {
-      const name = backupCore.autoBackupName(parsedUrl.query.day || '');
-      if (!backupCore.AUTO_NAME.test(name)) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        return res.end(JSON.stringify({ success: false, error: 'bad day' }));
-      }
-      /** @type {Buffer[]} */
-      const chunks = [];
-      let size = 0;
-      req.on('data', (/** @type {Buffer} */ chunk) => {
-        if (res.writableEnded) return;
-        size += chunk.length;
-        if (size > AUTO_BACKUP_MAX_BYTES) { res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'backup too large' })); req.resume(); return; }
-        chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
-      });
-      req.on('end', async () => {
-        if (res.writableEnded) return;
-        try {
-          const text = Buffer.concat(chunks).toString('utf8');
-          if (JSON.parse(text).kind !== 'uriel-backup') throw new Error('not a backup');
-          await fs.promises.mkdir(dir, { recursive: true });
-          const file = path.join(dir, name);
-          // A day's backup is written once. The app asks again the same day only when it has forgotten that it
-          // saved (its storage was lost), and what it has then must not replace what it had this morning.
-          if (!fs.existsSync(file)) {
-            // written beside and renamed into place, so a crash halfway never leaves half a backup under a good name
-            await fs.promises.writeFile(`${file}.tmp`, text, 'utf-8');
-            await fs.promises.rename(`${file}.tmp`, file);
-          }
-          for (const old of backupCore.autoBackupsToDrop(await names())) await fs.promises.unlink(path.join(dir, old)).catch(() => {});
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: true, name, kept: (await names()).length }));
-        } catch (e) {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: false, error: errMessage(e) }));
-        }
-      });
-      return;
-    }
-    const name = parsedUrl.query.name || '';
-    if (!backupCore.AUTO_NAME.test(name)) {
-      res.writeHead(400, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ success: false, error: 'bad name' }));
-    }
-    try {
-      const text = await fs.promises.readFile(path.join(dir, name), 'utf-8');
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      return res.end(text);
-    } catch (e) {
-      res.writeHead(404, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ success: false, error: 'no such backup' }));
-    }
-  }
-
-  if (parsedUrl.pathname === '/api/offline-library') {
-    const tracks = [];
-    let totalBytes = 0;
-    try {
-      const files = await fs.promises.readdir(CACHE_DIR);
-      const audioExtRegex = /\.(opus|webm|m4a|mp3|aac)$/i;
-      for (const file of files) {
-        if (audioExtRegex.test(file) && !file.includes('.temp.')) {
-          const cleanId = file.replace(audioExtRegex, '');
-          const stat = await fs.promises.stat(path.join(CACHE_DIR, file));
-          totalBytes += stat.size;
-          const meta = trackMetadataIndex[cleanId] || {};
-          tracks.push({
-            id: meta.id || cleanId,
-            cleanId: cleanId,
-            title: meta.title || cleanId,
-            artist: meta.artist || 'Unknown artist',
-            duration: meta.duration || 0,
-            thumbnail: meta.thumbnail || '',
-            localThumbnail: fs.existsSync(path.join(THUMBNAILS_DIR, `${cleanId}.jpg`)) ? withToken(`${serverOrigin()}/api/local-thumbnail?id=${cleanId}`) : (meta.thumbnail || ''),
-            platform: meta.platform || 'youtube',
-            fileSize: stat.size,
-            lastPlayed: meta.lastPlayed || stat.mtimeMs
-          });
-        }
-      }
-    } catch (e) {}
-    // the restore dialog (Settings → Storage) also lists the songs in the Downloads folder: they outlive a wiped
-    // library too. Their names are "Artist - Title", and the song each was saved from is known for newer ones.
-    const downloads = [];
-    if (parsedUrl.query.downloads === '1') {
-      const have = new Set(tracks.map((t) => t.id));
-      for (const file of (await buildDownloadsIndex()).values()) {
-        const id = downloadIds[file.toLowerCase()] || '';
-        if (id && have.has(id)) continue;
-        const base = file.slice(0, file.length - path.extname(file).length);
-        const cut = base.indexOf(' - ');
-        const artist = cut > 0 ? base.slice(0, cut).trim() : '';
-        downloads.push({ id, title: (cut > 0 ? base.slice(cut + 3) : base).trim(), artist: /^unknown artist$/i.test(artist) ? '' : artist, download: file });
-      }
-    }
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ success: true, count: tracks.length, totalBytes, tracks, downloads }));
-  }
-
-  if (parsedUrl.pathname === '/api/offline-delete' && req.method === 'POST') {
-    const trackId = parsedUrl.query.id || '';
-    const cleanId = cleanTrackId(trackId);
-    const audioPath = await findCachedFile(cleanId);
-    const thumbPath = path.join(THUMBNAILS_DIR, `${cleanId}.jpg`);
-    try { if (audioPath && fs.existsSync(audioPath)) await fs.promises.unlink(audioPath); } catch (e) {}
-    try { if (fs.existsSync(thumbPath)) await fs.promises.unlink(thumbPath); } catch (e) {}
-    delete trackMetadataIndex[cleanId];
-    try { writeJsonFile(METADATA_PATH, trackMetadataIndex); } catch (e) {}
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ success: true }));
-  }
-
-  // apply=1: the user just changed it, so it applies now. Otherwise it applies after the next finished download,
-  // so opening the app never deletes anything by itself.
-  if (parsedUrl.pathname === '/api/cache-limit' && req.method === 'POST') {
-    const mb = Number(parsedUrl.query.mb);
-    if (!Number.isFinite(mb) || mb < 0) {
-      res.writeHead(400, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ success: false, error: 'bad limit' }));
-    }
-    cacheLimitBytes = mb * 1024 * 1024;
-    if (parsedUrl.query.apply === '1') await enforceCacheLimit();
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ success: true }));
-  }
-
-  if (parsedUrl.pathname === '/api/clear-offline-library' && req.method === 'POST') {
-    try {
-      const files = await fs.promises.readdir(CACHE_DIR);
-      const audioExtRegex = /\.(opus|webm|m4a|mp3|aac)$/i;
-      for (const file of files) {
-        if (audioExtRegex.test(file)) {
-          try { await fs.promises.unlink(path.join(CACHE_DIR, file)); } catch (e) {}
-        }
-      }
-      const thumbFiles = await fs.promises.readdir(THUMBNAILS_DIR);
-      for (const file of thumbFiles) {
-        try { await fs.promises.unlink(path.join(THUMBNAILS_DIR, file)); } catch (e) {}
-      }
-      trackMetadataIndex = {};
-      try { writeJsonFile(METADATA_PATH, trackMetadataIndex); } catch (e) {}
-    } catch (e) {}
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ success: true }));
-  }
-
-  if (parsedUrl.pathname === '/api/audio-proxy') {
-    const targetUrl = parsedUrl.query.url || '';
-    return handleAudioProxy(req, res, targetUrl);
-  }
-
-  if (parsedUrl.pathname === '/api/save-custom-lyrics' && req.method === 'POST') {
-    const title = parsedUrl.query.title || '';
-    const artist = parsedUrl.query.artist || '';
-    return handleSaveCustomLyrics(req, res, title, artist);
-  }
-
-  if (parsedUrl.pathname === '/api/lyrics') {
-    const title = parsedUrl.query.title || '';
-    const artist = parsedUrl.query.artist || '';
-    const allowOnline = parsedUrl.query.online !== '0';
-    const duration = Number(parsedUrl.query.duration) || 0;
-    const source = parsedUrl.query.source === 'genius' ? 'genius' : 'lrclib';
-    return handleLyrics(req, res, title, artist, allowOnline, duration, source);
-  }
-
-  // who wrote, composed and produced the song (Now playing), from the same Kugou lookup as its lyrics
-  if (parsedUrl.pathname === '/api/credits') {
-    const title = parsedUrl.query.title || '';
-    const artist = parsedUrl.query.artist || '';
-    const key = `${artist}:${title}`;
-    if (!kugouCredits.has(key)) {
-      try { await fetchKugouLyrics(title, artist, Number(parsedUrl.query.duration) || 0); } catch (e) {}
-      if (!kugouCredits.has(key)) kugouCredits.set(key, {}); // nothing found: not asked again for this song
-    }
-    const credits = kugouCredits.get(key) || {};
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ success: Object.keys(credits).length > 0, credits }));
-  }
-
-  // Settings → Proxy → Test: can the proxy be reached, and how fast
-  if (parsedUrl.pathname === '/api/proxy-test') {
-    let u = null;
-    try { u = new URL(String(parsedUrl.query.url || '')); } catch (e) {}
-    const port = u ? Number(u.port) || (u.protocol === 'https:' ? 443 : 80) : 0;
-    const started = Date.now();
-    const ok = await new Promise((resolve) => {
-      if (!u || !/^(https?|socks[45]):$/.test(u.protocol)) return resolve(false);
-      const sock = require('net').connect({ host: u.hostname, port, timeout: 4000 });
-      const done = (/** @type {boolean} */ v) => { try { sock.destroy(); } catch (e) {} resolve(v); };
-      sock.on('connect', () => done(true));
-      sock.on('timeout', () => done(false));
-      sock.on('error', () => done(false));
-    });
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ success: ok, ms: ok ? Date.now() - started : null }));
-  }
-
-  // word timings for karaoke (Settings → Word-by-word source), lined up with the lyrics by app.js
-  if (parsedUrl.pathname === '/api/lyrics-words') {
-    const title = parsedUrl.query.title || '';
-    const artist = parsedUrl.query.artist || '';
-    const duration = Number(parsedUrl.query.duration) || 0;
-    let lines = null;
-    try { lines = await fetchNetEaseWords(title, artist, duration); } catch (e) {}
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ success: !!(lines && lines.length), lines: lines || [] }));
-  }
+  const route = routes.find(parsedUrl.pathname, req.method || '');
+  if (route) return route.handle(req, res, parsedUrl);
 
   res.writeHead(404);
   res.end('Not found');
@@ -7958,7 +8030,7 @@ function stopServer() {
   });
 }
 
-module.exports = { startServer, stopServer, stopChildren: () => childProcs.stopAll(), PORT, getServerToken, setDeviceSongs, rescanDeviceMusic, setYtDlpCookies, setOutProxy, streamHealthStats, _test: { withYtDlpCookies, youtubeExtractTarget, fetchKugouLyrics, ytdlpTimeoutFor, retagDownload, parseYtDlpProgress, downloadErrorText, pickByLength, downloadBase, rememberDownload, isDownloaded } };
+module.exports = { startServer, stopServer, stopChildren: () => childProcs.stopAll(), PORT, getServerToken, setDeviceSongs, rescanDeviceMusic, setYtDlpCookies, setOutProxy, streamHealthStats, _test: { routePaths: () => routes.paths(), withYtDlpCookies, youtubeExtractTarget, fetchKugouLyrics, ytdlpTimeoutFor, retagDownload, parseYtDlpProgress, downloadErrorText, pickByLength, downloadBase, rememberDownload, isDownloaded } };
 
 if (require.main === module) {
   startServer();
