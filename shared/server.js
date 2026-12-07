@@ -4260,8 +4260,6 @@ async function handleEncode(/** @type {import('http').IncomingMessage} */ req, /
   }
 }
 
-// ---------- Riff 43: Genius (plain lyrics) and NetEase (word timings) ----------
-const lyricsSources = require('./lyrics-sources');
 const backupCore = require('./backup-core');
 // automatic backups (backup.js): in the data folder, beside the songs
 const BACKUPS_DIR = path.join(DATA_DIR, 'backups');
