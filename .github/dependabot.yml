@@ -1,0 +1,11 @@
+# The workflows pin each action to a commit (a tag like @v7 can be moved to other code). This opens a pull
+# request when an action has a new release, so the pins don't go stale.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
