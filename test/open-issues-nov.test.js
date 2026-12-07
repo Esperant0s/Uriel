@@ -83,7 +83,7 @@ test('#33: timed lyrics for a cut of another length come back untimed', () => {
   assert.equal(pickBest([studio, video], want, 196).syncedLyrics, video.syncedLyrics);
   assert.equal(syncedFits({ duration: 0 }, 200), true);
   assert.equal(syncedFits({ duration: 176 }, 0), true);
-  assert.match(read('shared/server.js'), /hit\.syncedLyrics && syncedFits\(hit, dur\)/);
+  assert.match(read('shared/routes/lyrics.js'), /hit\.syncedLyrics && syncedFits\(hit, dur\)/);
 });
 
 test('#36: the crossfade tail keeps the speed and pitch through loading the song', () => {
