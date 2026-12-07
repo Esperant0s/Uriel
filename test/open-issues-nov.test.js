@@ -10,6 +10,7 @@ const path = require('node:path');
 const ss = require('../shared/stream-source');
 const { parseForLyrics, pickBest, syncedFits } = require('../shared/lyrics-match');
 const appSource = require('../tools/app-source');
+const serverSource = require('../tools/server-source');
 
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
@@ -27,7 +28,7 @@ test('#17: an open-ended Range becomes bounded chunks, bounded ones pass through
 });
 
 test('#17: the proxy asks googlevideo for chunks and tells the player about the whole rest', () => {
-  const server = read('shared/server.js');
+  const server = serverSource();
   assert.match(server, /const chunkFrom = req\.method === 'GET' && streamSource\.isGoogleVideoUrl\(targetUrl\) \? streamSource\.openRangeStart\(headers\.range\) : -1;/);
   assert.match(server, /out\['content-range'\] = `bytes \$\{cr\.start\}-\$\{cr\.total - 1\}\/\$\{cr\.total\}`;/);
   assert.match(server, /pipeChunks\(proxyRes, cr\.start, cr\.total,/);
@@ -83,7 +84,7 @@ test('#33: timed lyrics for a cut of another length come back untimed', () => {
   assert.equal(pickBest([studio, video], want, 196).syncedLyrics, video.syncedLyrics);
   assert.equal(syncedFits({ duration: 0 }, 200), true);
   assert.equal(syncedFits({ duration: 176 }, 0), true);
-  assert.match(read('shared/routes/lyrics.js'), /hit\.syncedLyrics && syncedFits\(hit, dur\)/);
+  assert.match(serverSource(), /hit\.syncedLyrics && syncedFits\(hit, dur\)/);
 });
 
 test('#36: the crossfade tail keeps the speed and pitch through loading the song', () => {
