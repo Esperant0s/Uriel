@@ -35,3 +35,16 @@ test('the server answers the routes it always has', () => {
   }
   assert.equal(paths.length, 59);
 });
+
+test('route modules reach desktop/ only through server.js, so the phone build swaps it for the shims', () => {
+  // mobile/build.mjs swaps ../desktop/* for mobile/shims/* only when server.js asks for it
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const dir = path.join(__dirname, '..', 'shared', 'routes');
+  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.js'))) {
+    const src = fs.readFileSync(path.join(dir, f), 'utf8');
+    assert.doesNotMatch(src, /require\(['"][./]*desktop\//, f);
+    // a factory: each load of server.js (the tests load it afresh) gets its own state
+    assert.match(src, /^module\.exports = function create\w+\(deps\) \{$/m, f);
+  }
+});
