@@ -28,3 +28,17 @@ test('the play button keeps its paused circle and playing square, and its wrappe
   assert.match(css, /body\.np-open \.btn-play-pause\.playing \{ width: 92px !important; border-radius: 26px/);
   assert.match(css, /body\.np-open \.btn-play-pause \{\n {2}width: 72px[^}]*border-radius: 36px/);
 });
+
+test('vinyl mode keeps its round cover: the 28px corners skip it', () => {
+  const css = read('shared/tonal.css');
+  assert.match(css, /\.cover-container:not\(\.vinyl-mode\) :is\(\.right-panel-cover, \.right-panel-cover-fallback\) \{ border-radius: 28px/);
+  // the phone's size rule for the cover sets no corners of its own, which would beat vinyl mode's 50%
+  assert.doesNotMatch(css, /html\.is-mobile \.right-panel-cover-fallback \{[^}]*border-radius/);
+});
+
+test('the desktop window gets the tint on the player bar, rail and Now Playing, and leaves the mini window alone', () => {
+  const css = read('shared/tonal.css');
+  assert.match(css, /html:not\(\.is-mobile\) body:not\(\.mini\) \.playbar \{ background: var\(--tonal-container\)/);
+  assert.match(css, /html:not\(\.is-mobile\) \.nav-active-indicator \{ background: var\(--tonal-container-strong\)/);
+  assert.match(css, /html:not\(\.is-mobile\) \.right-panel \{/);
+});
