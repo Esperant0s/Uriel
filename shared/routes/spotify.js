@@ -8,7 +8,7 @@ const https = require('https');
 const path = require('path');
 /** @typedef {import('../route-table').RequestUrl} RequestUrl */
 /** @typedef {import('../server').PageJson} PageJson */
-/** @typedef {import('../server').SpotifyArtistRef} SpotifyArtistRef */
+/** @typedef {{ name?: string, profile?: { name?: string } }} SpotifyArtistRef */
 
 /** @param {import('../server').SpotifyDeps} deps */
 module.exports = function createSpotify(deps) {
