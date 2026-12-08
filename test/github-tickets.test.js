@@ -26,7 +26,7 @@ test('#32: losing the output pauses, on the PC and on Android', () => {
 });
 
 test('phone downloads use the routes playback uses, so a song that plays can be saved too', () => {
-  const server = read('shared/server.js');
+  const server = read('shared/routes/downloads.js');
   const start = server.indexOf('async function handleDownload(');
   const phone = server.slice(start, server.indexOf('const cachedFile = cleanId', start));
   assert.match(phone, /streamResolver\.resolve\(/);
