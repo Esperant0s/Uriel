@@ -162,6 +162,7 @@ declare global {
     };
     UrielProfiles?: UrielProfilesApi;
     UrielLibraryStore: typeof import("./library-store");
+    UrielPopupMenu: ReturnType<typeof import("./popup-menu").createPopupMenus>;
     UrielI18n: typeof import("./i18n") & UrielI18nPage;
     UrielLyricsMatch?: typeof import("./lyrics-match");
     UrielLyricsSources: typeof import("./lyrics-sources");

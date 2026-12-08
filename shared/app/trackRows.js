@@ -282,15 +282,9 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, down
       return row;
   }
 
-  /** @type {HTMLElement | null} */
-  let trackMenuEl = null;
-
-  function closeTrackContextMenu() {
-    if (trackMenuEl) {
-      trackMenuEl.remove();
-      trackMenuEl = null;
-    }
-  }
+  // every popup menu opens, places and closes through popup-menu.js (one at a time, the same rules for all)
+  const Menus = window.UrielPopupMenu;
+  const closeTrackContextMenu = () => Menus.close();
 
   // one index of the favourites, rebuilt when the list changes (track-sort.js favoriteIndex)
   /** @type {{ list: UrielTrack[], length: number, first: UrielTrack | undefined, last: UrielTrack | undefined, index: ReturnType<typeof favoriteIndex> } | null} */
@@ -384,9 +378,9 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, down
     showActionMenu(x, y, items);
   }
 
-  // a menu of { label, run, danger } at x, y (a song's, a playlist's); the same look and closing rules for all
+  // a menu of { label, run, danger } at x, y (a song's, a playlist's); popup-menu.js places it (a sheet along the
+  // bottom on phones) and closes it
   function showActionMenu(/** @type {number} */ x, /** @type {number} */ y, /** @type {UrielMenuItem[]} */ items, aboveY = y) {
-    closeTrackContextMenu();
     const menu = document.createElement('div');
     menu.className = 'track-context-menu';
     menu.setAttribute('role', 'menu');
@@ -404,35 +398,8 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, down
       });
       menu.appendChild(b);
     });
-    placeMenu(menu, x, y, aboveY);
-    trackMenuEl = menu;
+    Menus.show(menu, { x, y, aboveY });
   }
-
-  // Below the point when it fits, above it (aboveY) when not, and scrolling inside when neither: it used to be
-  // pushed up over its button, or run off the bottom on a short window. Kept clear of the player bar. Phones get
-  // a sheet along the bottom of the screen instead (mobile.css).
-  function placeMenu(/** @type {HTMLElement} */ menu, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ aboveY) {
-    document.body.appendChild(menu);
-    if (isPhoneApp) { menu.classList.add('as-sheet'); return; }
-    const bar = /** @type {HTMLElement} */ (document.querySelector('.playbar'));
-    const barTop = bar && bar.offsetParent ? bar.getBoundingClientRect().top : window.innerHeight;
-    const bottom = Math.min(window.innerHeight, barTop) - 8;
-    if (menu.getBoundingClientRect().height > bottom - 8) {
-      menu.style.maxHeight = `${Math.max(160, bottom - 8)}px`;
-      menu.style.overflowY = 'auto';
-    }
-    const rect = menu.getBoundingClientRect();
-    let top = y;
-    if (top + rect.height > bottom) top = aboveY - rect.height >= 8 ? aboveY - rect.height : bottom - rect.height;
-    menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - rect.width - 8))}px`;
-    menu.style.top = `${Math.max(8, top)}px`;
-  }
-
-  document.addEventListener('click', closeTrackContextMenu);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTrackContextMenu(); });
-  window.addEventListener('blur', closeTrackContextMenu);
-  window.addEventListener('resize', closeTrackContextMenu);
-  document.addEventListener('scroll', closeTrackContextMenu, true);
 
   const TABLE_CONTEXTS = new Set(['favorites', 'playlist', 'local', 'history']);
 
