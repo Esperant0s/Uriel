@@ -1957,9 +1957,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // ---- the search engine buttons and the player bar's buttons and volume (app/playerBar.js) ----
+  // ---- smart shuffle: the shuffle button's third setting, songs like the queue's mixed in (app/smartShuffle.js) ----
+  const smartShufflePart = /** @type {UrielSmartShufflePart} */ ({});
+  window.UrielApp.smartShuffle({ el, getBlocks, getTrackNormalizedKey, I18N, isBlocked, showToast, state, T, Tm, updateQueueBadge }, smartShufflePart);
+
   const playerBarPart = /** @type {UrielPlayerBarPart} */ ({});
   function setShuffle(/** @type {boolean} */ on) { return playerBarPart.setShuffle(on); }
-  window.UrielApp.playerBar({ applyAudioSettings, el, performSearch, persistSoundSettings, playNext, playPrev, renderHistoryView, renderQueueView, showPlayingInQueue, showUndoToast, shuffleQueue, state, T, Tm, toggleFavoriteTrack, togglePlayPause, unshuffleQueue, updateQueueBadge }, playerBarPart);
+  window.UrielApp.playerBar({ applyAudioSettings, el, performSearch, persistSoundSettings, playNext, playPrev, renderHistoryView, renderQueueView, showPlayingInQueue, showUndoToast, shuffleQueue, smartShuffle: smartShufflePart, state, T, Tm, toggleFavoriteTrack, togglePlayPause, unshuffleQueue, updateQueueBadge }, playerBarPart);
   const { setPlatform } = playerBarPart;
   const { updateEngineWidthVar, persistVolumeState, syncVolumeControls } = playerBarPart;
 

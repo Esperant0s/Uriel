@@ -47,6 +47,7 @@ declare global {
       plugins(deps: Record<string, unknown>, out: UrielPluginsPart): void;
       imports(deps: Record<string, unknown>, out: UrielImportsPart): void;
       radio(deps: Record<string, unknown>, out: UrielRadioPart): void;
+      smartShuffle(deps: Record<string, unknown>, out: UrielSmartShufflePart): void;
       artist(deps: Record<string, unknown>, out: UrielArtistPart): void;
       themes(deps: Record<string, unknown>): void;
       settings(deps: Record<string, unknown>, out: UrielSettingsPart): void;
@@ -192,6 +193,7 @@ declare global {
       rebuild?(): string;
     };
     trackMatch: typeof import("./track-match");
+    UrielSmartShuffle: typeof import("./smart-shuffle-core");
     URIEL_BUILD?: { sha?: string; repo?: string; channel?: string; version?: string; run?: number; builtAt?: string; [key: string]: unknown };
 
     // libraries loaded when first needed (shared/assets)
@@ -871,6 +873,14 @@ declare global {
     syncPlaylistFromSource(pl: UrielPlaylist): Promise<void>;
     checkPlaylistMatches(pl: UrielPlaylist): Promise<void>;
     matchSpotifyTracks(list: Partial<UrielImportSong>[], onProgress?: (done: number, total: number) => void): Promise<UrielTrack[] & { failStats?: unknown }>;
+  }
+  interface UrielSmartShufflePart {
+    isOn(): boolean;
+    setSmart(on: boolean): void;
+    removeSuggestions(): number;
+    fill(): Promise<void>;
+    syncButtons(): void;
+    skips: ReturnType<typeof import("./smart-shuffle-core").createSkipBook>;
   }
   interface UrielRadioPart {
     songRadioEnabled(): boolean;

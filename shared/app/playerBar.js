@@ -4,7 +4,7 @@
 // calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielPlayerBarPart} out */
-window.UrielApp.playerBar = function ({ applyAudioSettings, el, performSearch, persistSoundSettings, playNext, playPrev, renderHistoryView, renderQueueView, showPlayingInQueue, showUndoToast, shuffleQueue, state, T, Tm, toggleFavoriteTrack, togglePlayPause, unshuffleQueue, updateQueueBadge }, out) {
+window.UrielApp.playerBar = function ({ applyAudioSettings, el, performSearch, persistSoundSettings, playNext, playPrev, renderHistoryView, renderQueueView, showPlayingInQueue, showUndoToast, shuffleQueue, smartShuffle, state, T, Tm, toggleFavoriteTrack, togglePlayPause, unshuffleQueue, updateQueueBadge }, out) {
   function setPlatform(/** @type {string} */ platform, triggerSearch = true) {
     if (!['youtube', 'ytmusic', 'soundcloud'].includes(platform)) platform = 'youtube';
     state.platform = platform;
@@ -118,7 +118,7 @@ window.UrielApp.playerBar = function ({ applyAudioSettings, el, performSearch, p
     state.isShuffle = !!on;
     localStorage.setItem('uriel_shuffle', state.isShuffle ? '1' : '0');
     if (state.isShuffle) shuffleQueue();
-    else unshuffleQueue();
+    else { smartShuffle.removeSuggestions(); unshuffleQueue(); }
     // same array, new order: the queue list has to be drawn again
     if (el.queueTracksList) el.queueTracksList._renderedQueue = null;
     updateQueueBadge();
@@ -129,17 +129,25 @@ window.UrielApp.playerBar = function ({ applyAudioSettings, el, performSearch, p
       el.btnTvkShuffle.classList.toggle('active', state.isShuffle);
       el.btnTvkShuffle.setAttribute('aria-pressed', String(state.isShuffle));
     }
+    smartShuffle.syncButtons();
     window.dispatchEvent(new Event('uriel:modes')); // the phone's lock-screen / Dynamic Island buttons follow
+  }
+  // the shuffle button goes off, shuffle, smart shuffle (songs like the queue's mixed in, app/smartShuffle.js), off
+  function cycleShuffle() {
+    if (!state.isShuffle) { smartShuffle.setSmart(false); setShuffle(true); }
+    else if (!state.smartShuffle) smartShuffle.setSmart(true);
+    else { smartShuffle.setSmart(false); setShuffle(false); }
   }
   if (el.btnShuffle) {
     el.btnShuffle.classList.toggle('active', state.isShuffle);
-    el.btnShuffle.addEventListener('click', () => setShuffle(!state.isShuffle));
+    el.btnShuffle.addEventListener('click', cycleShuffle);
   }
   if (el.btnTvkShuffle) {
     el.btnTvkShuffle.classList.toggle('active', state.isShuffle);
     el.btnTvkShuffle.setAttribute('aria-pressed', String(state.isShuffle));
-    el.btnTvkShuffle.addEventListener('click', () => setShuffle(!state.isShuffle));
+    el.btnTvkShuffle.addEventListener('click', cycleShuffle);
   }
+  smartShuffle.syncButtons();
 
   // one tap repeats the playlist, the next one the song (the icon gets a 1), the third turns repeat off
   /** @type {Record<string, string>} */

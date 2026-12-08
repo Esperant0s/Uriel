@@ -2841,6 +2841,7 @@ const TOKEN_PROTECTED_ROUTES = new Set([
   '/api/i18n-batch',
   '/api/vibe',
   '/api/radio',
+  '/api/smart-shuffle',
   '/api/search',
   '/api/artist',
   '/api/lyrics',
@@ -2944,6 +2945,11 @@ const coversDeps = { THUMBNAILS_DIR, fetchItunesJson, fetchPublic, fetchWithTime
 /** @typedef {typeof coversDeps} CoversDeps */
 const covers = require('./routes/covers')(coversDeps);
 const { IMAGE_PROXY_MAX, localCoverPath, queueLocalCovers } = covers;
+
+// smart shuffle: routes/smart-shuffle.js
+const smartShuffleDeps = { MAX_BODY_BYTES, errMessage, safeJsonParse, lastfmGet, lastfmSimilarTracks, resolveCandidate, httpsJson, trimCache };
+/** @typedef {typeof smartShuffleDeps} SmartShuffleDeps */
+const smartShuffle = require('./routes/smart-shuffle')(smartShuffleDeps);
 
 // automatic backups: routes/backups.js
 const backupsDeps = { DATA_DIR, errMessage };
@@ -3373,6 +3379,7 @@ const routes = createRouteTable([
   ...spotify.routes,
   ...imports.routes,
   ...browse.routes,
+  ...smartShuffle.routes,
   ...language.routes,
   ...downloads.routes,
   ...stream.routes,
