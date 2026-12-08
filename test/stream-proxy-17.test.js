@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const ss = require('../shared/stream-source');
 const appSource = require('../tools/app-source');
+const serverSource = require('../tools/server-source');
 
 test('lookup prints the URL and the headers in one yt-dlp run', () => {
   assert.deepEqual(ss.LOOKUP_PRINT_ARGS, ['--print', 'urls', '--print', '%(http_headers)j']);
@@ -52,7 +53,7 @@ test('app.js uses the same proxy rule and falls back to the proxy before a fresh
 });
 
 test('server lookups record the headers and the proxy uses them', () => {
-  const server = fs.readFileSync(path.join(__dirname, '..', 'shared/server.js'), 'utf8');
+  const server = serverSource();
   // the fast lookup, the shared yt-dlp lookup of the stream resolver, prefetch and its fast path
   assert.equal((server.match(/rememberStreamHeaders\(/g) || []).length, 4);
   assert.match(server, /async function ytDlpLookup[\s\S]{0,600}?rememberStreamHeaders\(found\.url, found\.headers\)/);

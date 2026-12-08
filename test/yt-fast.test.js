@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const ytFast = require('../shared/yt-fast');
+const serverSource = require('../tools/server-source');
 
 test('fast lookup picks plain-link audio formats, Opus first', () => {
   const player = { streamingData: { adaptiveFormats: [
@@ -23,20 +24,21 @@ test('video ids come from links and bare ids only', () => {
 });
 
 test('song start, the next song and other uploads try the fast way before yt-dlp', () => {
-  const server = fs.readFileSync(path.join(__dirname, '..', 'shared/server.js'), 'utf8');
-  const order = (list) => list.map((name) => server.indexOf(name, server.indexOf('const DESKTOP_STRATEGIES')));
+  const stream = serverSource('stream');
+  const order = (list) => list.map((name) => stream.indexOf(name, stream.indexOf('const DESKTOP_STRATEGIES')));
   // the resolver's computer strategies, in this order
   const [fast, ytDlp, other, sc] = order(["name: 'fast'", "name: 'ytDlp'", "name: 'otherUploads'", "name: 'soundcloud'"]);
   assert.ok(fast > 0 && fast < ytDlp && ytDlp < other && other < sc);
   // other uploads: the fast lookup before yt-dlp
-  assert.ok(server.indexOf('await fastYouTubeStream(alt, null)') < server.indexOf("'stream-alternative'"));
+  assert.ok(stream.indexOf('await fastYouTubeStream(alt, null)') < stream.indexOf("'stream-alternative'"));
   // the next song (prefetch) too
+  const server = fs.readFileSync(path.join(__dirname, '..', 'shared/server.js'), 'utf8');
   const pre = server.indexOf('async function prefetchTrack');
   assert.ok(server.indexOf('await fastYouTubeStream(trackUrl, cleanId)', pre) < server.indexOf("reason: 'prefetch'", pre));
 });
 
 test("YouTube's \"confirm you're not a bot\" is a block for the shared stream health, and a sign-in clears it", () => {
-  const server = fs.readFileSync(path.join(__dirname, '..', 'shared/server.js'), 'utf8');
+  const server = serverSource();
   assert.match(server, /const YT_BOT_RE = \/confirm you\.\?re not a bot\/i;/);
   assert.ok("ERROR: [youtube] sBzrzS1Ag_g: Sign in to confirm you’re not a bot.".match(/confirm you.?re not a bot/i));
   assert.match(server, /isBlocked: isStreamBlock/);
