@@ -203,6 +203,7 @@ declare global {
     // from the shared scripts (still JavaScript): shared/i18n.js, encore.js, sync.js and app.js's Settings
     UrielI18n?: { T(message: string): string; Tm(message: string, ...args: unknown[]): string };
     UrielEncore?: { close(): void };
+    UrielPopupMenu?: { isOpen(): boolean; close(): void };
     UrielSync?: object;
     UrielSettingsBack?: () => boolean;
     // what app.js calls where the computer has Electron's preload (mobile/electron-api.ts)

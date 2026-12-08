@@ -2375,6 +2375,8 @@ body.no-page-glow .artist-hero { background: var(--md-sys-color-surface-containe
   display: flex;
   flex-direction: column;
 }
+/* every popup menu (popup-menu.js): scrolling to the end of a long one doesn't scroll the page behind it */
+.popup-menu { overscroll-behavior: contain; }
 .track-context-item {
   text-align: left;
   padding: 10px 14px;

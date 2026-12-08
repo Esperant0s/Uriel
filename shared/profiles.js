@@ -89,7 +89,9 @@
     menu.innerHTML = `<div class="profile-menu-head">${I18n.Th('Profiles')}</div>${rows.join('')}<div class="profile-menu-sep"></div>
       <button type="button" class="profile-menu-item" role="menuitem" data-act="add"><span class="profile-menu-icon">${PLUS}</span><span class="profile-menu-name">${I18n.Th('Add profile')}</span></button>
       <button type="button" class="profile-menu-item" role="menuitem" data-act="manage"><span class="profile-menu-icon">${ICON}</span><span class="profile-menu-name">${I18n.Th('Manage profiles')}</span></button>`;
-    document.body.appendChild(menu);
+    // popup-menu.js: one menu open at a time, the same closing rules as the rest. It stays put on the screen
+    // under its button, so scrolling the page doesn't close it, and it stays a dropdown on phones.
+    window.UrielPopupMenu.show(menu, { sheet: false, scrollAway: false, onClose: () => { menu = null; btn.setAttribute('aria-expanded', 'false'); } });
     const r = btn.getBoundingClientRect();
     menu.style.top = `${Math.round(r.bottom + 6)}px`;
     menu.style.right = `${Math.max(8, Math.round(window.innerWidth - r.right))}px`;
@@ -106,16 +108,8 @@
     if (first) first.focus({ preventScroll: true });
   }
   function closeMenu() {
-    if (!menu) return;
-    menu.remove();
-    menu = null;
-    const btn = document.getElementById('profile-switch');
-    if (btn) btn.setAttribute('aria-expanded', 'false');
+    if (menu) window.UrielPopupMenu.close();
   }
-  document.addEventListener('click', closeMenu);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
-  window.addEventListener('resize', closeMenu);
-  window.addEventListener('blur', closeMenu);
 
   /** @param {boolean} [add] */
   function openSettings(add) {
