@@ -1795,6 +1795,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     return g;
   }
 
+  // the Library tab's part, filled in once navigation is set up (see app/libraryTab.js)
+  const libraryTabPart = /** @type {UrielLibraryTabPart} */ ({});
+  function likedMoves() { return libraryTabPart.likedMoves ? libraryTabPart.likedMoves() : false; }
+  function markLibraryChips(/** @type {string} */ view) { if (libraryTabPart.markChips) libraryTabPart.markChips(view); }
+
   // ---- playlists: the list, a playlist's page and the playlist dialogs (app/playlists.js) ----
   const playlistsPart = /** @type {UrielPlaylistsPart} */ ({});
   function renderPlaylistsList() { return playlistsPart.renderPlaylistsList(); }
@@ -1805,7 +1810,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function openAddToPlaylistModal(/** @type {UrielTrack | null} */ track, /** @type {UrielTrack[] | null} */ many = null) { return playlistsPart.openAddToPlaylistModal(track, many); }
   function isSongPinned(/** @type {UrielTrack} */ track) { return playlistsPart.isSongPinned(track); }
   function toggleSongPin(/** @type {UrielTrack} */ track) { return playlistsPart.toggleSongPin(track); }
-  window.UrielApp.playlists({ goBack, rememberView, showRecommendations, canReorder, checkOffline, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, offlineState, openModal, playTrack, queuePlayNext, renderFavoritesView, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, saveLibrary, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, showUndoToast, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, checkPlaylistMatches, syncSortDropdown, T, Tf, Tm, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, playlistsPart);
+  window.UrielApp.playlists({ goBack, likedMoves, rememberView, showRecommendations, canReorder, checkOffline, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, offlineState, openModal, playTrack, queuePlayNext, renderFavoritesView, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, saveLibrary, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, showUndoToast, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, checkPlaylistMatches, syncSortDropdown, T, Tf, Tm, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, playlistsPart);
   const { renderPlaylistCover, createPlaylist } = playlistsPart;
   const { refreshPlaylistDownloads, deleteCurrentPlaylist } = playlistsPart;
 
@@ -1819,7 +1824,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   function updateNavIndicator(/** @type {boolean} */ animate) { return navigationPart.updateNavIndicator(animate); }
   function rememberView(/** @type {() => void} */ reopen) { return navigationPart.rememberView(reopen); }
   function goBack() { return navigationPart.goBack(); }
-  window.UrielApp.navigation({ checkToolsStatus, el, enterSettings, exitMultiSelect, highlightPlayingRow, isSpotifyHome, loadForYou, multiSel, openPanelDrawer, refreshYtSignin, renderArtistsTab, renderBlockedSettings, renderFavoritesView, renderHistoryView, renderLocalView, renderQueueView, renderSavedAlbums, renderSpotifyHome, state, syncHomeAmbientVisibility, updateDeviceMusicUI, updateDownloadCaptionPath, updateDownloadFolderUI, updateFxVisibility, updateMusicFolderUI, updateOfflineStorageUI }, navigationPart);
+  window.UrielApp.navigation({ checkToolsStatus, el, enterSettings, exitMultiSelect, highlightPlayingRow, isSpotifyHome, loadForYou, markLibraryChips, multiSel, openPanelDrawer, refreshYtSignin, renderArtistsTab, renderBlockedSettings, renderFavoritesView, renderHistoryView, renderLocalView, renderPlaylistsList, renderQueueView, renderSavedAlbums, renderSpotifyHome, state, syncHomeAmbientVisibility, updateDeviceMusicUI, updateDownloadCaptionPath, updateDownloadFolderUI, updateFxVisibility, updateMusicFolderUI, updateOfflineStorageUI }, navigationPart);
+
+  // ---- the Library tab: its chips, Liked songs and Settings > Library (app/libraryTab.js) ----
+  window.UrielApp.libraryTab({ el, renderPlaylistsList, state, switchView }, libraryTabPart);
 
   // ---- the play / pause button (app/playButton.js) ----
   const playButtonPart = /** @type {UrielPlayButtonPart} */ ({});
@@ -2181,19 +2189,19 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   const btnShowArtists = document.getElementById('btn-show-artists');
   function applyShowArtists() {
-    const show = localStorage.getItem('uriel_show_artists') === '1';
+    const show = localStorage.getItem('uriel_show_artists') !== '0';
     document.body.classList.toggle('hide-artists-tab', !show);
     const nav = document.getElementById('nav-artists');
     if (nav) nav.classList.toggle('nav-collapsed', !show);
-    if (btnShowArtists) btnShowArtists.classList.toggle('active', show);
-    if (!show && state.currentView === 'artists') switchView('discover');
+    if (btnShowArtists) { btnShowArtists.classList.toggle('active', show); btnShowArtists.setAttribute('aria-pressed', show ? 'true' : 'false'); }
+    if (!show && state.currentView === 'artists') switchView('library');
     updateArtistsCount();
     refreshStacks();
     updateNavIndicator(false);
   }
   if (btnShowArtists) {
     btnShowArtists.addEventListener('click', () => {
-      localStorage.setItem('uriel_show_artists', localStorage.getItem('uriel_show_artists') === '1' ? '0' : '1');
+      localStorage.setItem('uriel_show_artists', localStorage.getItem('uriel_show_artists') !== '0' ? '0' : '1');
       applyShowArtists();
     });
   }

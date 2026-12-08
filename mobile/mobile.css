@@ -448,14 +448,7 @@ html.is-mobile .artist-bio-modal-body { max-height: calc(100vh - 380px - var(--s
 /* ---------- Riff 43 library pages on phones: Albums tab, sort menu, Spotify-style home ---------- */
 /* a tab switched off in Settings (Albums, My files) leaves no gap in the tab bar */
 html.is-mobile .nav-item.nav-collapsed { display: none !important; }
-/* seven tabs (Albums on) still fit a 360px wide phone */
-html.is-mobile body:not(.hide-albums-tab) .nav-item,
-html.is-mobile body:not(.hide-albums-tab) .rail-icon-btn { width: 46px !important; }
-html.is-mobile body:not(.hide-artists-tab) .nav-item,
-html.is-mobile body:not(.hide-artists-tab) .rail-icon-btn { width: 46px !important; }
-/* eight tabs (Albums and Artists on) */
-html.is-mobile body:not(.hide-albums-tab):not(.hide-artists-tab) .nav-item,
-html.is-mobile body:not(.hide-albums-tab):not(.hide-artists-tab) .rail-icon-btn { width: 40px !important; }
+/* Albums and Artists are chips in Library now, not tabs: the tab bar keeps its five */
 html.is-mobile .followed-artists-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px; }
 html.is-mobile .sort-dropdown { min-width: 0; max-width: 100%; }
 html.is-mobile .sort-dropdown .m3-dropdown-menu { max-height: 50vh; overflow-y: auto; }
@@ -704,3 +697,13 @@ html.is-mobile :is(.theme-mode-btn, .fps-cap-btn) { min-height: 36px; }
 /* ---------- Download dialog: phones have Original, M4A, MP3 and FLAC (mobile/save-download.ts) and no effects ---------- */
 html.is-mobile #download-modal :is(.format-chip[data-format="opus"], .format-chip[data-format="wav"], #download-effects-section) { display: none !important; }
 html.is-mobile #download-modal .format-chips-grid { grid-template-columns: repeat(2, 1fr); }
+
+/* ---------- Library tab ---------- */
+html.is-mobile #view-library .view-header h2 { display: block !important; }
+html.is-mobile #view-library .view-header { flex-wrap: wrap; row-gap: 8px; }
+html.is-mobile .library-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-bottom: 12px; }
+html.is-mobile .library-playlists { max-width: none; padding-bottom: 12px; }
+html.is-mobile .library-playlists .playlist-item:hover { background: transparent; }
+html.is-mobile .library-playlists .playlist-item.active { background: var(--md-sys-color-secondary-container); }
+/* Liked songs page: the way back and the title share the first row, the buttons wrap under them */
+html.is-mobile #view-favorites .view-header > div:not(.local-add-actions):not(.sort-dropdown) { flex: 1 1 calc(100% - 60px); }
