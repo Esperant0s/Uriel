@@ -9129,6 +9129,19 @@ body.mini #btn-playbar-radio { display: none !important; }
 .queue-radio-label svg { flex-shrink: 0; }
 .queue-radio-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 
+/* smart shuffle (app/smartShuffle.js): a sparkle on the shuffle button, on suggested songs and above the queue */
+#btn-shuffle, #btn-tvk-shuffle { position: relative; }
+.smart-shuffle-mark { display: none; position: absolute; top: -3px; right: -6px; line-height: 0; pointer-events: none; }
+.smart-shuffle-mark svg { width: 10px; height: 10px; }
+.smart .smart-shuffle-mark { display: block; }
+html.is-mobile .smart-shuffle-mark { top: 3px; right: 2px; }
+.queue-smart-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.smart-badge {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 16px; height: 16px; min-width: 16px; margin-right: 6px; border-radius: 999px; vertical-align: middle;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent); color: var(--md-sys-color-primary);
+}
+
 /* Controls that belong to some builds only (index.html): phones get .is-mobile plus .is-ios or .is-android
    (mobile/bridge.ts), computers .platform-win32 / -darwin / -linux (preload.js). A control that would do nothing
    here isn't shown at all. */
