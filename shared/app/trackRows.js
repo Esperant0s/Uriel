@@ -13,6 +13,7 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, down
       row.dataset.canonicalId = canonicalId;
       row.dataset.trackIndex = String(idx);
       if (context === 'queue' && idx < state.queueIndex) row.classList.add('queue-played');
+      if (context === 'queue' && track._smart) row.classList.add('smart-suggestion');
       row.dataset.trackId = track.id || '';
       row.dataset.trackTitle = track.title || '';
       row.dataset.trackArtist = track.artist || '';
@@ -64,6 +65,8 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, down
       // a ring filling up while the song downloads (offline.js showDownloadProgress)
       const dl = downloadProgressOf(track);
       const offlineTag = `<span class="offline-badge${dl !== undefined ? ' downloading' : ''}" title="Available offline" data-i18n-attr="title" data-offline-key="${escapeHtml(offlineKey(track))}"${track.platform === 'local' ? ' data-local' : ''}${dl !== undefined ? ` style="--dl:${dl}"` : ''}${offline || dl !== undefined ? '' : ' hidden'}>${OFFLINE_ICON}</span>`;
+      // a song smart shuffle mixed into the queue (app/smartShuffle.js), with the genre it was picked for
+      const smartTag = context === 'queue' && track._smart ? `<span class="smart-badge" title="${escapeHtml(typeof track._smart === 'string' ? `${T('Smart shuffle suggestion')} · ${track._smart}` : T('Smart shuffle suggestion'))}"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"/></svg></span>` : '';
       const artistSpan = showArtist ? `<span class="track-row-artist" title="View artist" data-i18n-attr="title">${escapeHtml(track.artist || 'unknown artist')}</span>` : '';
 
       row.innerHTML = `
@@ -71,7 +74,7 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, down
       ${!isAlbum ? `<img class="track-row-thumb${shownThumbs.has(rowListThumb) ? ' is-loaded' : ''}" decoding="async" src="${escapeHtml(rowListThumb)}" data-full="${escapeHtml(rowThumb || '')}" data-saved="${escapeHtml(track.thumbnail || '')}" data-art="${escapeHtml(JSON.stringify(trackArtCandidates(track)))}" alt="" data-fallback="art">` : ''}
       <div class="track-row-info">
       <span class="track-row-title">${escapeHtml(rowTitle(track))}</span>
-      <span class="track-row-artist-wrap">${offlineTag}${explicitTag}${artistSpan}</span>
+      <span class="track-row-artist-wrap">${smartTag}${offlineTag}${explicitTag}${artistSpan}</span>
       </div>
       <span class="track-row-album">${escapeHtml(track.album || '')}</span>
       <span class="track-row-added">${track.addedAt ? escapeHtml(new Date(track.addedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })) : ''}</span>

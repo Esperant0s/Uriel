@@ -30,10 +30,10 @@ test('a table refuses a path twice, a path under a prefix, or a route without a 
 test('the server answers the routes it always has', () => {
   const server = require('../shared/server');
   const paths = server._test.routePaths();
-  for (const p of ['/api/stream-info', '/api/download', '/api/lyrics', '/api/search', '/api/library', '/api/spotify-import', '/api/translate', '/api/trending', '/api/lastfm/', '/api/auto-backup', '/api/auto-backups', '/api/lyrics-words']) {
+  for (const p of ['/api/stream-info', '/api/download', '/api/lyrics', '/api/search', '/api/library', '/api/spotify-import', '/api/translate', '/api/trending', '/api/lastfm/', '/api/auto-backup', '/api/auto-backups', '/api/lyrics-words', '/api/smart-shuffle']) {
     assert.ok(paths.includes(p), p);
   }
-  assert.equal(paths.length, 59);
+  assert.equal(paths.length, 60);
 });
 
 test('route modules reach desktop/ only through server.js, so the phone build swaps it for the shims', () => {
