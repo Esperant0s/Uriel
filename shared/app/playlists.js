@@ -4,7 +4,7 @@
 // Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielPlaylistsPart} out */
-window.UrielApp.playlists = function ({ goBack, rememberView, showRecommendations, canReorder, checkOffline, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, offlineState, openModal, playTrack, queuePlayNext, renderFavoritesView, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, saveLibrary, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, showUndoToast, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, checkPlaylistMatches, syncSortDropdown, T, Tf, Tm, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, out) {
+window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRecommendations, canReorder, checkOffline, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, offlineState, openModal, playTrack, queuePlayNext, renderFavoritesView, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, saveLibrary, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, showUndoToast, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, checkPlaylistMatches, syncSortDropdown, T, Tf, Tm, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, out) {
   function renderPlaylistCover(/** @type {HTMLElement} */ container, /** @type {UrielPlaylist} */ playlist, size = 64) {
     if (!container) return;
     container.innerHTML = '';
@@ -141,12 +141,42 @@ window.UrielApp.playlists = function ({ goBack, rememberView, showRecommendation
     });
   }
 
+  // Liked songs (your favourites) as the Library's first row. It stays first unless Settings > Library > Let Liked
+  // songs move is on; then it sits where it was dragged among the playlists (in their custom order only)
+  const LIKED_POS = 'uriel_liked_pos';
+  const likedPos = () => { const n = Number(localStorage.getItem(LIKED_POS)); return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; };
+  function likedRow() {
+    const item = document.createElement('div');
+    item.className = 'playlist-item liked-row';
+    item.dataset.liked = '1';
+    if (state.currentView === 'favorites') item.classList.add('active');
+    const n = (state.favorites || []).length;
+    const moves = likedMoves();
+    item.innerHTML = `
+      <div class="playlist-item-thumb liked-cover"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></div>
+      <div class="playlist-item-info">
+        <span class="playlist-item-name">${escapeHtml(T('Liked songs'))}</span>
+        <span class="playlist-item-count">${escapeHtml(moves ? '' : T('Pinned') + ' · ')}${n} ${escapeHtml(n === 1 ? T('song') : T('songs'))}</span>
+      </div>
+      ${moves ? '' : `<span class="liked-pin" role="img" title="${escapeHtml(T('Pinned to the top'))}" aria-label="${escapeHtml(T('Pinned to the top'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l-1 7 3 3v2H7v-2l3-3-1-7z"/></svg></span>`}`;
+    if (moves && canReorder('playlists')) item.appendChild(dragGrip());
+    item.addEventListener('click', () => switchView('favorites'));
+    return item;
+  }
+
   function renderPlaylistsList() {
     renderHomePlaylists();
     if (!el.playlistsList) return;
     el.playlistsList.innerHTML = '';
+    const count = (state.playlists || []).length;
+    const sub = document.getElementById('library-subtitle');
+    if (sub) sub.textContent = `${count} ${count === 1 ? T('playlist') : T('playlists')}`;
+    const liked = likedRow();
+    // pinned to the top, or (moving on, custom order) where it was dragged to
+    const likedAt = likedMoves() && getLibrarySort('playlists') === 'custom' ? Math.min(likedPos(), count) : 0;
+    if (!likedAt) el.playlistsList.appendChild(liked);
     renderPinnedSongs(el.playlistsList);
-    if (!state.playlists || state.playlists.length === 0) {
+    if (!count) {
       const emptyMsg = document.createElement('div');
       emptyMsg.className = 'playlists-empty-note';
       emptyMsg.style.cssText = 'padding: 24px 12px; text-align: center; color: var(--md-sys-color-on-surface-variant); font-size: calc(13px * var(--font-scale, 1));';
@@ -155,7 +185,8 @@ window.UrielApp.playlists = function ({ goBack, rememberView, showRecommendation
       el.playlistsList.appendChild(emptyMsg);
       return;
     }
-    sortedLibrary('playlists', state.playlists).forEach((/** @type {UrielPlaylist} */ pl) => {
+    sortedLibrary('playlists', state.playlists).forEach((/** @type {UrielPlaylist} */ pl, /** @type {number} */ i) => {
+      if (likedAt && i === likedAt) el.playlistsList.appendChild(liked);
       const item = document.createElement('div');
       item.className = 'playlist-item';
       item.dataset.playlistId = pl.id;
@@ -184,6 +215,7 @@ window.UrielApp.playlists = function ({ goBack, rememberView, showRecommendation
       });
       el.playlistsList.appendChild(item);
     });
+    if (likedAt >= count) el.playlistsList.appendChild(liked);
   }
 
   function createPlaylist(/** @type {string} */ name, /** @type {UrielTrack[]} */ initialTracks = [], cover = '', { open = true } = {}) {

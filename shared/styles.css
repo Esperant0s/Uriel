@@ -9301,3 +9301,43 @@ html:not(.is-mobile) body.track-table .track-table-head { display: block; positi
 .pinned-song .playlist-item-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
 .pinned-song-unpin { margin-left: auto; flex-shrink: 0; opacity: 0; transition: opacity 0.15s; color: var(--md-sys-color-primary); }
 .pinned-song:hover .pinned-song-unpin, .pinned-song-unpin:focus-visible, html.is-mobile .pinned-song-unpin { opacity: 1; }
+
+/* ---- the Library tab: Playlists (with Liked songs), Albums and Artists behind one nav item and a row of chips.
+   The old Favorites, Albums, Artists and Playlists buttons stay in the page for the code that counts and marks
+   them, out of sight ---- */
+.nav-retired { display: none !important; }
+.library-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.library-chip { min-height: 40px; }
+body.hide-albums-tab .library-chip[data-lib="albums"],
+body.hide-artists-tab .library-chip[data-lib="artists"],
+body.hide-albums-tab.hide-artists-tab .library-chips { display: none; }
+#view-library .playlists-sort-row { margin-left: auto; }
+/* in the page the list grows with its rows and the page scrolls, not the list */
+.library-playlists { flex: none; overflow: visible; gap: 2px; padding-bottom: 24px; }
+.library-playlists .playlist-item { height: 68px; min-height: 68px; padding: 6px 8px; border-radius: 16px; }
+.library-playlists .playlist-item-thumb,
+.library-playlists .playlist-item .playlist-cover-art { width: 56px; height: 56px; min-width: 56px; min-height: 56px; border-radius: 12px; }
+.library-playlists .playlist-item-thumb img { border-radius: 12px; }
+.library-playlists .playlist-item-count { font-size: calc(13px * var(--font-scale, 1)); }
+.liked-row .liked-cover { background: var(--md-sys-color-primary) !important; color: var(--md-sys-color-on-primary); }
+.liked-row { cursor: pointer; }
+.liked-row .liked-pin { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; color: var(--md-sys-color-primary); flex-shrink: 0; }
+/* the Liked songs page (the old Favorites) goes back to Library */
+#view-favorites .view-header .library-back { flex-shrink: 0; align-self: center; }
+
+/* Settings: what each category holds, under its name in the phones' list */
+.settings-nav-sub, .settings-nav-chev { display: none; }
+@media (max-width: 760px) {
+  .settings-nav-btn.has-sub { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: calc(14px * var(--font-scale, 1)); row-gap: 1px; height: auto; min-height: calc(64px * var(--font-scale, 1)); padding-top: 8px; padding-bottom: 8px; align-items: center; text-align: left; }
+  .settings-nav-btn.has-sub > svg { grid-column: 1; grid-row: 1 / 3; box-sizing: content-box; padding: 10px; border-radius: 12px; background: var(--md-sys-color-surface-container-high); }
+  .settings-nav-btn.has-sub > span:not(.ripple-host) { grid-column: 2; grid-row: 1; align-self: end; }
+  .settings-nav-btn.has-sub > span:not(.ripple-host)::after { display: none; }
+  .settings-nav-btn.has-sub > .settings-nav-sub { display: block; grid-column: 2; grid-row: 2; align-self: start; font-size: calc(12px * var(--font-scale, 1)); line-height: 1.35; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .settings-nav-btn.has-sub > .settings-nav-chev { display: block; grid-column: 3; grid-row: 1 / 3; width: 7px; height: 7px; margin-right: 8px; border-top: 2px solid currentColor; border-right: 2px solid currentColor; transform: rotate(45deg); opacity: .5; }
+  .settings-nav-btn.has-sub.active > svg { color: var(--md-sys-color-primary); }
+}
+/* the Liked songs page shows its name beside the way back (the old Favorites page hid its title) */
+#view-favorites .view-header { justify-content: flex-start; gap: 12px; }
+#view-favorites .view-header > div:not(.local-add-actions):not(.sort-dropdown) { display: block !important; flex: 1 1 auto; min-width: 0; }
+#view-favorites .view-header h2,
+#view-favorites .view-header .view-subtitle { display: block !important; }

@@ -135,7 +135,16 @@
           </div>
         </button>
 
-        <button class="nav-item" data-view="favorites" id="nav-favorites" title="Favorites">
+        <button class="nav-item" data-view="library" id="nav-library" title="Library">
+          <div class="nav-indicator">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 4v16M9 4v16M14 4l6 16"></path>
+            </svg>
+          </div>
+        </button>
+
+        <!-- Favorites, Albums and Artists live in Library now: these stay for the code that counts and marks them -->
+        <button class="nav-item nav-retired" data-view="favorites" id="nav-favorites" title="Favorites" hidden>
           <div class="nav-indicator">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
@@ -144,14 +153,14 @@
           </div>
         </button>
 
-        <button class="nav-item nav-collapsed" data-view="albums" id="nav-albums" title="Albums">
+        <button class="nav-item nav-collapsed nav-retired" data-view="albums" id="nav-albums" title="Albums" hidden>
           <div class="nav-indicator">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
             <span class="nav-badge" id="albums-count">0</span>
           </div>
         </button>
 
-        <button class="nav-item nav-collapsed" data-view="artists" id="nav-artists" title="Artists">
+        <button class="nav-item nav-collapsed nav-retired" data-view="artists" id="nav-artists" title="Artists" hidden>
           <div class="nav-indicator">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
             <span class="nav-badge" id="artists-count">0</span>
@@ -198,7 +207,7 @@
             <line x1="17" y1="16" x2="23" y2="16"></line>
           </svg>
         </button>
-        <button class="rail-icon-btn" id="btn-toggle-playlists-drawer" title="Playlists">
+        <button class="rail-icon-btn nav-retired" id="btn-toggle-playlists-drawer" title="Playlists" hidden>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15V6M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM12 12H3M16 6H3M12 18H3"></path>
           </svg>
@@ -225,18 +234,6 @@
           <div class="presets-chips-container" id="presets-container"></div>
         </div>
 
-        <div class="rail-drawer-section" id="drawer-section-playlists">
-          <div class="playlists-sort-row"><select class="pill-select" id="playlists-sort" title="Sort playlists" aria-label="Sort playlists" hidden><option value="custom">Custom order</option><option value="name-asc">Name (A-Z)</option><option value="name-desc">Name (Z-A)</option><option value="size-desc">Most songs</option></select>
-          <div class="m3-dropdown sort-dropdown" id="playlists-sort-dropdown">
-            <button class="m3-dropdown-trigger" id="playlists-sort-trigger" type="button" title="Sort playlists" aria-label="Sort playlists" aria-haspopup="listbox">
-              <svg class="sort-dropdown-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="7" y1="12" x2="17" y2="12"></line><line x1="10" y1="18" x2="14" y2="18"></line></svg>
-              <span id="playlists-sort-label">Custom order</span>
-              <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-            </button>
-            <div class="m3-dropdown-menu" id="playlists-sort-menu" role="listbox" aria-label="Sort playlists"></div>
-          </div></div>
-          <div class="playlists-list" id="playlists-list"></div>
-        </div>
       </div>
     </aside>
 
@@ -339,16 +336,46 @@
         </div>
       </section>
 
-      <section class="content-view" id="view-favorites">
+      <section class="content-view" id="view-library">
         <div class="view-header">
           <div>
-            <h2>Favorites</h2>
+            <h2>Library</h2>
+            <span class="view-subtitle" id="library-subtitle">0 playlists</span>
+          </div>
+          <div class="playlists-sort-row"><select class="pill-select" id="playlists-sort" title="Sort playlists" aria-label="Sort playlists" hidden><option value="custom">Custom order</option><option value="name-asc">Name (A-Z)</option><option value="name-desc">Name (Z-A)</option><option value="size-desc">Most songs</option></select>
+          <div class="m3-dropdown sort-dropdown" id="playlists-sort-dropdown">
+            <button class="m3-dropdown-trigger" id="playlists-sort-trigger" type="button" title="Sort playlists" aria-label="Sort playlists" aria-haspopup="listbox">
+              <svg class="sort-dropdown-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="7" y1="12" x2="17" y2="12"></line><line x1="10" y1="18" x2="14" y2="18"></line></svg>
+              <span id="playlists-sort-label">Custom order</span>
+              <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="m3-dropdown-menu" id="playlists-sort-menu" role="listbox" aria-label="Sort playlists"></div>
+          </div></div>
+          <button class="btn-icon-pill" id="btn-library-new-playlist" title="Create playlist" aria-label="Create playlist">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+          </button>
+        </div>
+        <div class="library-chips" role="tablist" aria-label="Library">
+          <button type="button" class="chip-btn library-chip" role="tab" data-lib="library">Playlists</button>
+          <button type="button" class="chip-btn library-chip" role="tab" data-lib="albums">Albums</button>
+          <button type="button" class="chip-btn library-chip" role="tab" data-lib="artists">Artists</button>
+        </div>
+        <div class="playlists-list library-playlists" id="playlists-list"></div>
+      </section>
+
+      <section class="content-view" id="view-favorites">
+        <div class="view-header">
+          <button type="button" class="btn-icon-pill library-back" id="btn-liked-back" title="Library" aria-label="Back to Library">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+          </button>
+          <div>
+            <h2>Liked songs</h2>
             <span class="view-subtitle" id="favorites-subtitle" data-i18n>0 songs saved</span>
           </div>
           <button class="btn-outline-pill" id="btn-select-favorites" title="Select songs" aria-label="Select songs">
             <span>Select</span>
           </button>
-          <button class="btn-outline-pill" id="btn-download-favorites" title="Download all favorites" aria-label="Download all favorites">
+          <button class="btn-outline-pill" id="btn-download-favorites" title="Download all liked songs" aria-label="Download all liked songs">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
             <span>Download all</span>
           </button>
@@ -373,18 +400,18 @@
         </div>
         <div class="view-search-box" id="favorites-search-box">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg>
-          <input type="text" class="view-search-input" id="favorites-search-input" placeholder="Search favorites..." autocomplete="off">
+          <input type="text" class="view-search-input" id="favorites-search-input" placeholder="Search liked songs..." autocomplete="off">
           <button type="button" class="chip-btn view-search-chip" id="favorites-downloaded-chip" aria-pressed="false" title="Show only songs that play without internet" data-i18n-attr="title">Downloaded</button>
         </div>
         <div class="tracks-list" id="favorites-tracks-list">
-          <div class="empty-hint">No favorite songs yet. Click the heart icon on any song to save it.</div>
+          <div class="empty-hint">No liked songs yet. Click the heart icon on any song to save it.</div>
         </div>
       </section>
 
       <section class="content-view" id="view-albums">
         <div class="view-header">
           <div>
-            <h2>Albums</h2>
+            <h2>Library</h2>
             <span class="view-subtitle" id="albums-subtitle">0 albums saved</span>
           </div>
           <select class="pill-select" id="albums-sort" title="Sort albums" aria-label="Sort albums" hidden><option value="custom">Recently saved</option><option value="title-asc">Title (A-Z)</option><option value="artist-asc">Artist (A-Z)</option><option value="year-desc">Year (newest)</option></select>
@@ -397,13 +424,18 @@
             <div class="m3-dropdown-menu" id="albums-sort-menu" role="listbox" aria-label="Sort albums"></div>
           </div>
         </div>
+        <div class="library-chips" role="tablist" aria-label="Library">
+          <button type="button" class="chip-btn library-chip" role="tab" data-lib="library">Playlists</button>
+          <button type="button" class="chip-btn library-chip" role="tab" data-lib="albums">Albums</button>
+          <button type="button" class="chip-btn library-chip" role="tab" data-lib="artists">Artists</button>
+        </div>
         <div class="saved-albums-grid" id="saved-albums-grid"></div>
       </section>
 
       <section class="content-view" id="view-artists">
         <div class="view-header">
           <div>
-            <h2>Artists</h2>
+            <h2>Library</h2>
             <span class="view-subtitle" id="artists-subtitle">0 artists followed</span>
           </div>
           <select class="pill-select" id="artists-sort" title="Sort artists" aria-label="Sort artists" hidden><option value="custom">Recently followed</option><option value="name-asc">Name (A-Z)</option><option value="plays-desc">Most played</option></select>
@@ -415,6 +447,11 @@
             </button>
             <div class="m3-dropdown-menu" id="artists-sort-menu" role="listbox" aria-label="Sort artists"></div>
           </div>
+        </div>
+        <div class="library-chips" role="tablist" aria-label="Library">
+          <button type="button" class="chip-btn library-chip" role="tab" data-lib="library">Playlists</button>
+          <button type="button" class="chip-btn library-chip" role="tab" data-lib="albums">Albums</button>
+          <button type="button" class="chip-btn library-chip" role="tab" data-lib="artists">Artists</button>
         </div>
         <div class="followed-artists-grid" id="followed-artists-grid"></div>
       </section>
@@ -676,6 +713,12 @@
                   <line x1="9" x2="9" y1="21" y2="9"/>
                 </svg>
                 <span>Interface</span>
+              </button>
+              <button class="settings-nav-btn" data-cat="library">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 4v16M9 4v16M14 4l6 16"/>
+                </svg>
+                <span>Library</span>
               </button>
               <button class="settings-nav-btn" data-cat="theme">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -944,24 +987,6 @@
                 <button class="effect-switch-btn active" id="btn-show-local"><span class="thumb"></span></button>
               </div>
             </div>
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name">Show Albums tab</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Save albums from the album page and find them in their own tab</span>
-                </div>
-                <button type="button" class="effect-switch-btn" id="btn-show-albums"><span class="thumb"></span></button>
-              </div>
-            </div>
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name">Show Artists tab</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">The artists you follow, in their own tab</span>
-                </div>
-                <button type="button" class="effect-switch-btn" id="btn-show-artists"><span class="thumb"></span></button>
-              </div>
-            </div>
             <div class="setting-item" id="setting-home-layout">
                     <div class="setting-item-top">
                       <span class="setting-name">Home layout</span>
@@ -1177,6 +1202,55 @@
               <div class="settings-section desktop-only" data-cat="plugins">
                 <div class="ct-head"><div><div class="settings-section-title">Plugins</div><div class="setting-hint"><span class="plugins-warn">Plugins are JavaScript files with full access to Uriel.</span> Only add plugins you trust. They live in the plugins folder: delete a file and the plugin is gone. Ctrl+Shift+R turns every plugin off.</div></div><div class="ct-actions"><button class="btn-outline-pill" id="btn-plugins-folder">Open folder</button><button class="btn-outline-pill" id="btn-plugins-reload">Reload list</button><button class="btn-pill-primary" id="btn-add-plugin">Add</button></div></div>
                 <div class="ct-list m3-group" id="plugins-list"></div>
+              </div>
+
+              <div class="settings-section" data-cat="library">
+                <div class="settings-group-title" data-i18n>Liked songs</div>
+                <div class="m3-group" data-group="library-liked">
+                  <div class="setting-item">
+                    <div class="setting-item-top" style="align-items: center;">
+                      <div style="display: flex; flex-direction: column; gap: 2px;">
+                        <span class="setting-name">Let Liked songs move</span>
+                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Off: Liked songs always stays first in Library. On: drag it like any playlist.</span>
+                      </div>
+                      <button type="button" class="effect-switch-btn" id="btn-liked-move" aria-pressed="false"><span class="thumb"></span></button>
+                    </div>
+                  </div>
+                </div>
+                <div class="settings-group-title" data-i18n>Chips</div>
+                <div class="m3-group" data-group="library-chips">
+                  <div class="setting-item">
+                    <div class="setting-item-top" style="align-items: center;">
+                      <div style="display: flex; flex-direction: column; gap: 2px;">
+                        <span class="setting-name">Show Albums</span>
+                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Albums you save from an album page, and the heart that saves them</span>
+                      </div>
+                      <button type="button" class="effect-switch-btn" id="btn-show-albums" aria-pressed="false"><span class="thumb"></span></button>
+                    </div>
+                  </div>
+                  <div class="setting-item">
+                    <div class="setting-item-top" style="align-items: center;">
+                      <div style="display: flex; flex-direction: column; gap: 2px;">
+                        <span class="setting-name">Show Artists</span>
+                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">The artists you follow</span>
+                      </div>
+                      <button type="button" class="effect-switch-btn" id="btn-show-artists" aria-pressed="false"><span class="thumb"></span></button>
+                    </div>
+                  </div>
+                </div>
+                <div class="settings-group-title" data-i18n>When Library opens</div>
+                <div class="m3-group" data-group="library-start">
+                  <div class="setting-item" id="setting-library-start">
+                    <div class="setting-item-top">
+                      <span class="setting-name">Start on</span>
+                    </div>
+                    <div class="theme-mode-toggle" id="library-start-toggle">
+                      <button type="button" class="theme-mode-btn active" data-lib="library">Playlists</button>
+                      <button type="button" class="theme-mode-btn" data-lib="albums">Albums</button>
+                      <button type="button" class="theme-mode-btn" data-lib="artists">Artists</button>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <div class="settings-section" data-cat="theme">
@@ -3822,6 +3896,7 @@
   <script src="app/touch.js"></script>
   <script src="app/renameTrack.js"></script>
   <script src="app/navigation.js"></script>
+  <script src="app/libraryTab.js"></script>
   <script src="app/playButton.js"></script>
   <script src="app/mediaSession.js"></script>
   <script src="app/offline.js"></script>
