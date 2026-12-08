@@ -46,6 +46,8 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
     order.forEach((t, i) => { q[i] = t; });
     state.queueIndex = 0;
     state.queueHistory = [0];
+    // smart shuffle spreads its songs through the new order (app/smartShuffle.js)
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('uriel:queue-shuffled'));
   }
 
   // Play next a few times plays them in the order they were picked (first in, first out), until the song changes
