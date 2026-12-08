@@ -245,20 +245,20 @@ window.UrielApp.albums = function ({ el, escapeHtml, getTrackNormalizedKey, isSa
     }
     renderAlbumCards(grid, albums, (/** @type {UrielAlbum} */ a) => [a.type && a.type !== 'Album' ? a.type : '', a.artist, a.year].filter(Boolean).join(' · '));
   }
-  // the Albums tab and the heart only show when Settings > Tracks > Show Albums tab is on
+  // the Albums chip in Library and the heart that saves an album show unless Settings > Library > Show Albums is off
   const btnShowAlbums = document.getElementById('btn-show-albums');
   function applyShowAlbums() {
-    const show = localStorage.getItem('uriel_show_albums') === '1';
+    const show = localStorage.getItem('uriel_show_albums') !== '0';
     document.body.classList.toggle('hide-albums-tab', !show);
     if (el.navAlbums) el.navAlbums.classList.toggle('nav-collapsed', !show);
-    if (btnShowAlbums) btnShowAlbums.classList.toggle('active', show);
-    if (!show && state.currentView === 'albums') switchView('discover');
+    if (btnShowAlbums) { btnShowAlbums.classList.toggle('active', show); btnShowAlbums.setAttribute('aria-pressed', show ? 'true' : 'false'); }
+    if (!show && state.currentView === 'albums') switchView('library');
     refreshStacks();
     updateNavIndicator(false);
   }
   if (btnShowAlbums) {
     btnShowAlbums.addEventListener('click', () => {
-      localStorage.setItem('uriel_show_albums', localStorage.getItem('uriel_show_albums') === '1' ? '0' : '1');
+      localStorage.setItem('uriel_show_albums', localStorage.getItem('uriel_show_albums') !== '0' ? '0' : '1');
       applyShowAlbums();
     });
   }

@@ -1,14 +1,18 @@
 // @ts-check
-// Moving between views (Home, Favorites, the Albums and Artists tabs, your files, History, Settings...), the
+// Moving between views (Home, Library and the pages in it, your files, History, Settings...), the
 // stacked rounded corners of the side nav and Settings lists, and the indicator that slides to the active nav
 // item. Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielNavigationPart} out */
-window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, exitMultiSelect, highlightPlayingRow, isSpotifyHome, loadForYou, multiSel, openPanelDrawer, refreshYtSignin, renderArtistsTab, renderBlockedSettings, renderFavoritesView, renderHistoryView, renderLocalView, renderQueueView, renderSavedAlbums, renderSpotifyHome, state, syncHomeAmbientVisibility, updateDeviceMusicUI, updateDownloadCaptionPath, updateDownloadFolderUI, updateFxVisibility, updateMusicFolderUI, updateOfflineStorageUI }, out) {
+window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, exitMultiSelect, highlightPlayingRow, isSpotifyHome, loadForYou, markLibraryChips, multiSel, openPanelDrawer, refreshYtSignin, renderArtistsTab, renderBlockedSettings, renderFavoritesView, renderHistoryView, renderLocalView, renderPlaylistsList, renderQueueView, renderSavedAlbums, renderSpotifyHome, state, syncHomeAmbientVisibility, updateDeviceMusicUI, updateDownloadCaptionPath, updateDownloadFolderUI, updateFxVisibility, updateMusicFolderUI, updateOfflineStorageUI }, out) {
   // Back history. Opening an album, artist or playlist page remembers the page it was opened from, with how far
   // down it was scrolled; Back opens that again, and Forward the page Back left. Picking a page in the side nav
   // starts the history over.
   const DETAIL_VIEWS = ['album', 'artist', 'playlist-detail'];
+  // the pages the Library tab holds: its nav item stays marked on each of them
+  const LIBRARY_VIEWS = ['library', 'favorites', 'albums', 'artists', 'playlist-detail'];
+  const navLibrary = document.getElementById('nav-library');
+  const viewLibrary = document.getElementById('view-library');
   /** @typedef {{ view: string, reopen: (() => void) | null, scrollTop: number }} BackEntry */
   /** @type {BackEntry[]} */
   const backStack = [];
@@ -102,11 +106,11 @@ window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, ex
     document.querySelectorAll('.content-view.leaving').forEach((v) => endLeaving(/** @type {HTMLElement} */ (v)));
     {
       document.querySelectorAll('.no-enter-anim').forEach(c => c.classList.remove('no-enter-anim'));
-      [el.viewDiscover, el.viewFavorites, el.viewAlbums, document.getElementById('view-artists'), el.viewLocal, el.viewHistory, el.viewQueue, el.viewPlaylistDetail, el.viewAlbum, el.viewArtist, el.viewSettings].forEach(v => {
+      [el.viewDiscover, viewLibrary, el.viewFavorites, el.viewAlbums, document.getElementById('view-artists'), el.viewLocal, el.viewHistory, el.viewQueue, el.viewPlaylistDetail, el.viewAlbum, el.viewArtist, el.viewSettings].forEach(v => {
         if (v) v.classList.remove('active');
       });
 
-        [el.navDiscover, el.navFavorites, el.navAlbums, document.getElementById('nav-artists'), el.navLocal, el.navHistory, el.navQueue, el.navSettings].forEach(n => {
+        [el.navDiscover, navLibrary, el.navFavorites, el.navAlbums, document.getElementById('nav-artists'), el.navLocal, el.navHistory, el.navQueue, el.navSettings].forEach(n => {
           if (n) n.classList.remove('active');
         });
 
@@ -115,6 +119,9 @@ window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, ex
             if (el.navDiscover) el.navDiscover.classList.add('active');
             loadForYou();
             if (isSpotifyHome()) renderSpotifyHome();
+          } else if (viewName === 'library') {
+            if (viewLibrary) viewLibrary.classList.add('active');
+            renderPlaylistsList();
           } else if (viewName === 'favorites') {
             if (el.viewFavorites) el.viewFavorites.classList.add('active');
             if (el.navFavorites) el.navFavorites.classList.add('active');
@@ -160,6 +167,9 @@ window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, ex
   updateDownloadCaptionPath();
             checkToolsStatus(false);
           }
+
+          if (navLibrary && LIBRARY_VIEWS.includes(viewName)) navLibrary.classList.add('active');
+          if (typeof markLibraryChips === 'function') markLibraryChips(viewName);
 
           // next frame: the new view gets laid out once, then the indicator reads where the item is
           requestAnimationFrame(() => updateNavIndicator(true));

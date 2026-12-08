@@ -509,7 +509,7 @@ window.UrielApp.trackRows = function ({ canReorder, checkOffline, copyText, down
       /** @type {Record<string, string>} */
       const emptyMessages = {
         search: 'No matching songs. Try a different search',
-        favorites: 'No favourites yet. Use the heart on a song to save it',
+        favorites: 'No liked songs yet. Use the heart on a song to save it',
         playlist: 'This playlist is empty',
         local: 'Your library is empty. Add some music to get started',
         queue: 'Queue is empty. Play a song to start.'

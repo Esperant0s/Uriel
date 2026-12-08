@@ -71,6 +71,7 @@ declare global {
       mediaSession(deps: Record<string, unknown>, out: UrielMediaSessionPart): void;
       playButton(deps: Record<string, unknown>, out: UrielPlayButtonPart): void;
       navigation(deps: Record<string, unknown>, out: UrielNavigationPart): void;
+      libraryTab(deps: Record<string, unknown>, out: UrielLibraryTabPart): void;
       renameTrack(deps: Record<string, unknown>): void;
       touch(deps: Record<string, unknown>): void;
       railDrawer(deps: Record<string, unknown>): void;
@@ -806,6 +807,11 @@ declare global {
     sourceOverride(track: UrielTrack | null): { id: string; url: string; platform?: string } | null;
     setSourceLink(track: UrielTrack, link: string): boolean;
     otherVersionMenuItem(track: UrielTrack): UrielMenuItem | null;
+  }
+  interface UrielLibraryTabPart {
+    markChips(view: string): void;
+    likedMoves(): boolean;
+    startView(): string;
   }
   interface UrielTopMomentPart {
     topMomentMenuItem(track: UrielTrack): UrielMenuItem | null;
