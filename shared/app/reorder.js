@@ -294,10 +294,21 @@ window.UrielApp.reorder = function ({ el, getLibrarySort, getTrackSortMode, isPh
   initListReordering({
     container: el.playlistsList,
     itemSelector: '.playlist-item',
-    setOrder: (fromIdx, toIdx) => {
-      const [moved] = state.playlists.splice(fromIdx, 1);
-      state.playlists.splice(toIdx, 0, moved);
+    // pinned songs keep their place, and so does Liked songs unless Settings > Library lets it move
+    canDragItem: (item) => !item.classList.contains('pinned-song') && (!item.dataset.liked || localStorage.getItem('uriel_liked_move') === '1'),
+    // the rows are already where they were dropped: the playlists take that order, Liked songs its place in it
+    setOrder: () => {
+      const rows = /** @type {HTMLElement[]} */ ([...el.playlistsList.querySelectorAll('.playlist-item[data-playlist-id], .playlist-item[data-liked]')]);
+      const byId = new Map(state.playlists.map((/** @type {UrielPlaylist} */ p) => [p.id, p]));
+      /** @type {UrielPlaylist[]} */
+      const ordered = [];
+      rows.forEach((r) => { const p = byId.get(r.dataset.playlistId || ''); if (p) ordered.push(p); });
+      // any playlist without a row (none today) keeps its place at the end rather than being lost
+      state.playlists.forEach((/** @type {UrielPlaylist} */ p) => { if (!ordered.includes(p)) ordered.push(p); });
+      state.playlists.splice(0, state.playlists.length, ...ordered);
       localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+      const liked = rows.findIndex((r) => r.dataset.liked);
+      if (liked >= 0) localStorage.setItem('uriel_liked_pos', String(liked));
     },
     // dragging moves playlists in the custom order: not while the list shows another order
     isFilterActive: () => getLibrarySort('playlists') !== 'custom'

@@ -61,8 +61,41 @@ window.UrielApp.settings = function ({ el, refreshStacks, reloadPluginsList }, o
     if (settingsView) settingsView.classList.add('settings-at-list');
     settingsScrollTop();
   }
+  // the phones' category list says what each one holds, under its name
+  const CAT_HINTS = /** @type {Record<string, string>} */ ({
+    interface: 'Language, size, tabs, Home page',
+    library: 'Liked songs, chips, where Library opens',
+    theme: 'Colours, transparency, background',
+    tracks: 'Playback, lyrics',
+    integrations: 'Listening activity, imports',
+    profiles: 'Who is listening',
+    sync: 'Your other devices',
+    storage: 'Downloads, folders, backups',
+    advanced: 'Network, performance, system',
+    plugins: 'Add-ons you trust',
+    about: 'Version, updates, credits'
+  });
+  function addCatHints() {
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#settings-nav .settings-nav-btn')).forEach((b) => {
+      const hint = CAT_HINTS[b.dataset.cat || ''];
+      if (!hint || b.querySelector('.settings-nav-sub')) return;
+      const sub = document.createElement('small');
+      sub.className = 'settings-nav-sub';
+      sub.dataset.i18n = '';
+      sub.textContent = hint;
+      b.appendChild(sub);
+      const chev = document.createElement('i');
+      chev.className = 'settings-nav-chev';
+      chev.setAttribute('aria-hidden', 'true');
+      b.appendChild(chev);
+      b.classList.add('has-sub');
+    });
+  }
+  addCatHints();
+
   // opening Settings: wide windows show the last category, phones the list
   function enterSettings() {
+    addCatHints(); // Profiles and Sync add their categories after this part starts
     let last = 'interface'; try { last = localStorage.getItem('uriel_settings_cat') || 'interface'; } catch (e) {}
     showSettingsCategory(last);
     if (settingsNarrow.matches) showSettingsList();
