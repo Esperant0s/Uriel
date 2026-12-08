@@ -74,6 +74,30 @@ try {
   // a little longer: what start-up sets off (the home page, the saved queue) has its chance to throw too
   await sleep(4000);
 
+  // popup menus (shared/popup-menu.js): a menu too long for the window scrolls inside, and that scroll must not
+  // close it (the song menu used to close itself as soon as it was scrolled); the page scrolling under it does
+  const menuCheck = `(async () => {
+    const wait = () => new Promise((r) => setTimeout(r, 150));
+    const menu = document.createElement('div');
+    menu.className = 'track-context-menu';
+    for (let i = 0; i < 60; i++) { const b = document.createElement('button'); b.className = 'track-context-item'; b.textContent = 'Item ' + i; menu.appendChild(b); }
+    window.UrielPopupMenu.show(menu, { x: 40, y: 40 });
+    if (menu.scrollHeight <= menu.clientHeight) return 'the long menu does not scroll inside';
+    menu.scrollTop = 200;
+    await wait();
+    if (!menu.isConnected || !window.UrielPopupMenu.isOpen()) return 'scrolling inside the menu closed it';
+    const page = document.getElementById('main-content') || document.body;
+    page.dispatchEvent(new Event('scroll'));
+    await wait();
+    if (menu.isConnected) return 'the page scrolling under the menu left it open';
+    return '';
+  })()`;
+  if (state.ready) {
+    const r = await call('Runtime.evaluate', { expression: menuCheck, awaitPromise: true, returnByValue: true });
+    const v = r && r.result ? r.result.value : 'could not run';
+    if (v) failed.push(`popup menu: ${v}`);
+  }
+
   if (!state.ready) failed.push("app.js didn't finish starting (window.UrielCore is missing)");
   if (state.missing.length) failed.push(`not set up: ${state.missing.join(', ')}`);
   for (const t of thrown) failed.push(`a script threw: ${t}`);
@@ -90,4 +114,4 @@ if (failed.length) {
   console.error(`smoke test failed:\n  ${failed.join('\n  ')}`);
   process.exit(1);
 }
-console.log('smoke test passed: the app starts, nothing throws, every part is set up');
+console.log('smoke test passed: the app starts, nothing throws, every part is set up, a long menu scrolls without closing');

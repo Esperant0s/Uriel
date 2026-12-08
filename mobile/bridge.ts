@@ -228,6 +228,8 @@ if (Capacitor.getPlatform() === 'android') {
   const visible = (el: Element | null): el is HTMLElement => !!el && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none';
   const click = (id: string) => { const b = document.getElementById(id); if (b) b.click(); };
   App.addListener('backButton', () => {
+    // an open menu first: Back closes it, as it closes any other sheet
+    if (window.UrielPopupMenu && window.UrielPopupMenu.isOpen()) { window.UrielPopupMenu.close(); return; }
     if (window.UrielEncore && document.querySelector('.encore')) { window.UrielEncore.close(); return; }
     const modal = [...document.querySelectorAll<HTMLElement>('.modal-backdrop')].reverse().find((m) => visible(m) && m.classList.contains('visible'));
     if (modal) {
