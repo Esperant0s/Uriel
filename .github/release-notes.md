@@ -1,4 +1,4 @@
-## Uriel 1.6.1
+## Uriel 1.7.0
 
 Uriel is the new name of the Esperant0s fork of [Muriel](https://github.com/cloverscripts/riff-muriel) by cloverscripts, itself based on [Riff](https://github.com/rootscripts/riff) by rootscripts (MIT). It is its own app now and installs next to Muriel.
 
@@ -8,6 +8,30 @@ Uriel is the new name of the Esperant0s fork of [Muriel](https://github.com/clov
 - **Windows:** installer below, or the portable exe on [windows-latest](https://github.com/Esperant0s/Uriel/releases/tag/windows-latest). Windows SmartScreen may warn because the files are unsigned: More info → Run anyway.
 - **macOS:** `.dmg` / `.zip` below, for Apple Silicon and Intel. The app is unsigned: if macOS blocks it, open System Settings → Privacy & Security → Open Anyway.
 - **Linux:** `.AppImage` below (needs FUSE 2: `fuse2` / `libfuse2`)
+
+**New in 1.7.0**
+- **Clean up songs you skip:** each playlist now counts how often you skip each of its songs and how often you let them play. A skip early in a song counts, a skip near the end doesn't. A song you skip more often than you play, over a few listens, shows up in the playlist's More menu → Review skipped songs, where you can remove all of them, pick some, or keep them. Nothing is removed unless you say so, and songs you keep start counting again. It's judged per playlist, so a song you skip in your gym mix can stay in your chill mix. A small hint shows on a playlist once it has a few, and Settings → Library → Often skipped songs sets how strict the rule is or turns the hint off.
+- **Smart shuffle:** the shuffle button now goes off → shuffle → smart shuffle. Smart shuffle looks at the genres of the songs in your queue and mixes in new songs in the same proportions, about one every 3 to 4 songs, spread through the whole queue. They're marked in the queue, never saved to your playlists, and go away when you turn smart shuffle off. A suggestion you skip more often than you play isn't suggested again.
+- **Library tab:** Playlists, Liked songs, Albums and Artists in one place, with chips to switch between them, so phones go from six tabs to five. Liked songs is the first row of Playlists. Settings → Library can let it move, hide the Albums or Artists chips, and pick what Library opens on.
+- **A new look on phones:** the mini player, bottom bar and Now Playing take their colours from the cover, and the settings list shows what's in each section.
+- **Check matches:** in a playlist's More menu, swaps karaoke, acoustic, cover and wrongly matched songs for the real ones.
+- **Pin songs** to the sidebar from their menu: they're listed above the playlists, one click to play.
+- **Computers:** back and forward arrows at the top (Alt+Left/Right and the mouse's side buttons work too), and a Plays column in the song table with each song's Last.fm play count.
+- **Song editor:** set the album and a YouTube link to play the song from, and a rename reaches your playlists too.
+- **Spotify:** a Disconnect button next to Log in.
+
+**Faster and safer in 1.7.0**
+- **Big libraries save faster:** each playlist is now saved on its own, so changing one playlist writes just that playlist instead of all of them (in a test library of 60 playlists, one change wrote 70 KB instead of 4 MB). The queue and Encore moved out of the small browser storage too. Everything moves over by itself the first time 1.7.0 starts.
+- **Plugins ask first:** turning a plugin on now shows a warning, because plugins can do anything Uriel can. Only turn on plugins from someone you trust.
+- **Computers:** the app window runs only Uriel's own scripts (web security is back on, with a Content-Security-Policy), and if an update can't be downloaded from GitHub, two mirrors are tried, using only a file that matches GitHub's checksum.
+- **Playlist imports:** official uploads win over lyric videos, and karaoke, acoustic, cover-act, mashup and fan-edit uploads are no longer picked in place of the song.
+
+**Fixed in 1.7.0**
+- **Menus:** the song menu on phones no longer closes when you scroll it, and a swipe on the dimmed area no longer scrolls the list behind it.
+- **Song matching:** the "ft" in names like Daft Punk or Taylor Swift is no longer read as a featured artist.
+
+**Going back to an older version**
+- After 1.7.0 has started once, an older Uriel shows your playlists as empty, because it can't read playlists saved one by one. They aren't lost: they come back when you update to 1.7.0 again.
 
 **New in 1.6.1**
 - **Gapless on iPhone:** the next song starts the moment the last one ends on iPhones too, with Crossfade off. It's new there and hasn't been tried on a real iPhone yet, so if you hear a gap between songs, please open an issue and say whether the screen was locked.
