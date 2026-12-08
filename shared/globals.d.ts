@@ -48,6 +48,7 @@ declare global {
       imports(deps: Record<string, unknown>, out: UrielImportsPart): void;
       radio(deps: Record<string, unknown>, out: UrielRadioPart): void;
       smartShuffle(deps: Record<string, unknown>, out: UrielSmartShufflePart): void;
+      skippedSongs(deps: Record<string, unknown>, out: UrielSkippedSongsPart): void;
       artist(deps: Record<string, unknown>, out: UrielArtistPart): void;
       themes(deps: Record<string, unknown>): void;
       settings(deps: Record<string, unknown>, out: UrielSettingsPart): void;
@@ -194,6 +195,7 @@ declare global {
     };
     trackMatch: typeof import("./track-match");
     UrielSmartShuffle: typeof import("./smart-shuffle-core");
+    UrielSkippedSongs: typeof import("./skipped-songs-core");
     URIEL_BUILD?: { sha?: string; repo?: string; channel?: string; version?: string; run?: number; builtAt?: string; [key: string]: unknown };
 
     // libraries loaded when first needed (shared/assets)
@@ -574,6 +576,22 @@ declare global {
     removeTrackFromCurrentPlaylist(track: UrielTrack): void;
     deleteCurrentPlaylist(): void;
     openAddToPlaylistModal(track: UrielTrack | null, many?: UrielTrack[] | null): void;
+    playlistSongsChanged(pl: UrielPlaylist): void;
+  }
+  // one song's listen, as app/smartShuffle.js announces it ('uriel:listened') when something else starts
+  interface UrielListen {
+    track: UrielTrack;
+    secs: number;
+    position: number;
+    duration: number;
+    ended: boolean;
+    playlistId: string | null;
+  }
+  interface UrielSkippedSongsPart {
+    review(pl: UrielPlaylist | undefined): void;
+    renderHint(pl: UrielPlaylist | undefined): void;
+    flagged(pl: UrielPlaylist): { track: UrielTrack; key: string; plays: number; skips: number }[];
+    book: ReturnType<typeof import("./skipped-songs-core").createBook>;
   }
   interface UrielLyricsViewPart {
     TRANSLATION_LANGUAGES: { code: string; name: string; flag: string }[];

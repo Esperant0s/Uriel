@@ -14,11 +14,44 @@
 //  - IndexedDB failing after the move: the lists are in there and nowhere else. Try again a few times, then go
 //    'unavailable': changes stay in memory only, because anything saved to localStorage would win over the real
 //    lists at the next start. app.js tells the user and sync.js stays off (it would read the gaps as deletions).
+//  - The queue, Encore's listening and the skip counts are big and written often, so they live in here too
+//    (MORE). Their copies in localStorage move over at the next start, like the lists did.
+//  - Playlists are saved one by one: each playlist is a record of its own ("<key>#pl:<id>", in the order kept in
+//    "<key>#order"), and a change writes only the playlists that changed, not all of them. The app still reads and
+//    writes the whole list as one text (localStorage.getItem('devsize_playlists')); this file puts it together at
+//    start-up and takes it apart on the way in. The old single record moves over at the first save.
 // No DOM: test/library-store.test.js runs this in Node with a fake database.
 (function (/** @type {{ UrielLibraryStore?: { store?: ReturnType<typeof createStore> | null, ready?: Promise<string> }, indexedDB?: IDBFactory, addEventListener?: Window['addEventListener'] }} */ root) {
   const LISTS = ['devsize_playlists', 'devsize_favorites', 'devsize_history'];
+  const MORE = ['uriel_queue_state', 'uriel_listens_v1', 'uriel_playlist_skips_v1'];
+  const KEYS = [...LISTS, ...MORE];
   // every profile's copy too ("uriel_p:<id>:devsize_playlists", profiles-core.js)
-  const isLibraryKey = (/** @type {string} */ k) => LISTS.some((l) => k === l || (k.startsWith('uriel_p:') && k.endsWith(':' + l)));
+  const isLibraryKey = (/** @type {string} */ k) => KEYS.some((l) => k === l || (k.startsWith('uriel_p:') && k.endsWith(':' + l)));
+  const isPlaylistsKey = (/** @type {string} */ k) => k === 'devsize_playlists' || (k.startsWith('uriel_p:') && k.endsWith(':devsize_playlists'));
+  const ORDER = '#order';
+  const ONE = '#pl:';
+
+  // a list of playlists as one text plus each playlist's own text; null when it can't be kept one by one
+  // (not a list, a playlist without an id, or two with the same id): then it is kept whole, as before
+  /** @typedef {{ whole: string, ids: string[], parts: string[] }} Split */
+  /** @param {unknown} list @returns {Split | null} */
+  function splitList(list) {
+    if (!Array.isArray(list)) return null;
+    const ids = [];
+    const parts = [];
+    const seen = new Set();
+    for (const pl of list) {
+      if (!pl || typeof pl !== 'object' || Array.isArray(pl)) return null;
+      const id = /** @type {{ id?: unknown }} */ (pl).id;
+      if (typeof id !== 'string' || !id || seen.has(id)) return null;
+      seen.add(id);
+      ids.push(id);
+      parts.push(JSON.stringify(pl));
+    }
+    return { whole: `[${parts.join(',')}]`, ids, parts };
+  }
+  /** @param {string} text */
+  const splitText = (text) => { try { return splitList(JSON.parse(text)); } catch (e) { return null; } };
   // set once the lists have moved: from then on a slow IndexedDB is waited for, never skipped (skipping would
   // show empty lists, and the next change would overwrite the real ones)
   const MOVED = 'uriel_library_idb';
@@ -26,9 +59,10 @@
   const MOVED_OPEN_MS = 20000; // long enough for a slow disk; after this the app says so instead of a blank window
   const RETRY_MS = [300, 1200];
 
-  // base: the real localStorage ({ get, set, remove, keys }); db: { loadAll() -> Map, put(k, v), del(k) }
+  // base: the real localStorage ({ get, set, remove, keys }); db: { loadAll() -> Map, put(k, v), del(k), and
+  // batch(puts, dels) to change several records at once, all or nothing }
   /** @typedef {{ get(k: string): string | null, set(k: string, v: string): void, remove(k: string): void, keys(): string[] }} KvBase */
-  /** @typedef {{ loadAll(): Promise<Map<string, unknown>>, put(k: string, v: string): unknown, del(k: string): unknown }} KvDb */
+  /** @typedef {{ loadAll(): Promise<Map<string, unknown>>, put(k: string, v: string): unknown, del(k: string): unknown, batch?(puts: [string, string][], dels: string[]): unknown }} KvDb */
   /** @param {KvBase} base @param {KvDb} db @param {{ onError?: (e: unknown, key?: string) => void, timeoutMs?: number, movedTimeoutMs?: number, retryMs?: number[] }} [o] */
   function createStore(base, db, { onError = () => {}, timeoutMs = FIRST_OPEN_MS, movedTimeoutMs = MOVED_OPEN_MS, retryMs = RETRY_MS } = {}) {
     /** @type {Map<string, string | null>} */
@@ -37,8 +71,57 @@
     const pending = new Set(); // keys IndexedDB doesn't have yet
     let mode = 'starting'; // 'starting' | 'idb' | 'local' | 'unavailable'
     let closing = false;
+    // playlists: what the database holds for each list (its order, each playlist's text, an old single record)
+    /** @type {Map<string, { order: string, parts: Map<string, string>, single: boolean }>} */
+    const saved = new Map();
+    // the split the app made of the text it is about to save (prepare), so it isn't read back in
+    /** @type {Split | null} */
+    let prepared = null;
+    /** @type {Map<string, Split | null>} */
+    const splits = new Map();
 
     const keep = (/** @type {string} */ k, /** @type {string} */ v) => { try { base.set(k, v); return true; } catch (e) { onError(e, k); return false; } };
+    const batch = (/** @type {[string, string][]} */ puts, /** @type {string[]} */ dels) => (db.batch
+      ? db.batch(puts, dels)
+      : Promise.all([...puts.map(([k, v]) => db.put(k, v)), ...dels.map((k) => db.del(k))]));
+    // only the playlists that changed are written; the ones that went are deleted; all in one go
+    /** @param {string} k @param {string | null | undefined} v @param {Split | null | undefined} split */
+    function writePlaylists(k, v, split) {
+      const had = saved.get(k) || { order: '', parts: new Map(), single: false };
+      /** @type {[string, string][]} */
+      const puts = [];
+      const dels = [];
+      /** @type {{ order: string, parts: Map<string, string>, single: boolean }} */
+      let next;
+      if (v == null || !split) {
+        // removed, or kept whole
+        for (const id of had.parts.keys()) dels.push(k + ONE + id);
+        if (had.order) dels.push(k + ORDER);
+        if (v == null) { if (had.single) dels.push(k); } else puts.push([k, v]);
+        next = { order: '', parts: new Map(), single: v != null };
+      } else {
+        const parts = new Map();
+        split.ids.forEach((id, i) => {
+          parts.set(id, split.parts[i]);
+          if (had.parts.get(id) !== split.parts[i]) puts.push([k + ONE + id, split.parts[i]]);
+        });
+        const order = JSON.stringify(split.ids);
+        if (order !== had.order) puts.push([k + ORDER, order]);
+        for (const id of had.parts.keys()) if (!parts.has(id)) dels.push(k + ONE + id);
+        if (had.single) dels.push(k);
+        next = { order, parts, single: false };
+      }
+      if (!puts.length && !dels.length) return Promise.resolve();
+      // the next change compares with this one at once, even while this is still being written (writes go in turn)
+      saved.set(k, next);
+      return Promise.resolve(batch(puts, dels)).catch((e) => {
+        // not known what got written: the next save writes every playlist again and deletes all the old ones
+        const unknown = new Map();
+        for (const id of [...had.parts.keys(), ...next.parts.keys()]) unknown.set(id, '\0');
+        saved.set(k, { order: '\0', parts: unknown, single: true });
+        throw e;
+      });
+    }
     /** @param {string} k */
     function write(k) {
       const n = (seq.get(k) || 0) + 1;
@@ -46,7 +129,10 @@
       pending.add(k);
       const v = mem.has(k) ? mem.get(k) : null;
       if (closing) { if (v == null) base.remove(k); else keep(k, v); }
-      Promise.resolve(v == null ? db.del(k) : db.put(k, v)).then(() => {
+      const split = splits.get(k);
+      splits.delete(k);
+      const saving = isPlaylistsKey(k) ? writePlaylists(k, v, v == null ? null : split !== undefined ? split : splitText(v)) : v == null ? db.del(k) : db.put(k, v);
+      Promise.resolve(saving).then(() => {
         if (seq.get(k) !== n) return;
         pending.delete(k);
         // the copy kept while closing (or not moved yet) isn't needed now
@@ -58,7 +144,7 @@
     }
 
     // closing, ready and mode are added below, once what they use exists
-    /** @type {KvBase & { closing: (on?: boolean) => void, ready: Promise<string>, mode: () => string }} */
+    /** @type {KvBase & { closing: (on?: boolean) => void, ready: Promise<string>, mode: () => string, prepare: (list: unknown) => string }} */
     const store = /** @type {never} */ ({
       get: (/** @type {string} */ k) => {
         if (!isLibraryKey(k)) return base.get(k);
@@ -69,6 +155,8 @@
         if (mode === 'unavailable' && isLibraryKey(k)) { mem.set(k, String(v)); return; }
         if (mode !== 'idb' || !isLibraryKey(k)) return base.set(k, v);
         mem.set(k, String(v));
+        if (isPlaylistsKey(k) && prepared && prepared.whole === v) splits.set(k, prepared);
+        prepared = null;
         write(k);
       },
       remove: (/** @type {string} */ k) => {
@@ -102,14 +190,59 @@
       ]).finally(() => clearTimeout(timer));
     };
 
+    // what the database holds, into memory; playlists kept one by one are put back together in their order
+    /** @param {Map<string, unknown>} found */
+    function read(found) {
+      /** @type {Map<string, { order?: string, parts: Map<string, string> }>} */
+      const lists = new Map();
+      const listOf = (/** @type {string} */ k) => lists.get(k) || (lists.set(k, { parts: new Map() }), /** @type {{ order?: string, parts: Map<string, string> }} */ (lists.get(k)));
+      for (const [rk, v] of found) {
+        if (typeof v !== 'string') continue;
+        const o = rk.endsWith(ORDER) ? rk.slice(0, -ORDER.length) : '';
+        const at = rk.indexOf(ONE);
+        if (o && isPlaylistsKey(o)) listOf(o).order = v;
+        else if (at > 0 && isPlaylistsKey(rk.slice(0, at))) listOf(rk.slice(0, at)).parts.set(rk.slice(at + ONE.length), v);
+        else if (isLibraryKey(rk)) {
+          mem.set(rk, v);
+          if (isPlaylistsKey(rk)) saved.set(rk, { order: '', parts: new Map(), single: true });
+        }
+      }
+      for (const [k, { order, parts }] of lists) {
+        /** @type {string[]} */
+        let ids = [];
+        try { const o = JSON.parse(order || '[]'); if (Array.isArray(o)) ids = o.filter((id) => typeof id === 'string' && parts.has(id)); } catch (e) {}
+        // a playlist whose place was lost still counts
+        for (const id of parts.keys()) if (!ids.includes(id)) ids.push(id);
+        const had = saved.get(k);
+        saved.set(k, { order: order || '', parts, single: !!(had && had.single) });
+        const text = `[${ids.map((id) => parts.get(id)).join(',')}]`;
+        const old = mem.get(k);
+        if (old == null) { mem.set(k, text); continue; }
+        // an old single record next to the new ones: an older Uriel saved it after this one. Its playlists win,
+        // and the ones only kept here stay (merged by id), then everything is saved one by one again.
+        let merged = null;
+        try {
+          const a = JSON.parse(old);
+          const b = JSON.parse(text);
+          if (Array.isArray(a) && Array.isArray(b)) {
+            const ids2 = new Set(a.map((pl) => pl && pl.id));
+            merged = JSON.stringify([...a, ...b.filter((pl) => pl && !ids2.has(pl.id))]);
+          }
+        } catch (e) {}
+        mem.set(k, merged || text);
+        write(k);
+      }
+    }
+
     async function start() {
       const moved = base.get(MOVED) === '1';
-      let saved;
+      /** @type {Map<string, unknown> | undefined} */
+      let found;
       if (moved) {
         // the lists are only in there: a slow database gets time and a broken one more tries
-        for (let attempt = 0; !saved; attempt++) {
+        for (let attempt = 0; !found; attempt++) {
           try {
-            saved = await loadWithin(movedTimeoutMs);
+            found = /** @type {Map<string, unknown>} */ (await loadWithin(movedTimeoutMs));
           } catch (e) {
             onError(e);
             if (attempt >= retryMs.length || /too long/.test(e instanceof Error ? e.message : '')) { mode = 'unavailable'; return mode; }
@@ -119,14 +252,14 @@
       } else {
         try {
           // before anything has moved, localStorage still has it all: don't hold the app up for a stuck database
-          saved = await loadWithin(timeoutMs);
+          found = /** @type {Map<string, unknown>} */ (await loadWithin(timeoutMs));
         } catch (e) {
           onError(e);
           mode = 'local';
           return mode;
         }
       }
-      for (const [k, v] of saved) if (isLibraryKey(k) && typeof v === 'string') mem.set(k, v);
+      read(found);
       mode = 'idb';
       // not moved yet, or saved while the page was closing: localStorage's copy is the newer one
       for (const k of base.keys()) {
@@ -141,6 +274,13 @@
     }
     store.ready = start();
     store.mode = () => mode;
+    // the app's playlists as the text to save: the split it makes on the way is used instead of reading the text
+    // back in, so saving a big library costs what JSON.stringify did before
+    store.prepare = (/** @type {unknown} */ list) => {
+      const split = splitList(list);
+      prepared = split;
+      return split ? split.whole : JSON.stringify(list);
+    };
     return store;
   }
 
@@ -172,6 +312,14 @@
       })),
       put: (/** @type {string} */ k, /** @type {string} */ v) => tx('readwrite', (s) => s.put(v, k)),
       del: (/** @type {string} */ k) => tx('readwrite', (s) => s.delete(k)),
+      // one transaction: all of it is saved or none of it
+      batch: (/** @type {[string, string][]} */ puts, /** @type {string[]} */ dels) => tx('readwrite', (s) => {
+        /** @type {IDBRequest | undefined} */
+        let last;
+        for (const k of dels) last = s.delete(k);
+        for (const [k, v] of puts) last = s.put(v, k);
+        return /** @type {IDBRequest} */ (last);
+      }),
     };
   }
 
@@ -195,7 +343,7 @@
     return store;
   }
 
-  const api = { LISTS, MOVED, isLibraryKey, createStore, idbBackend, attach, ready: Promise.resolve('local'), store: /** @type {ReturnType<typeof createStore> | null} */ (null) };
+  const api = { LISTS, MORE, MOVED, ORDER, ONE, isLibraryKey, isPlaylistsKey, splitList, createStore, idbBackend, attach, ready: Promise.resolve('local'), store: /** @type {ReturnType<typeof createStore> | null} */ (null) };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.UrielLibraryStore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

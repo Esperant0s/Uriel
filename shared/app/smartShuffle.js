@@ -220,13 +220,20 @@ window.UrielApp.smartShuffle = function ({ state, el, T, Tm, I18N, showToast, ge
     if (isOn()) setTimeout(fill, 0);
   });
 
-  // ---- skips: how long each suggestion was listened to before something else started ----
-  /** @type {{ track: UrielTrack, secs: number, last: number } | null} */
+  // ---- skips: how long each song was listened to before something else started ----
+  // Smart shuffle counts its suggestions' skips here; every song's listen is also announced as 'uriel:listened'
+  // (where it got to, and the playlist it was played from), which the skipped-songs count reads (app/skippedSongs.js).
+  /** @type {{ track: UrielTrack, secs: number, last: number, from: string | null, ended: boolean } | null} */
   let cur = null;
   function settle() {
     if (cur && cur.track._smart) {
       skips.record(keyOf(cur.track), S.wasPlayed(cur.secs, Number(cur.track.duration) || 0));
       write(SKIPS_KEY, skips.toJSON());
+    }
+    if (cur) {
+      /** @type {UrielListen} */
+      const detail = { track: cur.track, secs: cur.secs, position: cur.last, duration: Number(cur.track.duration) || 0, ended: cur.ended, playlistId: cur.from };
+      window.dispatchEvent(new CustomEvent('uriel:listened', { detail }));
     }
     cur = null;
   }
@@ -235,7 +242,7 @@ window.UrielApp.smartShuffle = function ({ state, el, T, Tm, I18N, showToast, ge
     if (cur && t === cur.track) return;
     settle();
     const audio = el.nativeAudio;
-    cur = t ? { track: t, secs: 0, last: audio ? audio.currentTime || 0 : 0 } : null;
+    cur = t ? { track: t, secs: 0, last: audio ? audio.currentTime || 0 : 0, from: state.queuePlaylistId || null, ended: false } : null;
     topUp();
   });
   if (el.nativeAudio) {
@@ -248,7 +255,7 @@ window.UrielApp.smartShuffle = function ({ state, el, T, Tm, I18N, showToast, ge
     });
     audio.addEventListener('seeked', () => { if (cur) cur.last = audio.currentTime || 0; });
     // played to the end: played, whatever its length
-    audio.addEventListener('ended', () => { if (cur) { cur.secs = Infinity; settle(); } });
+    audio.addEventListener('ended', () => { if (cur) { cur.secs = Infinity; cur.ended = true; settle(); } });
   }
   window.addEventListener('uriel:queue', renderLabel);
 

@@ -3,7 +3,7 @@
 // this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps */
-window.UrielApp.plugins = function ({ showToast, Tm, state, el, T }, /** @type {UrielPluginsPart} */ out) {
+window.UrielApp.plugins = function ({ showToast, Tm, Tf, state, el, T, openModal, closeModal }, /** @type {UrielPluginsPart} */ out) {
   /** @type {UrielPluginsPart} */
   const api = {
     emitPluginEvent, reloadPluginsList, stopAllPlugins, renderPluginCards, loadPlugins,
@@ -66,6 +66,35 @@ window.UrielApp.plugins = function ({ showToast, Tm, state, el, T }, /** @type {
     loadedPlugins.delete(p.file);
     if (!silent && !hadStop) showToast(Tm('Restart Uriel to fully unload "{0}"', p.name), 'info');
   }
+  // "Turn on this plugin?": plugins can do anything Uriel can, so only ones from someone you trust
+  /** @type {((yes: boolean) => void) | null} */
+  let answer = null;
+  const warnModal = document.getElementById('plugin-warning-modal');
+  function confirmPlugin(/** @type {UrielPluginInfo} */ p) {
+    if (!warnModal) return Promise.resolve(window.confirm(T('Plugins can do anything Uriel can. Only turn on plugins from someone you trust.')));
+    if (answer) answer(false);
+    const name = document.getElementById('plugin-warning-name');
+    if (name) name.textContent = String(Tf('Turn on "{0}"?', p.name || p.file));
+    const who = document.getElementById('plugin-warning-file');
+    if (who) who.textContent = [p.author && Tf('by {0}', p.author), p.file].filter(Boolean).join(' · ');
+    openModal(warnModal);
+    return new Promise((/** @type {(yes: boolean) => void} */ resolve) => { answer = resolve; });
+  }
+  function answerPlugin(/** @type {boolean} */ yes) {
+    const done = answer;
+    answer = null;
+    if (warnModal) closeModal(warnModal);
+    if (done) done(yes);
+  }
+  if (warnModal) {
+    const yes = document.getElementById('btn-confirm-plugin');
+    const no = document.getElementById('btn-cancel-plugin');
+    if (yes) yes.addEventListener('click', () => answerPlugin(true));
+    if (no) no.addEventListener('click', () => answerPlugin(false));
+    // closed some other way (Escape, a click outside): not turned on
+    new MutationObserver(() => { if (answer && warnModal.classList.contains('hidden')) answerPlugin(false); }).observe(warnModal, { attributes: true, attributeFilter: ['class'] });
+  }
+
   /** @type {UrielPluginInfo[]} */
   let pluginsCache = [];
   function renderPluginCards() {
@@ -91,7 +120,9 @@ window.UrielApp.plugins = function ({ showToast, Tm, state, el, T }, /** @type {
       const toggle = /** @type {HTMLElement} */ (card.querySelector('.effect-switch-btn'));
       if (p.wrongExt) toggle.remove();
       toggle.classList.toggle('active', !!p.enabled);
-      toggle.addEventListener('click', () => {
+      toggle.addEventListener('click', async () => {
+        // turning one on runs its code with everything Uriel can do: asked every time
+        if (!p.enabled && !(await confirmPlugin(p))) return;
         p.enabled = !p.enabled;
         toggle.classList.toggle('active', p.enabled);
         pluginsApi.setPluginEnabled(p.file, p.enabled);

@@ -9356,3 +9356,17 @@ body.hide-albums-tab.hide-artists-tab .library-chips { display: none; }
 #view-favorites .view-header > div:not(.local-add-actions):not(.sort-dropdown) { display: block !important; flex: 1 1 auto; min-width: 0; }
 #view-favorites .view-header h2,
 #view-favorites .view-header .view-subtitle { display: block !important; }
+
+/* often skipped songs: the hint under a playlist's title and the review dialog (app/skippedSongs.js) */
+.playlist-skipped-hint { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; margin-top: 6px; padding: 4px 6px 4px 12px; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 999px; background: transparent; color: var(--md-sys-color-on-surface-variant); font: inherit; font-size: calc(12px * var(--font-scale, 1)); cursor: pointer; }
+.playlist-skipped-hint[hidden] { display: none; }
+.playlist-skipped-hint:hover { background: var(--md-sys-color-surface-container-high); }
+.playlist-skipped-review { padding: 2px 10px; border-radius: 999px; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); font-weight: 600; }
+.skipped-songs-intro { margin: 0; color: var(--md-sys-color-on-surface-variant); font-size: calc(13px * var(--font-scale, 1)); line-height: 1.45; }
+.skipped-song-row .restore-offline-text { flex: 1; }
+.skipped-song-count { flex-shrink: 0; font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline); }
+/* "Turn on this plugin?" (app/plugins.js) */
+.plugin-warning-file { margin: -4px 0 10px; color: var(--md-sys-color-outline); font-size: calc(12px * var(--font-scale, 1)); overflow-wrap: anywhere; }
+.plugin-warning-file:empty { display: none; }
+.plugin-warning-text { margin: 0 0 16px; color: var(--md-sys-color-on-surface-variant); font-size: calc(14px * var(--font-scale, 1)); line-height: 1.45; }
+.skipped-song-art { width: 40px; height: 40px; border-radius: 8px; flex-shrink: 0; background: var(--md-sys-color-surface-container-high); }

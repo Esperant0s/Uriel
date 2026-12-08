@@ -4,7 +4,7 @@
 // Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielPlaylistsPart} out */
-window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRecommendations, canReorder, checkOffline, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, offlineState, openModal, playTrack, queuePlayNext, renderFavoritesView, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, saveLibrary, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, showUndoToast, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, checkPlaylistMatches, syncSortDropdown, T, Tf, Tm, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, out) {
+window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRecommendations, canReorder, checkOffline, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, offlineState, openModal, playTrack, queuePlayNext, renderFavoritesView, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, saveLibrary, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, showUndoToast, skippedSongs, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, checkPlaylistMatches, syncSortDropdown, T, Tf, Tm, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, out) {
   function renderPlaylistCover(/** @type {HTMLElement} */ container, /** @type {UrielPlaylist} */ playlist, size = 64) {
     if (!container) return;
     container.innerHTML = '';
@@ -254,6 +254,7 @@ window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRe
     const durStr = totalSec > 0 ? ` • ${formatDuration(totalSec)}` : '';
     if (el.playlistDetailCount) el.playlistDetailCount.textContent = (query || downloadedOnly ? `${filtered.length} of ${pl.tracks.length} songs` : `${pl.tracks.length} songs`) + durStr;
     if (el.playlistTracksList) renderTracks(el.playlistTracksList, filtered, 'playlist');
+    if (skippedSongs.renderHint) skippedSongs.renderHint(pl);
   }
 
   // only the songs that play without internet; drawn again as the answers about them come
@@ -447,6 +448,7 @@ window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRe
       ...(songRadioEnabled() && (pl.tracks || []).length ? [{ label: 'Start radio', run: () => startSongRadio((pl.tracks || []).slice(0, 5)) }] : []),
       { label: 'Edit details', run: click('btn-rename-playlist') },
       ...((pl.tracks || []).length ? [{ label: 'Check matches', run: () => checkPlaylistMatches(pl) }] : []),
+      ...((pl.tracks || []).length ? [{ label: 'Review skipped songs', run: () => skippedSongs.review(pl) }] : []),
       { label: 'Duplicate', run: () => duplicatePlaylist(pl) },
       { label: 'Share…', run: () => sharePlaylist(pl) },
       { label: 'Export as file', run: click('btn-export-playlist') },
@@ -946,6 +948,6 @@ window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRe
   }
 
   /** @type {UrielPlaylistsPart} */
-  const api = { isSongPinned, toggleSongPin, renderPlaylistCover, renderPlaylistsList, createPlaylist, openPlaylistDetail, sharePlaylist, refreshPlaylistDownloads, importSharedPlaylist, removeTrackFromCurrentPlaylist, deleteCurrentPlaylist, openAddToPlaylistModal };
+  const api = { isSongPinned, toggleSongPin, renderPlaylistCover, renderPlaylistsList, createPlaylist, openPlaylistDetail, sharePlaylist, refreshPlaylistDownloads, importSharedPlaylist, removeTrackFromCurrentPlaylist, deleteCurrentPlaylist, openAddToPlaylistModal, playlistSongsChanged };
   Object.assign(out, api);
 };

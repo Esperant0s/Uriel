@@ -64,7 +64,7 @@ window.UrielApp.settings = function ({ el, refreshStacks, reloadPluginsList }, o
   // the phones' category list says what each one holds, under its name
   const CAT_HINTS = /** @type {Record<string, string>} */ ({
     interface: 'Language, size, tabs, Home page',
-    library: 'Liked songs, chips, where Library opens',
+    library: 'Liked songs, skipped songs, chips, where Library opens',
     theme: 'Colours, transparency, background',
     tracks: 'Playback, lyrics',
     integrations: 'Listening activity, imports',
