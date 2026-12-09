@@ -226,10 +226,12 @@ window.UrielApp.covers = function ({ getAdv, getTrackArt, getTrackCanonicalId, i
   window.urielArtNext = nextTrackArt;
   // Pictures with no onerror of their own (artist photos, album and playlist covers, search results, home cards)
   // showed the browser's broken-image icon when their host failed: try the picture's other sizes, then hide it
-  // so the cover's placeholder shows instead
+  // so the cover's placeholder shows instead. A picture with data-fallback has its own (img-fallback.js): handling
+  // it here too moved it on twice per failure, so a song row skipped the cover that would have worked and then hid
+  // its music note, leaving a blank square.
   document.addEventListener('error', (e) => {
     const img = /** @type {HTMLImageElement} */ (e.target);
-    if (!img || img.tagName !== 'IMG' || img.onerror || img.hasAttribute('onerror')) return;
+    if (!img || img.tagName !== 'IMG' || img.onerror || img.hasAttribute('onerror') || img.hasAttribute('data-fallback')) return;
     if (!nextTrackArt(img)) img.classList.add('img-failed');
   }, true);
 
