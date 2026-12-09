@@ -9,7 +9,7 @@ const path = require('path');
 
 /** @param {import('../server').CoversDeps} deps */
 module.exports = function createCovers(deps) {
-  const { THUMBNAILS_DIR, fetchItunesJson, fetchPublic, fetchWithTimeout, itunesCountryParam, libraryFilePath, libraryItem, readCapped, resolveBinary, spawn, streamFileToResponse, trimCache } = deps;
+  const { THUMBNAILS_DIR, fetchItunesJson, fetchPublic, fetchWithTimeout, itunesCountryParam, knownCover, libraryFilePath, libraryItem, readCapped, resolveBinary, spawn, streamFileToResponse, trimCache } = deps;
 
   // ---- cover art for local library tracks: embedded picture first, then iTunes ----
   const localCoverQueued = new Set();
@@ -47,7 +47,36 @@ module.exports = function createCovers(deps) {
     }));
   }
 
+  // A song Uriel saved itself has its cover on record (routes/downloads.js): the picture it was saved with, or the
+  // cached cover of the song it came from. Phones have no ffmpeg to read the cover back out of the file, and
+  // iTunes rarely knows a YouTube upload, so without this a downloaded song had no picture in My files.
+  async function saveKnownCover(/** @type {import('../server').LibrarySong} */ item, /** @type {string} */ dest) {
+    const known = knownCover ? knownCover(item) : null;
+    if (!known) return false;
+    try {
+      if (known.file && fs.existsSync(known.file)) {
+        await fs.promises.copyFile(known.file, dest);
+        return true;
+      }
+      // YouTube's 4:3 frames have black bars above and below: the 16:9 one has none, and a square crop of it is the picture
+      const url = String(known.url || '').replace(/^(https?:\/\/i\d?\.ytimg\.com\/vi(?:_webp)?\/[\w-]{11}\/)(?:hqdefault|sddefault|default|[0-3])\.(?:jpg|webp)(\?.*)?$/, '$1mqdefault.jpg');
+      if (!/^https?:\/\//.test(url)) return false;
+      const res = await fetchPublic(url, {}, 15000);
+      if (!res || !res.ok) return false;
+      const buf = await readCapped(res, IMAGE_PROXY_MAX);
+      if (!buf || buf.length < 500) return false;
+      await fs.promises.writeFile(dest, buf);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // true: saved; false: iTunes has no such song; 'retry': iTunes couldn't be asked (offline, or too many lookups
+  // a minute: smart shuffle asks it too), so the song is looked up again later instead of being given up on
+  /** @returns {Promise<boolean | 'retry'>} */
   async function fetchOnlineCover(/** @type {{ title?: string, artist?: string }} */ item, /** @type {string} */ dest) {
+    let asked = false;
     try {
       const norm = (/** @type {string | undefined} */ s) => (s || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
       const title = (item.title || '').replace(/\(.*?\)|\[.*?\]/g, '').trim();
@@ -55,6 +84,7 @@ module.exports = function createCovers(deps) {
       const artist = item.artist && !/^unknown artist$/i.test(item.artist) ? item.artist : '';
       const term = `${artist} ${title}`.trim();
       const data = await fetchItunesJson(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=5${itunesCountryParam()}`);
+      asked = true;
       /** @type {{ artworkUrl100?: string, trackName?: string, artistName?: string }[]} */
       const results = (data && Array.isArray(data.results)) ? data.results : [];
       const hit = results.find((r) => r && r.artworkUrl100 && norm(r.trackName).includes(norm(title)) && (!artist || norm(r.artistName).includes(norm(artist)) || norm(artist).includes(norm(r.artistName))));
@@ -66,7 +96,7 @@ module.exports = function createCovers(deps) {
       await fs.promises.writeFile(dest, buf);
       return true;
     } catch (e) {
-      return false;
+      return asked ? false : 'retry';
     }
   }
 
@@ -149,13 +179,16 @@ module.exports = function createCovers(deps) {
         if (!item) continue;
         const dest = localCoverPath(id);
         if (fs.existsSync(dest)) continue;
-        let ok = !item.vpath && await extractEmbeddedCover(libraryFilePath(item), dest);
+        let ok = await saveKnownCover(item, dest);
+        if (!ok) ok = !item.vpath && await extractEmbeddedCover(libraryFilePath(item), dest);
         if (!ok) {
           // iTunes allows only a few lookups per minute, so space them out
           const wait = 4000 - (Date.now() - lastOnlineCoverLookup);
           if (wait > 0) await new Promise(r => setTimeout(r, wait));
           lastOnlineCoverLookup = Date.now();
-          ok = await fetchOnlineCover(item, dest);
+          const found = await fetchOnlineCover(item, dest);
+          // not asked: the next look at My files queues it again
+          if (found === 'retry') localCoverQueued.delete(id);
         }
       }
     } finally {
@@ -198,5 +231,6 @@ module.exports = function createCovers(deps) {
       { path: '/api/image-proxy', handle: routeImageProxy },
     ],
     IMAGE_PROXY_MAX, localCoverPath, queueLocalCovers,
+    _test: { saveKnownCover, fetchOnlineCover, processLocalCovers },
   };
 };

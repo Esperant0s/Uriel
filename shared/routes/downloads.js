@@ -89,10 +89,28 @@ module.exports = function createDownloads(deps) {
   const DOWNLOAD_IDS_PATH = path.join(DATA_DIR, 'download-ids.json');
   /** @type {Record<string, string>} */
   const downloadIds = readJsonFile(DOWNLOAD_IDS_PATH);
-  function rememberDownload(/** @type {string} */ filename, /** @type {string | null | undefined} */ id) {
+  function rememberDownload(/** @type {string} */ filename, /** @type {string | null | undefined} */ id, /** @type {string | null | undefined} */ cover = '') {
+    if (filename && cover && /^https?:\/\//.test(cover)) {
+      downloadCovers[filename.toLowerCase()] = cover;
+      try { writeJsonFile(DOWNLOAD_COVERS_PATH, downloadCovers); } catch (e) {}
+    }
     if (!id || !filename) return;
     downloadIds[filename.toLowerCase()] = id;
     try { writeJsonFile(DOWNLOAD_IDS_PATH, downloadIds); } catch (e) {}
+  }
+  // and each download's cover (file name → picture URL). A phone has no ffmpeg to read the cover back out of the
+  // file, so My files had only iTunes to go on, which knows few YouTube uploads and allows few lookups a minute:
+  // a song saved from Uriel showed no picture. Now My files uses the picture it was saved with (routes/covers.js).
+  const DOWNLOAD_COVERS_PATH = path.join(DATA_DIR, 'download-covers.json');
+  /** @type {Record<string, string>} */
+  const downloadCovers = readJsonFile(DOWNLOAD_COVERS_PATH);
+  // what is known of a downloaded file's cover: the URL it was saved with, or the song it was saved from
+  function downloadedCover(/** @type {string} */ filename) {
+    const key = String(filename || '').toLowerCase();
+    if (!key) return null;
+    const cover = Object.prototype.hasOwnProperty.call(downloadCovers, key) ? downloadCovers[key] : '';
+    const id = Object.prototype.hasOwnProperty.call(downloadIds, key) ? downloadIds[key] : '';
+    return cover || id ? { url: cover || '', songId: id || '' } : null;
   }
 
   async function downloadBase(/** @type {string} */ base, /** @type {string | null | undefined} */ id) {
@@ -384,13 +402,13 @@ module.exports = function createDownloads(deps) {
           source: youtubeExtractTarget(targetUrl, cacheId, String(query.platform || 'youtube')).url, id: cacheId, signal: stop.signal,
         });
         downloadsIndex = null;
-        rememberDownload(saved.filename, songId);
+        rememberDownload(saved.filename, songId, String(query.thumbnail || meta.thumbnail || ''));
         return sendDownloadResponse(200, { success: true, filename: saved.filename, note: saved.note, directory: downloadsDir });
       }
       const savedName = `${base}${path.extname(cached)}`;
       await fs.promises.copyFile(cached, path.join(downloadsDir, savedName));
       downloadsIndex = null;
-      rememberDownload(savedName, songId);
+      rememberDownload(savedName, songId, String(query.thumbnail || meta.thumbnail || ''));
       return sendDownloadResponse(200, { success: true, filename: savedName, directory: downloadsDir });
     }
     const tags = { title: title || cleanTitle, artist: artist || cleanArtist, album: String(query.album || ''), track: String(query.track || ''), year: String(query.year || '') };
@@ -807,6 +825,6 @@ module.exports = function createDownloads(deps) {
       { path: '/api/downloaded-status', method: 'POST', handle: routeDownloadedStatus },
       { path: '/api/downloaded-track', handle: routeDownloadedTrack },
     ],
-    buildDownloadsIndex, downloadBase, downloadErrorText, downloadIds, findDownloadedFile, getDownloadsDir, isDownloaded, parseYtDlpProgress, rememberDownload, retagDownload, ytdlpTimeoutFor,
+    buildDownloadsIndex, downloadBase, downloadErrorText, downloadIds, downloadedCover, findDownloadedFile, getDownloadsDir, isDownloaded, parseYtDlpProgress, rememberDownload, retagDownload, ytdlpTimeoutFor,
   };
 };

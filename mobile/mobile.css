@@ -243,7 +243,6 @@ html.is-mobile .chips-row, html.is-mobile .genre-chips { overflow-x: auto !impor
 html.is-mobile .track-row .track-row-actions { opacity: 1 !important; }
 
 /* ---------- touch-sized details ---------- */
-html.is-mobile .rail-action-group { display: flex !important; }
 html.is-mobile .track-row .btn-row-art,
 html.is-mobile .track-row .track-row-duration { display: none !important; }
 /* a 4th button squeezed playlist titles to ~100px and put "remove" one mis-tap away; it's in the "..." menu */
@@ -638,12 +637,12 @@ html.is-mobile :is(#view-favorites, #view-local) .view-header .view-subtitle { d
 /* the sort menu goes to the end of the button row */
 html.is-mobile #view-favorites .view-header > .sort-dropdown { margin-left: auto; }
 
-/* bottom navigation: the playlists-drawer button was narrower than the page buttons and had its own filled pill, which
-   sat against the screen edge and spaced the icons unevenly. Every button gets an equal share and the same look. */
+/* bottom navigation: every tab gets an equal share of the bar. The rail's button group (Audio presets, and the
+   Playlists drawer before Library took its place) holds nothing on phones, and it kept a sixth of the bar as an
+   empty slot after the last tab: the group is not drawn on phones at all. */
 html.is-mobile #sidebar .sidebar-nav { flex: 1 1 auto; display: flex; }
 html.is-mobile #sidebar .sidebar-nav > .nav-item { flex: 1 1 0; min-width: 0; }
-html.is-mobile #sidebar .rail-action-group { flex: 0 0 calc((100% - 8px) / 6); justify-content: center; }
-html.is-mobile #sidebar .rail-action-group .rail-icon-btn { width: 100% !important; background: transparent !important; }
+html.is-mobile #sidebar .rail-action-group { display: none !important; }
 
 /* now playing: the main controls and the row under them on one five-column grid, so the play button, the queue button
    under it and the middle of the screen line up. The lower row was spread "space-around" with desktop padding on its
