@@ -28,7 +28,10 @@ test('pictures without a fallback of their own try other sizes, then hide instea
 test('phones show page titles and an evenly spaced bottom bar', () => {
   const css = read('mobile/mobile.css');
   assert.match(css, /html\.is-mobile :is\(#view-favorites, #view-local, #view-history\) \.view-header h2 \{\s*display: block !important;/);
-  assert.match(css, /html\.is-mobile #sidebar \.rail-action-group \.rail-icon-btn \{ width: 100% !important; background: transparent !important; \}/);
+  // the rail's button group holds nothing on phones: drawn, it kept an empty sixth of the bar after the last tab
+  assert.match(css, /html\.is-mobile #sidebar \.rail-action-group \{ display: none !important; \}/);
+  assert.doesNotMatch(css, /\.rail-action-group \{ display: flex !important; \}/);
+  assert.doesNotMatch(css, /\.rail-action-group \{ flex: 0 0 calc\(\(100% - 8px\) \/ 6\)/);
 });
 
 test('Android colours its system bars from the theme', () => {

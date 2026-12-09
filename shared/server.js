@@ -2829,7 +2829,7 @@ function downloadedFileFor(/** @type {string | null | undefined} */ title, /** @
 const downloadsDeps = { DATA_DIR, LIBRARY_MIME_TYPES, MAX_BODY_BYTES, STREAM_BLOCKED, STREAM_VIA_CACHE, cacheThumbnailToDisk, cleanTrackId, directYoutubeSearch, downloadInFlight, downloadProcs, errMessage, executeYtDlp, findCachedFile, findLocalSong, isSafeMediaUrl, localSongsVersionNow, logger, metadataIndex, phoneSaveDownload, pickByLength, readJsonFile, resolveBinary, resolveDownloadDir, safeJsonParse, sendFileWithRange, spawn, streamResolver, writeJsonFile, youtubeExtractTarget, youtubeSearchPageQuery, ytdlpQueue };
 /** @typedef {typeof downloadsDeps} DownloadsDeps */
 const downloads = require('./routes/downloads')(downloadsDeps);
-const { buildDownloadsIndex, downloadBase, downloadErrorText, downloadIds, findDownloadedFile, getDownloadsDir, isDownloaded, parseYtDlpProgress, rememberDownload, retagDownload, ytdlpTimeoutFor } = downloads;
+const { buildDownloadsIndex, downloadBase, downloadErrorText, downloadIds, downloadedCover, findDownloadedFile, getDownloadsDir, isDownloaded, parseYtDlpProgress, rememberDownload, retagDownload, ytdlpTimeoutFor } = downloads;
 
 const crypto = require('crypto');
 
@@ -2941,7 +2941,17 @@ const importsDeps = { errMessage, executeYtDlp, fetchItunesJson, fetchWithTimeou
 const imports = require('./routes/imports')(importsDeps);
 
 // cover art: routes/covers.js
-const coversDeps = { THUMBNAILS_DIR, fetchItunesJson, fetchPublic, fetchWithTimeout, itunesCountryParam, libraryFilePath, libraryItem, readCapped, resolveBinary, spawn, streamFileToResponse, trimCache };
+// a song in My files that Uriel downloaded: the cover it was saved with (routes/downloads.js), or the cached cover of
+// the song it came from (cacheThumbnailToDisk keeps those by song id)
+function knownCover(/** @type {LibrarySong} */ item) {
+  const name = path.basename(String(item.vpath || item.path || item.file || ''));
+  const known = name ? downloadedCover(name) : null;
+  if (!known) return null;
+  const clean = known.songId ? cleanTrackId(known.songId) : '';
+  const cached = clean ? path.join(THUMBNAILS_DIR, `${clean}.jpg`) : '';
+  return { file: cached && fs.existsSync(cached) ? cached : '', url: known.url || (clean && hasOwn(trackMetadataIndex, clean) && trackMetadataIndex[clean].thumbnail) || '' };
+}
+const coversDeps = { THUMBNAILS_DIR, fetchItunesJson, fetchPublic, fetchWithTimeout, itunesCountryParam, knownCover, libraryFilePath, libraryItem, readCapped, resolveBinary, spawn, streamFileToResponse, trimCache };
 /** @typedef {typeof coversDeps} CoversDeps */
 const covers = require('./routes/covers')(coversDeps);
 const { IMAGE_PROXY_MAX, localCoverPath, queueLocalCovers } = covers;
