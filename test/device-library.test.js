@@ -20,6 +20,9 @@ put(path.join(music, 'notes.txt'), 10);
 put(path.join(music, '.hidden', 'secret.mp3'), 10);
 
 const lib = require('../shared/device-library');
+// Get Lucky was saved by Uriel from a streamed song (routes/downloads.js remembers which one)
+fs.mkdirSync(process.env.URIEL_DATA_DIR, { recursive: true });
+fs.writeFileSync(path.join(process.env.URIEL_DATA_DIR, 'download-ids.json'), JSON.stringify({ 'daft punk - get lucky.mp3': '5NV6Rdv1a3I' }));
 
 test('a found song gets the id an import of the same file gets', () => {
   assert.equal(lib.idFor('Daft Punk - Get Lucky.mp3', 4000), lib.songFromFile('/x/Daft Punk - Get Lucky.mp3', 4000, 'music').id);
@@ -59,6 +62,9 @@ test('songs in the Music folder show up in the library and play from where they 
   assert.ok(lucky, 'found');
   assert.equal(lucky.source, 'music');
   assert.equal(lucky.platform, 'local');
+  // so liking the file and that song is one favourite (track-sort.js)
+  assert.equal(lucky.songId, '5NV6Rdv1a3I');
+  assert.equal(songs.find((s) => s.title === 'Give Life Back to Music').songId, '');
   const file = await call(`/api/library-file?id=${lucky.id}`);
   assert.equal(file.status, 200);
   assert.equal(file.body.length, 4000);
