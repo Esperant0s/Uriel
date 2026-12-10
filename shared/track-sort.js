@@ -2,7 +2,7 @@
 const TRACK_SORT_MODES = ['manual', 'added-desc', 'added-asc', 'title-asc', 'title-desc', 'artist-asc', 'album-asc', 'duration-asc'];
 
 // a song, album, playlist or artist: anything with the fields being sorted on
-/** @typedef {{ id?: string | number, videoId?: string, url?: string, platform?: string, title?: string, artist?: string, duration?: number, addedAt?: number }} TsSong */
+/** @typedef {{ id?: string | number, videoId?: string, url?: string, platform?: string, title?: string, artist?: string, duration?: number, addedAt?: number, songId?: string }} TsSong */
 const field = (/** @type {unknown} */ o, /** @type {string} */ key) => (o && typeof o === 'object' ? /** @type {Record<string, unknown>} */ (o)[key] : undefined);
 const textField = (/** @type {unknown} */ o, /** @type {string} */ key) => { const v = field(o, key); return typeof v === 'string' ? v.trim() : ''; };
 // one collator for every compare: localeCompare with options builds a new one each call
@@ -146,30 +146,68 @@ function favoriteTrackKey(t) {
   return `${p}:${tsSongKey(t)}|${Math.round(Number(t.duration) || 0)}`;
 }
 
+// a song file in My files that Uriel downloaded knows the song it was saved from (server.js routeLibrary: songId,
+// from download-ids.json): the file and that song are the same favourite
+/** @param {TsSong | null | undefined} t */
+function tsSourceKey(t) {
+  if (!t || String(t.platform || '').toLowerCase() !== 'local' || !t.songId) return '';
+  return favoriteTrackKey({ id: String(t.songId), platform: 'youtube' });
+}
+/** @param {TsSong | null | undefined} t @returns {string[]} */
+function tsKeys(t) {
+  const k = favoriteTrackKey(t);
+  const src = tsSourceKey(t);
+  return src && src !== k ? [k, src] : [k];
+}
+
 const TS_TITLE_NOISE = /\s*[([](?:[^)\]]*\b(?:official|audio|video|lyrics?|visuali[sz]er|hd|hq|4k|remaster(?:ed)?|explicit|clean|mv|m\/v)\b[^)\]]*)[)\]]/gi;
+// "Song - Remastered 2011", "Song - 2011 Remaster", "Song - Official Audio"
+const TS_TITLE_TAIL = /\s+-\s+(?:(?:\d{4}\s+)?remaster(?:ed)?\b|official|audio|video|lyrics?).*$/i;
 /** @param {unknown} s */
 function tsNormTitle(s) {
-  return String(s || '').replace(TS_TITLE_NOISE, '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
-    .replace(/\s+-\s+(?:official|audio|video|lyrics?).*$/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  return String(s || '').replace(TS_TITLE_NOISE, '').replace(TS_TITLE_TAIL, '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 /** @param {unknown} s */
 function tsNormArtist(s) {
-  const first = String(s || '').replace(/\s*-\s*topic$/i, '').split(/\s*(?:,|&|\bfeat\.?|\bft\.?|\bx\b|\band\b|;)\s*/i)[0];
+  const first = String(s || '').replace(/\s*-\s*topic$/i, '').replace(/\s*vevo$/i, '').split(/\s*(?:,|&|\bfeat\.?|\bft\.?|\bx\b|\band\b|;)\s*/i)[0];
   return tsNormTitle(first);
 }
+// the title without the "Artist - " a YouTube upload often starts with ("Rick Astley - Never Gonna Give You Up")
+/** @param {TsSong} t */
+function tsBareTitle(t) {
+  const title = tsNormTitle(t.title);
+  const artist = tsNormArtist(t.artist);
+  if (!artist) return title;
+  const dash = String(t.title || '').indexOf(' - ');
+  if (dash > 0 && tsNormArtist(String(t.title).slice(0, dash)).replace(/ /g, '') === artist.replace(/ /g, '')) {
+    return tsNormTitle(String(t.title).slice(dash + 3)) || title;
+  }
+  return title;
+}
+// spaces left out of the artist: a channel is often the name run together ("RickAstleyVEVO")
 /** @param {TsSong | null | undefined} t */
-function tsSongKey(t) { return t ? `${tsNormTitle(t.title)}|${tsNormArtist(t.artist)}` : ''; }
+function tsSongKey(t) { return t ? `${tsBareTitle(t)}|${tsNormArtist(t.artist).replace(/ /g, '')}` : ''; }
+
+// local files are matched by title too, but more carefully: both lengths known and within 3 seconds, and a real
+// artist (a file named only "Song" is listed as "Unknown artist")
+/** @param {TsSong} t */
+const tsIsLocal = (t) => String(t.platform || '').toLowerCase() === 'local';
+/** @param {TsSong} t */
+function tsTitleMatchable(t) {
+  if (!tsNormTitle(t.title) || !tsNormArtist(t.artist)) return false;
+  return !tsIsLocal(t) || (tsNormArtist(t.artist) !== 'unknown artist' && Number(t.duration) > 0);
+}
 
 /** @param {TsSong | null | undefined} a @param {TsSong | null | undefined} b */
 function isSameSong(a, b) {
   if (!a || !b) return false;
-  if (favoriteTrackKey(a) === favoriteTrackKey(b)) return true;
-  const pa = String(a.platform || '').toLowerCase(), pb = String(b.platform || '').toLowerCase();
-  if (pa === 'local' || pb === 'local') return false;
-  const ka = tsSongKey(a);
-  if (!tsNormTitle(a.title) || !tsNormArtist(a.artist) || ka !== tsSongKey(b)) return false;
+  const kb = tsKeys(b);
+  if (tsKeys(a).some((k) => kb.includes(k))) return true;
+  if (!tsTitleMatchable(a) || !tsTitleMatchable(b) || tsSongKey(a) !== tsSongKey(b)) return false;
   const da = Number(a.duration) || 0, db = Number(b.duration) || 0;
-  return !(da > 0 && db > 0 && Math.abs(da - db) > 6);
+  const slack = tsIsLocal(a) || tsIsLocal(b) ? 3 : 6;
+  return !(da > 0 && db > 0 && Math.abs(da - db) > slack);
 }
 
 // keeps the first copy of every song (favourites are newest first, so the newest heart wins)
@@ -182,11 +220,11 @@ function dedupeFavoriteTracks(tracks) {
   const bySong = new Map();
   for (const t of tracks) {
     if (!t) continue;
-    const k = favoriteTrackKey(t);
+    const ks = tsKeys(t);
     const sk = tsSongKey(t);
     const same = bySong.get(sk) || [];
-    if (keys.has(k) || same.some((o) => isSameSong(o, t))) continue;
-    keys.add(k);
+    if (ks.some((k) => keys.has(k)) || same.some((o) => isSameSong(o, t))) continue;
+    ks.forEach((k) => keys.add(k));
     same.push(t);
     bySong.set(sk, same);
     out.push(t);
@@ -203,8 +241,8 @@ function favoriteIndex(list) {
   const bySong = new Map();
   for (const f of list || []) {
     if (!f) continue;
-    keys.add(favoriteTrackKey(f));
-    if (String(f.platform || '').toLowerCase() === 'local' || !tsNormTitle(f.title) || !tsNormArtist(f.artist)) continue;
+    tsKeys(f).forEach((k) => keys.add(k));
+    if (!tsTitleMatchable(f)) continue;
     const k = tsSongKey(f);
     const same = bySong.get(k);
     if (same) same.push(f); else bySong.set(k, [f]);
@@ -212,8 +250,8 @@ function favoriteIndex(list) {
   return {
     has(/** @type {TsSong | null | undefined} */ t) {
       if (!t) return false;
-      if (keys.has(favoriteTrackKey(t))) return true;
-      if (String(t.platform || '').toLowerCase() === 'local') return false;
+      if (tsKeys(t).some((k) => keys.has(k))) return true;
+      if (!tsTitleMatchable(t)) return false;
       const same = bySong.get(tsSongKey(t));
       return !!same && same.some((/** @type {TsSong} */ f) => isSameSong(f, t));
     },

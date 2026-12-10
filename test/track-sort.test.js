@@ -144,7 +144,9 @@ test('favoriteIndex gives the same answers as comparing with every favourite', (
     { id: 'other1', platform: 'youtube', title: 'never gonna give you up', artist: 'Rick Astley - Topic', duration: 215 }, // same song, close length
     { id: 'other2', platform: 'youtube', title: 'Never Gonna Give You Up', artist: 'Rick Astley', duration: 400 }, // a long version
     { id: 'other3', platform: 'youtube', title: 'Lofi Beat', artist: 'Some Producer', duration: 121 },
-    { id: 'L2', platform: 'local', title: 'Home Recording', artist: 'Me', duration: 60 }, // local songs match by id only
+    { id: 'L2', platform: 'local', title: 'Home Recording', artist: 'Me', duration: 60 }, // another file of the same song
+    { id: 'L3', platform: 'local', title: 'Home Recording', artist: 'Me', duration: 0 }, // length unknown: by id only
+    { id: 'L4', platform: 'local', title: 'x', artist: 'y', songId: 'dQw4w9WgXcQ' }, // downloaded from a favourite
     { id: 'L1', platform: 'local', title: 'renamed', artist: 'Me' },
     null,
   ];
