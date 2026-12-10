@@ -2951,6 +2951,11 @@ function knownCover(/** @type {LibrarySong} */ item) {
   const cached = clean ? path.join(THUMBNAILS_DIR, `${clean}.jpg`) : '';
   return { file: cached && fs.existsSync(cached) ? cached : '', url: known.url || (clean && hasOwn(trackMetadataIndex, clean) && trackMetadataIndex[clean].thumbnail) || '' };
 }
+function downloadedSongId(/** @type {LibrarySong} */ item) {
+  const name = path.basename(String(item.vpath || item.path || item.file || ''));
+  const known = name ? downloadedCover(name) : null;
+  return known && known.songId ? String(known.songId) : '';
+}
 const coversDeps = { THUMBNAILS_DIR, fetchItunesJson, fetchPublic, fetchWithTimeout, itunesCountryParam, knownCover, libraryFilePath, libraryItem, readCapped, resolveBinary, spawn, streamFileToResponse, trimCache };
 /** @typedef {typeof coversDeps} CoversDeps */
 const covers = require('./routes/covers')(coversDeps);
@@ -3195,6 +3200,8 @@ async function routeLibrary(/** @type {import('http').IncomingMessage} */ req, /
       addedAt: Number(item.addedAt) || 0,
       // 'imported' (copied into Uriel) or where a found song is: 'music', 'downloads', 'device', 'files'
       source: item.source || 'imported',
+      // the song a file Uriel downloaded was saved from: liking the file and that song is one favourite (track-sort.js)
+      songId: downloadedSongId(item),
       thumbnail: fs.existsSync(localCoverPath(item.id)) ? withToken(`${serverOrigin()}/api/local-cover?id=${encodeURIComponent(item.id)}`) : ''
     }));
   res.writeHead(200, { 'Content-Type': 'application/json' });

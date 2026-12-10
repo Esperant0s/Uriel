@@ -4,7 +4,7 @@
 // app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps */
-window.UrielApp.imports = function ({ normalizeImportText, state, pool, escapeHtml, T, openModal, closeModal, getTrackCanonicalId, stampAddedAt, createWavyProgress, updateFavoritesBadge, updateFavoriteIcon, renderFavoritesView, createPlaylist, showToast, renderPlaylistsList, I18N, Tm, isSameTrack, openPlaylistDetail, isFavoriteSong, importSharedPlaylist, setPlatform, showUndoToast, el }, /** @type {UrielImportsPart} */ out) {
+window.UrielApp.imports = function ({ normalizeImportText, state, pool, escapeHtml, T, openModal, closeModal, stampAddedAt, createWavyProgress, updateFavoritesBadge, updateFavoriteIcon, renderFavoritesView, createPlaylist, showToast, renderPlaylistsList, I18N, Tm, isSameTrack, openPlaylistDetail, importSharedPlaylist, setPlatform, showUndoToast, el }, /** @type {UrielImportsPart} */ out) {
   /** @type {UrielImportsPart} */
   const api = {
     refreshYtSignin, matchSpotifyTracks, syncPlaylistFromSource, checkPlaylistMatches,
@@ -502,18 +502,13 @@ window.UrielApp.imports = function ({ normalizeImportText, state, pool, escapeHt
       : msg || fallback;
   };
 
-  // adds the songs that aren't favorites yet (one pass with a Set; comparing every pair froze big imports)
+  // adds the songs that aren't favorites yet, matched like the heart matches them (track-sort.js isSameSong): the
+  // same song found again under another id was added twice. One index of the favourites, not a pass per song.
   function mergeIntoFavorites(/** @type {UrielTrack[]} */ tracks) {
-    const have = new Set(state.favorites.map(getTrackCanonicalId));
-    let added = 0;
-    for (const track of tracks || []) {
-      const id = getTrackCanonicalId(track);
-      if (have.has(id)) continue;
-      have.add(id);
-      state.favorites.push(stampAddedAt(track));
-      added++;
-    }
-    return added;
+    const index = favoriteIndex(state.favorites);
+    const fresh = dedupeFavoriteTracks((tracks || []).filter((t) => t && !index.has(t)));
+    state.favorites.push(...fresh.map(stampAddedAt));
+    return fresh.length;
   }
 
   /** @param {{ likes?: UrielImportSong[], playlists?: UrielImportPlaylist[], skippedPlaylists?: UrielImportPlaylist[] }} o */
@@ -1769,11 +1764,9 @@ window.UrielApp.imports = function ({ normalizeImportText, state, pool, escapeHt
       const progress = linkImportProgress();
       let done = 0;
       // liked songs become favorites of the open profile
-      let newFavorites = 0;
-      for (const t of likes) {
-        if (!isFavoriteSong(t)) { state.favorites.push(stampAddedAt(t)); newFavorites++; }
-        progress(++done, total);
-      }
+      const newFavorites = mergeIntoFavorites(likes);
+      done += likes.length;
+      progress(done, total);
       if (newFavorites) {
         localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
         updateFavoritesBadge();
