@@ -97,6 +97,21 @@ try {
     const v = r && r.result ? r.result.value : 'could not run';
     if (v) failed.push(`popup menu: ${v}`);
   }
+  // screen readers (shared/a11y-labels.js): every on/off switch is a named switch that says whether it's on, and
+  // every slider has a name
+  const a11yCheck = `(() => {
+    const bad = [];
+    for (const b of document.querySelectorAll('.effect-switch-btn')) {
+      if (b.getAttribute('role') !== 'switch' || !b.getAttribute('aria-label') || b.getAttribute('aria-checked') !== String(b.classList.contains('active'))) bad.push('switch ' + (b.id || b.dataset.adv || b.className));
+    }
+    for (const r of document.querySelectorAll('input[type=range]')) if (!r.getAttribute('aria-label') && !r.getAttribute('title')) bad.push('slider ' + (r.id || r.className));
+    return bad.slice(0, 8).join(', ');
+  })()`;
+  if (state.ready) {
+    const r = await call('Runtime.evaluate', { expression: a11yCheck, returnByValue: true });
+    const v = r && r.result ? r.result.value : 'could not run';
+    if (v) failed.push(`no screen-reader name or state: ${v}`);
+  }
 
   if (!state.ready) failed.push("app.js didn't finish starting (window.UrielCore is missing)");
   if (state.missing.length) failed.push(`not set up: ${state.missing.join(', ')}`);
@@ -114,4 +129,4 @@ if (failed.length) {
   console.error(`smoke test failed:\n  ${failed.join('\n  ')}`);
   process.exit(1);
 }
-console.log('smoke test passed: the app starts, nothing throws, every part is set up, a long menu scrolls without closing');
+console.log('smoke test passed: the app starts, nothing throws, every part is set up, a long menu scrolls without closing, switches and sliders have names');
