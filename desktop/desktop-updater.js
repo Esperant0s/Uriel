@@ -1,6 +1,6 @@
 // @ts-check
 // In-app updates for the computer: "Update" in the update banner (update-notifier.js) downloads the new build here,
-// checks it against GitHub's SHA-256 for that file, and puts it in place of this one on "Restart now", or when
+// checks the maintainer's signature (once a signing key is set, update-core.js) and GitHub's SHA-256 for that file, and puts it in place of this one on "Restart now", or when
 // Uriel quits after "Later". Nothing opens in the browser. What gets replaced depends on how Uriel was installed:
 //  - portable: the single Uriel.exe from windows-latest (windows.yml); swapped by a small PowerShell script once
 //    Uriel has let go of the file
@@ -53,6 +53,13 @@ function installKind({ build, platform = process.platform, env = process.env, ex
 function macBundle(exePath) {
   const bundle = path.resolve(String(exePath || ''), '..', '..', '..');
   return /\.app$/.test(bundle) ? bundle : null;
+}
+
+// the maintainer's signature on a build (update-core.js checkSignature): Ed25519, key and signature in base64
+/** @param {string} text @param {string} signature @param {string} key */
+function verifyEd25519(text, signature, key) {
+  const publicKey = crypto.createPublicKey({ key: Buffer.from(key, 'base64'), format: 'der', type: 'spki' });
+  return crypto.verify(null, Buffer.from(text), publicKey, Buffer.from(signature, 'base64'));
 }
 
 // Where GitHub's release files are also served, for places where GitHub's own downloads are slow or blocked. Only
@@ -229,6 +236,9 @@ function register() {
     if (!updateCore.isNewer(rel, build, build.channel)) throw new Error('no newer build');
     const asset = updateCore.installAsset(rel, String(kind), process.arch);
     if (!asset) throw new Error('no verified download in this release');
+    // before anything is downloaded: a build the maintainer hasn't signed is left to the browser download
+    const unsigned = await updateCore.checkSignature(asset, verifyEd25519);
+    if (unsigned) throw new Error(unsigned);
     const version = /** @type {{ version: string }} */ (updateCore.describe(rel, build, build.channel)).version;
 
     // the AppImage is downloaded next to the old one, so putting it in place is a rename on the same disk
@@ -308,4 +318,4 @@ function register() {
   }
 }
 
-module.exports = { register, readBuildInfo, installKind, macBundle, download, appImageEnv, WINDOWS_SCRIPT, MAC_SCRIPT, APPIMAGE_RELAUNCH };
+module.exports = { register, readBuildInfo, installKind, macBundle, download, verifyEd25519, appImageEnv, WINDOWS_SCRIPT, MAC_SCRIPT, APPIMAGE_RELAUNCH };
