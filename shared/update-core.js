@@ -18,7 +18,7 @@
   // While it is empty, an in-app update only needs GitHub's checksum. Once it is set, a build also needs the
   // maintainer's signature in its release notes, so whoever got hold of the GitHub account or its Actions can't hand
   // out an update: the private key never goes to GitHub. `node tools/update-signing.mjs init` fills this in.
-  const SIGNING_KEY = '';
+  const SIGNING_KEY = 'MCowBQYDK2VwAyEAsF+Lp3YEd9xG0esS+m09/BWOFyEeYea4BRf89kiVKqc=';
 
   /** @type {Record<string, string>} */
   const TAGS = { ios: 'ios-latest', android: 'android-latest', windows: 'windows-latest', 'windows-setup': 'latest', linux: 'latest', mac: 'latest' };
