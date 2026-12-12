@@ -331,7 +331,7 @@ function readJsonFile(/** @type {string} */ file) {
     return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   } catch (e) {
     // move the unreadable file aside (once): the next save would otherwise overwrite the only copy
-    try { fs.renameSync(file, `${file}.broken-${Date.now()}`); } catch (_) {}
+    try { fs.renameSync(file, `${file}.broken-${Date.now()}`); } catch (e) { logger.warnOnce(`set-aside-${file}`, `Couldn't set aside the unreadable ${path.basename(file)}`, e); }
     return {};
   }
 }
@@ -374,7 +374,7 @@ function dropCachedPreviews() {
     delete trackMetadataIndex[id];
     changed = true;
   }
-  if (changed) try { writeJsonFile(METADATA_PATH, trackMetadataIndex); } catch (e) {}
+  if (changed) try { writeJsonFile(METADATA_PATH, trackMetadataIndex); } catch (e) { logger.warnOnce('save-metadata', 'Saving song details failed', e); }
 }
 try { dropCachedPreviews(); } catch (e) {}
 
@@ -389,7 +389,7 @@ function saveTrackMetadata(/** @type {string} */ cleanId, /** @type {CachedTrack
   cachedSongIndex = null;
   try {
     writeJsonFile(METADATA_PATH, trackMetadataIndex);
-  } catch (e) {}
+  } catch (e) { logger.warnOnce('save-metadata', 'Saving song details failed', e); }
 }
 
 // a song in library.json (imported: file in the library folder, or path for one added where it is) or one
@@ -410,7 +410,7 @@ function saveLibraryIndex() {
   localSongsVersion++;
   try {
     writeJsonFile(LIBRARY_PATH, libraryIndex);
-  } catch (e) {}
+  } catch (e) { logger.warnOnce('save-library', 'Saving My files failed', e); }
 }
 
 // ---- music already on the device (device-library.js) ----
@@ -427,7 +427,7 @@ let deviceIndex = {};
 /** @type {(() => void) | null} */
 let deviceStopWatching = null;
 function saveDeviceMusic() {
-  try { writeJsonFile(DEVICE_MUSIC_PATH, deviceMusic); } catch (e) {}
+  try { writeJsonFile(DEVICE_MUSIC_PATH, deviceMusic); } catch (e) { logger.warnOnce('save-device-music', 'Saving the device music list failed', e); }
 }
 function setDeviceSongs(/** @type {unknown} */ list) {
   const hidden = new Set(deviceMusic.hidden);
@@ -617,7 +617,7 @@ async function enforceCacheLimit() {
   } finally {
     cacheLimitRunning = false;
   }
-  if (changed) try { writeJsonFile(METADATA_PATH, trackMetadataIndex); } catch (e) {}
+  if (changed) try { writeJsonFile(METADATA_PATH, trackMetadataIndex); } catch (e) { logger.warnOnce('save-metadata', 'Saving song details failed', e); }
 }
 
 async function pruneDiskCache() {
@@ -3178,7 +3178,7 @@ async function routeDeviceMusic(/** @type {import('http').IncomingMessage} */ re
     // "Show removed songs again"
     if (payload.unhide === true) deviceMusic.hidden = [];
     saveDeviceMusic();
-    try { await rescanDeviceMusic(); } catch (e) {}
+    try { await rescanDeviceMusic(); } catch (e) { logger.warnOnce('rescan-device-music', 'Scanning the device for music failed', e); }
     answer();
   });
   return;
@@ -3221,7 +3221,7 @@ async function routeLibraryRemove(/** @type {import('http').IncomingMessage} */ 
           const fullPath = path.join(LIBRARY_DIR, item.file);
           try {
             if (fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
-          } catch (e) {}
+          } catch (e) { logger.warnOnce(`delete-${item.file}`, `Deleting ${item.file} from My files failed; the file is still there`, e); }
         }
         delete libraryIndex[id];
         saveLibraryIndex();
@@ -3308,7 +3308,7 @@ async function routeOfflineDelete(/** @type {import('http').IncomingMessage} */ 
   try { if (audioPath && fs.existsSync(audioPath)) await fs.promises.unlink(audioPath); } catch (e) {}
   try { if (fs.existsSync(thumbPath)) await fs.promises.unlink(thumbPath); } catch (e) {}
   delete trackMetadataIndex[cleanId];
-  try { writeJsonFile(METADATA_PATH, trackMetadataIndex); } catch (e) {}
+  try { writeJsonFile(METADATA_PATH, trackMetadataIndex); } catch (e) { logger.warnOnce('save-metadata', 'Saving song details failed', e); }
   res.writeHead(200, { 'Content-Type': 'application/json' });
   return res.end(JSON.stringify({ success: true }));
 }
@@ -3341,7 +3341,7 @@ async function routeClearOfflineLibrary(/** @type {import('http').IncomingMessag
       try { await fs.promises.unlink(path.join(THUMBNAILS_DIR, file)); } catch (e) {}
     }
     trackMetadataIndex = {};
-    try { writeJsonFile(METADATA_PATH, trackMetadataIndex); } catch (e) {}
+    try { writeJsonFile(METADATA_PATH, trackMetadataIndex); } catch (e) { logger.warnOnce('save-metadata', 'Saving song details failed', e); }
   } catch (e) {}
   res.writeHead(200, { 'Content-Type': 'application/json' });
   return res.end(JSON.stringify({ success: true }));

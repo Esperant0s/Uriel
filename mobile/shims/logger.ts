@@ -8,4 +8,12 @@ const toLog = (level: string, message: string): void => {
 const log = (level: string, message: string): void => { if (level === 'error' || level === 'warn') toLog(level, message); };
 const error = (message: string, err?: unknown): void => toLog('error', describe(message, err));
 const warn = (message: string, err?: unknown): void => toLog('warn', describe(message, err));
-export = { log, error, warn, info: () => {}, tail: () => [], LOG_DIR: '/data/logs' };
+// as on computers (desktop/logger.js): the same key at most once every 10 minutes
+const lastWarned = new Map<string, number>();
+const warnOnce = (key: string, message: string, err?: unknown): void => {
+  const now = Date.now();
+  if (now - (lastWarned.get(key) || 0) < 10 * 60 * 1000) return;
+  lastWarned.set(key, now);
+  warn(message, err);
+};
+export = { log, error, warn, warnOnce, info: () => {}, tail: () => [], LOG_DIR: '/data/logs' };
