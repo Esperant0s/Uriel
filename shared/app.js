@@ -1818,7 +1818,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function openAddToPlaylistModal(/** @type {UrielTrack | null} */ track, /** @type {UrielTrack[] | null} */ many = null) { return playlistsPart.openAddToPlaylistModal(track, many); }
   function isSongPinned(/** @type {UrielTrack} */ track) { return playlistsPart.isSongPinned(track); }
   function toggleSongPin(/** @type {UrielTrack} */ track) { return playlistsPart.toggleSongPin(track); }
-  window.UrielApp.playlists({ goBack, likedMoves, rememberView, showRecommendations, canReorder, checkOffline, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, offlineState, openModal, playTrack, queuePlayNext, renderFavoritesView, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, saveLibrary, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, showUndoToast, songRadioEnabled, skippedSongs: skippedSongsPart, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, checkPlaylistMatches, syncSortDropdown, T, Tf, Tm, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, playlistsPart);
+  window.UrielApp.playlists({ goBack, likedMoves, rememberView, showRecommendations, canReorder, checkOffline, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, offlineState, openModal, playTrack, queuePlayNext, renderFavoritesView, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, saveLibrary, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, showUndoToast, songRadioEnabled, skippedSongs: skippedSongsPart, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, checkPlaylistMatches, syncSortDropdown, T, Tf, Tm, togglePlayPause, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, playlistsPart);
   window.UrielApp.skippedSongs({ closeModal, escapeHtml, getTrackNormalizedKey, getTrackThumbUrl, listThumb, openModal, playlistSongsChanged: playlistsPart.playlistSongsChanged, showToast, showUndoToast, state, T, Tf, Tm }, skippedSongsPart);
   const { renderPlaylistCover, createPlaylist } = playlistsPart;
   const { refreshPlaylistDownloads, deleteCurrentPlaylist } = playlistsPart;
@@ -2394,7 +2394,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           queueIndex: state.queueIndex - from,
           currentTrack: state.currentTrack,
           unshuffled,
-          playlistId: state.queuePlaylistId || null
+          playlistId: state.queuePlaylistId || null,
+          liked: !!state.queueLiked
         }));
         queueDirty = false;
       }
@@ -2425,6 +2426,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     // saved.position is from before the place had its own key
     state.queueRestorePosition = Number(localStorage.getItem('uriel_queue_position') || saved.position) || 0;
     state.queuePlaylistId = typeof saved.playlistId === 'string' ? saved.playlistId : null;
+    state.queueLiked = saved.liked === true;
+    window.dispatchEvent(new Event('uriel:queue-source'));
     if (Array.isArray(saved.unshuffled)) state.unshuffledQueue = saved.unshuffled.map((/** @type {number} */ i) => state.queue[i]).filter(Boolean);
     state.currentTrack = track || null;
     if (state.currentTrack) updateNowPlayingUI(state.currentTrack);

@@ -222,6 +222,10 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
         state.unshuffledQueue = null;
         // the playlist this queue came from, so its skips count towards that playlist (app/skippedSongs.js)
         state.queuePlaylistId = context === 'playlist' ? state.currentPlaylistId || null : null;
+        // Liked songs is a list of its own, not one of state.playlists
+        state.queueLiked = context === 'favorites';
+        // the playlist (or Liked songs) shows that it is the one playing (app/playlists.js)
+        window.dispatchEvent(new Event('uriel:queue-source'));
         // My Wave is topped up as it plays; mixing only the first few songs of it means nothing
         if (state.isShuffle && context !== 'wave') shuffleQueue();
       }

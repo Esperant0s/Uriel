@@ -4,7 +4,7 @@
 // Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielPlaylistsPart} out */
-window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRecommendations, canReorder, checkOffline, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, offlineState, openModal, playTrack, queuePlayNext, renderFavoritesView, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, saveLibrary, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, showUndoToast, skippedSongs, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, checkPlaylistMatches, syncSortDropdown, T, Tf, Tm, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, out) {
+window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRecommendations, canReorder, checkOffline, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, offlineState, openModal, playTrack, queuePlayNext, renderFavoritesView, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, saveLibrary, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, showUndoToast, skippedSongs, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, checkPlaylistMatches, syncSortDropdown, T, Tf, Tm, togglePlayPause, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, out) {
   function renderPlaylistCover(/** @type {HTMLElement} */ container, /** @type {UrielPlaylist} */ playlist, size = 64) {
     if (!container) return;
     container.innerHTML = '';
@@ -92,14 +92,53 @@ window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRe
     add.innerHTML = `<span class="home-pl-cover"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></span><b data-i18n>New playlist</b><span>${lists.length ? '&nbsp;' : 'Make your first one'}</span>`;
     lists.forEach((/** @type {UrielPlaylist} */ pl) => {
       const b = card('', () => openPlaylistDetail(pl.id));
+      b.dataset.playlistId = pl.id;
       const cover = document.createElement('span');
       cover.className = 'home-pl-cover';
       renderPlaylistCover(cover, pl, 150);
       const n = (pl.tracks || []).length;
       b.append(cover);
-      b.insertAdjacentHTML('beforeend', `<b>${escapeHtml(pl.name || 'Untitled')}</b><span data-i18n>${n} song${n === 1 ? '' : 's'}</span>`);
+      b.insertAdjacentHTML('beforeend', `<b>${escapeHtml(pl.name || 'Untitled')}</b><span data-i18n>${n} song${n === 1 ? '' : 's'}</span>${NOW_PLAYING_BARS}`);
     });
+    markPlayingPlaylist();
   }
+
+  // ---- which playlist is playing ----
+  // The queue remembers the playlist it came from (state.queuePlaylistId, or state.queueLiked for Liked songs).
+  // That playlist's row in Library and its card on Home get moving bars, and on its own page the Play button
+  // becomes Pause / Play for it instead of starting it over.
+  const NOW_PLAYING_BARS = '<span class="np-bars" aria-hidden="true"><i></i><i></i><i></i></span>';
+  /** the open playlist is the one the queue came from, with a song of it loaded */
+  const openPlaylistIsPlaying = () =>
+    !!(state.currentTrack && state.queuePlaylistId && state.currentPlaylistId === state.queuePlaylistId);
+  function markPlayingPlaylist() {
+    const id = state.currentTrack ? state.queuePlaylistId || '' : '';
+    const liked = !!(state.currentTrack && state.queueLiked);
+    document.querySelectorAll('.playlist-item, .home-pl-card').forEach((n) => {
+      const item = /** @type {HTMLElement} */ (n);
+      const on = item.dataset.liked === '1' ? liked : !!id && item.dataset.playlistId === id;
+      item.classList.toggle('now-playing', on);
+      if (on) item.setAttribute('aria-current', 'true');
+      else item.removeAttribute('aria-current');
+    });
+    const btn = el.btnPlayPlaylist;
+    if (btn) {
+      const current = openPlaylistIsPlaying();
+      const playing = current && !!state.isPlaying;
+      btn.classList.toggle('now-playing', current);
+      btn.classList.toggle('playing', playing);
+      const label = T(playing ? 'Pause' : 'Play');
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+    }
+  }
+  window.addEventListener('uriel:queue-source', markPlayingPlaylist);
+  // body.is-playing follows play and pause (app/playback.js)
+  let wasPlaying = document.body.classList.contains('is-playing');
+  new MutationObserver(() => {
+    const now = document.body.classList.contains('is-playing');
+    if (now !== wasPlaying) { wasPlaying = now; markPlayingPlaylist(); }
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   // songs pinned to the sidebar (the song menu's Pin to sidebar), listed above the playlists
   const PINNED = 'uriel_pinned_songs';
@@ -158,6 +197,7 @@ window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRe
         <span class="playlist-item-name">${escapeHtml(T('Liked songs'))}</span>
         <span class="playlist-item-count">${escapeHtml(moves ? '' : T('Pinned') + ' · ')}${n} ${escapeHtml(n === 1 ? T('song') : T('songs'))}</span>
       </div>
+      ${NOW_PLAYING_BARS}
       ${moves ? '' : `<span class="liked-pin" role="img" title="${escapeHtml(T('Pinned to the top'))}" aria-label="${escapeHtml(T('Pinned to the top'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l-1 7 3 3v2H7v-2l3-3-1-7z"/></svg></span>`}`;
     if (moves && canReorder('playlists')) item.appendChild(dragGrip());
     item.addEventListener('click', () => switchView('favorites'));
@@ -208,6 +248,7 @@ window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRe
 
       item.appendChild(thumbEl);
       item.appendChild(infoEl);
+      item.insertAdjacentHTML('beforeend', NOW_PLAYING_BARS);
       if (canReorder('playlists')) item.appendChild(dragGrip());
 
       item.addEventListener('click', () => {
@@ -216,6 +257,7 @@ window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRe
       el.playlistsList.appendChild(item);
     });
     if (likedAt >= count) el.playlistsList.appendChild(liked);
+    markPlayingPlaylist();
   }
 
   function createPlaylist(/** @type {string} */ name, /** @type {UrielTrack[]} */ initialTracks = [], cover = '', { open = true } = {}) {
@@ -514,7 +556,11 @@ window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRe
   }
   window.addEventListener('uriel:deeplink', (e) => { const d = /** @type {CustomEvent} */ (e).detail; if (/^(?:uriel|muriel):\/\/playlist/i.test(String(d || ''))) importSharedPlaylist(d); });
 
-  if (el.btnPlayPlaylist) el.btnPlayPlaylist.addEventListener('click', () => playOpenPlaylist(false));
+  // the playlist already playing pauses and goes on; any other one starts from the top
+  if (el.btnPlayPlaylist) el.btnPlayPlaylist.addEventListener('click', () => {
+    if (openPlaylistIsPlaying()) togglePlayPause();
+    else playOpenPlaylist(false);
+  });
   const btnShufflePlaylist = document.getElementById('btn-shuffle-playlist');
   if (btnShufflePlaylist) btnShufflePlaylist.addEventListener('click', () => playOpenPlaylist(true));
 
