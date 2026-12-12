@@ -4916,6 +4916,52 @@ body.theme-light #album-hero-fx::after {
   opacity: 0.8;
 }
 
+/* the playlist the queue came from (app/playlists.js markPlayingPlaylist): moving bars while it plays,
+   still bars while it is paused, and on its own page the Play button turns into Pause */
+.np-bars {
+  display: none;
+  align-items: flex-end;
+  gap: 2px;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--md-sys-color-primary);
+}
+.np-bars i { flex: 1; height: 40%; border-radius: 1px; background: currentColor; }
+.np-bars i:nth-child(2) { height: 75%; }
+.np-bars i:nth-child(3) { height: 55%; }
+.now-playing > .np-bars { display: inline-flex; }
+body.is-playing .now-playing > .np-bars i { animation: np-bar 0.9s ease-in-out infinite alternate; }
+body.is-playing .now-playing > .np-bars i:nth-child(2) { animation-delay: -0.45s; }
+body.is-playing .now-playing > .np-bars i:nth-child(3) { animation-delay: -0.25s; animation-duration: 0.7s; }
+@keyframes np-bar { from { height: 20%; } to { height: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  body.is-playing .now-playing > .np-bars i { animation: none; }
+}
+.playlist-item > .np-bars { margin: 0 6px; }
+.playlist-item.now-playing:not(.active) .playlist-item-name { color: var(--md-sys-color-primary); font-weight: 600; }
+body.theme-light .playlist-item.now-playing:not(.active) .playlist-item-name,
+body.theme-light .playlist-item:not(.active) > .np-bars { color: color-mix(in srgb, var(--md-sys-color-primary) 70%, #000); }
+.playlist-item.active > .np-bars { color: var(--md-sys-color-on-secondary-container); }
+.home-pl-card { position: relative; }
+.home-pl-card > .np-bars {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  padding: 8px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+}
+.home-pl-card.now-playing b { color: var(--md-sys-color-primary); }
+#btn-play-playlist .pl-pause-icon,
+#btn-play-playlist.playing .pl-play-icon { display: none; }
+#btn-play-playlist.playing .pl-pause-icon { display: block; }
+
 .playlist-item-action-btn,
 .playlist-item-actions button,
 .playlist-item .btn-icon-pill {
