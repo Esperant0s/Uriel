@@ -46,7 +46,7 @@ module.exports = function createDownloads(deps) {
   function getDownloadsDir() {
     const dir = resolveDownloadDir() || defaultDownloadsDir();
     if (!fs.existsSync(dir)) {
-      try { fs.mkdirSync(dir, { recursive: true }); } catch (e) {}
+      try { fs.mkdirSync(dir, { recursive: true }); } catch (e) { logger.warnOnce(`mkdir-${dir}`, `Couldn't make the downloads folder ${dir}`, e); }
     }
     return dir;
   }
@@ -92,11 +92,11 @@ module.exports = function createDownloads(deps) {
   function rememberDownload(/** @type {string} */ filename, /** @type {string | null | undefined} */ id, /** @type {string | null | undefined} */ cover = '') {
     if (filename && cover && /^https?:\/\//.test(cover)) {
       downloadCovers[filename.toLowerCase()] = cover;
-      try { writeJsonFile(DOWNLOAD_COVERS_PATH, downloadCovers); } catch (e) {}
+      try { writeJsonFile(DOWNLOAD_COVERS_PATH, downloadCovers); } catch (e) { logger.warnOnce('save-download-covers', 'Saving download covers failed', e); }
     }
     if (!id || !filename) return;
     downloadIds[filename.toLowerCase()] = id;
-    try { writeJsonFile(DOWNLOAD_IDS_PATH, downloadIds); } catch (e) {}
+    try { writeJsonFile(DOWNLOAD_IDS_PATH, downloadIds); } catch (e) { logger.warnOnce('save-download-ids', 'Saving the list of downloaded songs failed', e); }
   }
   // and each download's cover (file name → picture URL). A phone has no ffmpeg to read the cover back out of the
   // file, so My files had only iTunes to go on, which knows few YouTube uploads and allows few lookups a minute:
@@ -641,7 +641,7 @@ module.exports = function createDownloads(deps) {
     const downloadsDir = getDownloadsDir();
     const tmpDir = path.join(downloadsDir, '.tmp');
     if (!fs.existsSync(tmpDir)) {
-      try { await fs.promises.mkdir(tmpDir, { recursive: true }); } catch (_) {}
+      try { await fs.promises.mkdir(tmpDir, { recursive: true }); } catch (e) { logger.warnOnce(`mkdir-${tmpDir}`, `Couldn't make the download work folder ${tmpDir}`, e); }
     }
     const cleanTitle = sanitizeFilename(title);
     const cleanArtist = sanitizeFilename(artist);

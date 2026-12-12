@@ -665,7 +665,8 @@ async function audioFilesIn(dir, out, depth = 0) {
         pickedDataDir = null;
 
         if (move) {
-          try { await platform.removeDirContents(current, undefined, platform.URIEL_DATA_ENTRIES); } catch (e) {}
+          // the new folder is in use already; what's left behind only costs disk space, but say so
+          try { await platform.removeDirContents(current, undefined, platform.URIEL_DATA_ENTRIES); } catch (e) { logger.error(`Moving the data folder: the old copy in ${current} could not be removed`, e); }
         }
 
         return { ok: true, dir: target, moved: move };

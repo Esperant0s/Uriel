@@ -34,4 +34,16 @@ const error = (message, err) => log('error', describe(message, err));
 const warn = (message, err) => log('warn', describe(message, err));
 const info = (/** @type {string} */ message) => log('info', message);
 
-module.exports = { log, error, warn, info, tail, LOG_DIR };
+// For a failure that used to be swallowed without a word (a save that didn't happen, a folder that couldn't be
+// made): written as a warning, but the same `key` at most once every 10 minutes, so a full disk doesn't fill the log.
+/** @type {Map<string, number>} */
+const lastWarned = new Map();
+/** @param {string} key @param {string} message @param {unknown} [err] */
+function warnOnce(key, message, err) {
+  const now = Date.now();
+  if (now - (lastWarned.get(key) || 0) < 10 * 60 * 1000) return;
+  lastWarned.set(key, now);
+  warn(message, err);
+}
+
+module.exports = { log, error, warn, warnOnce, info, tail, LOG_DIR };

@@ -17,11 +17,16 @@ const KEY = crypto.createPublicKey(privateKey).export({ format: 'der', type: 'sp
 const signFor = (/** @type {string} */ tag, /** @type {string} */ name, sha = SHA, key = privateKey) => crypto.sign(null, Buffer.from(core.signedText(tag, name, sha)), key).toString('base64');
 const release = (/** @type {string} */ body) => ({ tag_name: 'v1.8.0', body, assets: [{ name: 'uriel-1.8.0-linux-x86_64.AppImage', size: 5, digest: `sha256:${SHA}`, browser_download_url: 'https://github.com/Esperant0s/Uriel/releases/download/v1.8.0/uriel-1.8.0-linux-x86_64.AppImage' }] });
 
-test('the release ships with no key yet, so updates need only the checksum', async () => {
-  assert.equal(core.SIGNING_KEY, '', 'set by tools/update-signing.mjs init on the maintainer\'s computer, not in a PR');
+test('without a key, updates need only the checksum', async () => {
   const asset = core.installAsset(release(''), 'appimage');
   assert.ok(asset);
-  assert.equal(await core.checkSignature(asset, verifyEd25519), null);
+  assert.equal(await core.checkSignature(asset, verifyEd25519, ''), null);
+});
+
+test('the key in update-core.js, when set, is an Ed25519 public key', () => {
+  if (!core.SIGNING_KEY) return;
+  const key = crypto.createPublicKey({ key: Buffer.from(core.SIGNING_KEY, 'base64'), format: 'der', type: 'spki' });
+  assert.equal(key.asymmetricKeyType, 'ed25519');
 });
 
 test('with a key, a signed build goes ahead', async () => {
