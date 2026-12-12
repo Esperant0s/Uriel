@@ -60,6 +60,17 @@ node mobile/build.mjs
 npx cap sync
 ```
 
+## Signing updates
+
+In-app updates can require the maintainer's own signature on top of GitHub's checksum, so an update can't be handed out by whoever gets into the GitHub account or its Actions. The key is made and kept on your own computer and never goes to GitHub.
+
+```bash
+node tools/update-signing.mjs init   # once: makes ~/.config/uriel/update-signing-key.pem and puts its public half in shared/update-core.js
+npm run sign                         # after CI has built: signs latest, windows-latest and android-latest
+```
+
+Commit the change `init` makes to `shared/update-core.js`. From the release that carries it, the apps only install signed builds and send unsigned ones to the browser download. Back up the key file: it's the only copy. `sign` needs the GitHub CLI (`gh`) signed in.
+
 ## Project layout
 
 | Folder | What goes here | Used by |
