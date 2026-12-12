@@ -14,6 +14,12 @@
   // this build (build-info.js)
   /** @typedef {{ sha?: string, version?: string, builtAt?: string }} BuildInfo */
 
+  // The public half of the key the maintainer signs builds with, on their own computer (tools/update-signing.mjs).
+  // While it is empty, an in-app update only needs GitHub's checksum. Once it is set, a build also needs the
+  // maintainer's signature in its release notes, so whoever got hold of the GitHub account or its Actions can't hand
+  // out an update: the private key never goes to GitHub. `node tools/update-signing.mjs init` fills this in.
+  const SIGNING_KEY = '';
+
   /** @type {Record<string, string>} */
   const TAGS = { ios: 'ios-latest', android: 'android-latest', windows: 'windows-latest', 'windows-setup': 'latest', linux: 'latest', mac: 'latest' };
   const VERSIONED = new Set(['windows-setup', 'linux', 'mac']);
@@ -70,7 +76,33 @@
     // GitHub's own checksum is what makes the download safe to run: no checksum, no in-app update
     if (!asset || !sha256 || !isGithubUrl(asset.browser_download_url)) return null;
     // the name matched the pattern and the url was checked just above, so both are there
-    return { name: String(asset.name), url: String(asset.browser_download_url), size: Number(asset.size) || 0, sha256 };
+    return { name: String(asset.name), url: String(asset.browser_download_url), size: Number(asset.size) || 0, sha256,
+      tag: String((rel && rel.tag_name) || ''), signature: signatureOf(rel, String(asset.name)) };
+  }
+
+  // What the maintainer signs for one file of one release: the release, the file's name and GitHub's SHA-256 of it.
+  /** @param {string} tag @param {string} name @param {string} sha256 */
+  const signedText = (tag, name, sha256) => `uriel-update-v1\n${tag}\n${name}\n${sha256}`;
+
+  // the signature tools/update-signing.mjs put in the release notes for that file:
+  // <!-- uriel-signature <file name> <base64> -->
+  /** @param {Release | null | undefined} rel @param {string} name */
+  function signatureOf(rel, name) {
+    for (const m of String((rel && rel.body) || '').matchAll(/<!-- uriel-signature (\S+) ([A-Za-z0-9+/=]{20,200}) -->/g)) {
+      if (m[1] === name) return m[2];
+    }
+    return '';
+  }
+
+  // null when the download may go ahead, else why not. verify(text, signature, key) checks an Ed25519 signature
+  // (Node's crypto on computers, WebCrypto on phones); both are base64. key is only passed by the tests.
+  /** @param {{ name: string, sha256: string, tag?: string, signature?: string }} asset @param {(text: string, signature: string, key: string) => boolean | Promise<boolean>} verify @param {string} [key] */
+  async function checkSignature(asset, verify, key = SIGNING_KEY) {
+    if (!key) return null;
+    if (!asset.signature || !asset.tag) return 'this build is not signed yet';
+    let ok = false;
+    try { ok = await verify(signedText(asset.tag, asset.name, asset.sha256), asset.signature, key); } catch (e) { ok = false; }
+    return ok ? null : "this build's signature doesn't match";
   }
 
   // downloads only ever come from GitHub (release links redirect to its download servers)
@@ -94,7 +126,7 @@
     };
   }
 
-  const core = { TAGS, VERSIONED, releaseApi, compareVersions, isNewer, installAsset, isGithubUrl, describe };
+  const core = { TAGS, VERSIONED, SIGNING_KEY, releaseApi, compareVersions, isNewer, installAsset, isGithubUrl, describe, signedText, signatureOf, checkSignature };
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   else root.UrielUpdateCore = core;
 })(typeof window !== 'undefined' ? window : globalThis);

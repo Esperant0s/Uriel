@@ -201,6 +201,7 @@ declare global {
       install(): Promise<{ ok: boolean; error?: string }>;
     };
     // from the shared scripts (still JavaScript): shared/i18n.js, encore.js, sync.js and app.js's Settings
+    UrielUpdateCore?: { checkSignature(asset: { name: string; sha256: string; tag?: string; signature?: string }, verify: (text: string, signature: string, key: string) => boolean | Promise<boolean>): Promise<string | null> };
     UrielI18n?: { T(message: string): string; Tm(message: string, ...args: unknown[]): string };
     UrielEncore?: { close(): void };
     UrielPopupMenu?: { isOpen(): boolean; close(): void };

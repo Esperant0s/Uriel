@@ -10,6 +10,7 @@
     "test": "node --test",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.js.json",
     "smoke": "node tools/smoke.mjs",
+    "sign": "node tools/update-signing.mjs sign",
     "dist": "electron-builder",
     "release": "npm version patch && git push --follow-tags",
     "release:minor": "npm version minor && git push --follow-tags",
