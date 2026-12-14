@@ -1,6 +1,6 @@
 'use strict';
 
-// theme-boot.js: the chosen theme from the first frame instead of styles.css's purple until start-up gets to it
+// theme-boot.js: the chosen theme from the first frame instead of the styles' purple until start-up gets to it
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

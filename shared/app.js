@@ -740,7 +740,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // drop the oldest entries of an in-memory cache past n, so long sessions don't grow without end
   function capMap(/** @type {Map<unknown, unknown>} */ m, /** @type {number} */ n) { while (m.size > n) m.delete(m.keys().next().value); }
   // Interface opacity when it was never set: panels mostly solid, so text stays readable over busy backgrounds and
-  // album colours (Riff's 20% made every panel 80% see-through). Menus and dialogs are solid whatever it is (styles.css).
+  // album colours (Riff's 20% made every panel 80% see-through). Menus and dialogs are solid whatever it is (shared/styles/).
   const DEFAULT_UI_ALPHA = '85';
 
   function mixHex(/** @type {string} */ a, /** @type {string} */ b, /** @type {number} */ t) {
