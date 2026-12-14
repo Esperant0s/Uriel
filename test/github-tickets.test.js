@@ -4,6 +4,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const appSource = require('../tools/app-source');
+const cssSource = require('../tools/css-source');
 
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const app = appSource();
@@ -67,7 +68,7 @@ test('the mini player centres its content above the progress line', () => {
 });
 
 test('the queue in the player sheet does not scroll sideways, and its heading stays while the songs scroll', () => {
-  const css = read('shared/styles.css');
+  const css = cssSource();
   assert.match(css, /\.drawer-queue-scroll \{ flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-inline: 8px; margin-inline: -8px; \}/);
   assert.match(css, /#drawer-queue \.tracks-list \{ margin: 0 -8px; \}/);
 });

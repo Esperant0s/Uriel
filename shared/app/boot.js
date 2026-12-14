@@ -81,15 +81,15 @@
   });
 })();
 
-// Riff 43 splash: Uriel's star (styles.css animates it) stays up until start-up is done and the page runs smoothly,
+// Riff 43 splash: Uriel's star (shared/styles/ animates it) stays up until start-up is done and the page runs smoothly,
 // so the app appears ready instead of stuttering through its first second (computers only; phones show their own
-// launch screen). styles.css also fades it out on its own after 8 s, so a startup error can't leave it up.
+// launch screen). shared/styles/ also fades it out on its own after 8 s, so a startup error can't leave it up.
 (function urielSplash() {
   const splash = document.getElementById('splash');
   if (!splash) return;
   const perf = /^(1|true)$/.test(localStorage.getItem('uriel_perf_mode') || '');
   if (document.documentElement.classList.contains('is-mobile') || perf) { splash.remove(); return; }
-  const MIN_MS = 1100; // the bloom (styles.css) and a moment of the star at rest
+  const MIN_MS = 1100; // the bloom (shared/styles/) and a moment of the star at rest
   const MAX_MS = 7000;
   const SMOOTH_MS = 450; // this long without a frame over 50 ms after start-up
   let ready = false;

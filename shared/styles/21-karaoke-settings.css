@@ -1,0 +1,306 @@
+/* preset chips container, TV karaoke settings and animations. Part 21 of 26 of the app's styles: the files load in order (index.html), so a later file wins a tie. */
+.presets-chips-container {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+}
+.presets-chips-container::-webkit-scrollbar { display: none; }
+.presets-chips-container.fade-top { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28px); mask-image: linear-gradient(to bottom, transparent 0, #000 28px); }
+.presets-chips-container.fade-bottom { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%); }
+.presets-chips-container.fade-top.fade-bottom { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%); }
+
+#btn-tvk-settings {
+  right: 80px;
+}
+#btn-tvk-settings svg {
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+#btn-tvk-settings.open svg {
+  transform: rotate(60deg);
+}
+
+.tvk-panel {
+  position: absolute;
+  right: 16px;
+  top: 64px;
+  width: 300px;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  box-sizing: border-box;
+  transform-origin: top right;
+  opacity: 0;
+  transform: translateY(-8px) scale(0.96);
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 200ms, transform 220ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 220ms;
+}
+.tvk-panel.open {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  visibility: visible;
+  transition: opacity 200ms, transform 220ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 0s;
+}
+.tvk-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tvk-row-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.tvk-label {
+  font-size: calc(12px * var(--font-scale, 1));
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  text-transform: none;
+}
+.tvk-val {
+  font-size: calc(12px * var(--font-scale, 1));
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+}
+.tvk-pill-group {
+  display: flex;
+  background: var(--md-sys-color-surface-container-high);
+  border-radius: var(--md-shape-corner-full, 9999px);
+  padding: 3px;
+  gap: 2px;
+}
+.tvk-pill-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--md-sys-color-on-surface-variant);
+  padding: 6px 4px;
+  border-radius: var(--md-shape-corner-full, 9999px);
+  font-size: calc(11px * var(--font-scale, 1));
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.tvk-pill-btn svg {
+  display: block;
+}
+.tvk-pill-btn:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  color: var(--md-sys-color-on-surface);
+}
+.tvk-pill-btn.active {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  font-weight: 600;
+}
+.tvk-panel .pill-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: var(--md-shape-corner-full, 9999px);
+  background: var(--md-sys-color-surface-container-highest);
+  outline: none;
+  cursor: pointer;
+  margin: 4px 0;
+}
+.tvk-panel .pill-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--md-sys-color-primary);
+  border: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 150ms ease;
+  cursor: pointer;
+}
+.tvk-panel .pill-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--md-sys-color-primary);
+  border: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 150ms ease;
+  cursor: pointer;
+}
+.tvk-panel .pill-range:hover::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+.tvk-panel .pill-range:hover::-moz-range-thumb {
+  transform: scale(1.15);
+}
+.tvk-panel .m3-dropdown-trigger {
+  padding: 8px 12px;
+  border-radius: var(--md-shape-corner-full, 9999px);
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface);
+  font-size: calc(12px * var(--font-scale, 1));
+}
+.tvk-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 2px;
+}
+#btn-tvk-reset {
+  background: transparent;
+  border: none;
+  color: var(--md-sys-color-primary);
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: var(--md-shape-corner-full, 9999px);
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+#btn-tvk-reset:hover {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
+}
+#btn-tvk-reset:active {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent);
+}
+
+#tv-karaoke-content, #tv-karaoke-content * {
+  font-family: var(--tvk-font, inherit) !important;
+}
+
+[data-tvk-align="left"] #tv-karaoke-content .lyrics-container {
+  align-items: flex-start;
+  padding-inline: 8vw;
+}
+[data-tvk-align="left"] #tv-karaoke-content .lyric-line {
+  text-align: left;
+  transform-origin: left center;
+}
+[data-tvk-align="left"] #tv-karaoke-content .lyric-translation {
+  text-align: left;
+}
+
+[data-tvk-align="center"] #tv-karaoke-content .lyrics-container {
+  align-items: center;
+  padding-inline: 8vw;
+}
+[data-tvk-align="center"] #tv-karaoke-content .lyric-line {
+  text-align: center;
+  transform-origin: center center;
+}
+[data-tvk-align="center"] #tv-karaoke-content .lyric-translation {
+  text-align: center;
+}
+
+[data-tvk-align="right"] #tv-karaoke-content .lyrics-container {
+  align-items: flex-end;
+  padding-inline: 8vw;
+}
+[data-tvk-align="right"] #tv-karaoke-content .lyric-line {
+  text-align: right;
+  transform-origin: right center;
+}
+[data-tvk-align="right"] #tv-karaoke-content .lyric-translation {
+  text-align: right;
+}
+
+.tv-karaoke-content .lyric-line {
+  font-size: calc(clamp(1.8rem, 3.2vw, 2.8rem) * var(--tvk-scale, 1));
+  font-weight: var(--tvk-weight, 700);
+  margin: var(--tvk-gap, 16px) 0;
+}
+.tv-karaoke-content .lyric-translation {
+  font-size: 0.55em;
+}
+@media (max-width: 700px) {
+  .tv-karaoke-content .lyric-line {
+    font-size: calc(clamp(1.4rem, 4vw, 1.8rem) * var(--tvk-scale, 1));
+  }
+}
+
+@keyframes tvk-pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+.tv-karaoke[data-tvk-anim="smooth"] .lyric-line {
+  transform: scale(0.92);
+  opacity: 0.45;
+  filter: blur(1.5px);
+  transition: transform var(--tvk-speed, 350ms) cubic-bezier(.2,0,0,1),
+              opacity var(--tvk-speed, 350ms) cubic-bezier(.2,0,0,1),
+              filter var(--tvk-speed, 350ms) cubic-bezier(.2,0,0,1);
+}
+.tv-karaoke[data-tvk-anim="smooth"] .lyric-line.active {
+  transform: scale(1);
+  opacity: 1;
+  filter: blur(0);
+}
+
+.tv-karaoke[data-tvk-anim="slide"] .lyric-line {
+  transform: translateY(24px);
+  opacity: 0.35;
+  filter: none;
+  transition: transform var(--tvk-speed, 350ms) cubic-bezier(.2,0,0,1),
+              opacity var(--tvk-speed, 350ms) cubic-bezier(.2,0,0,1);
+}
+.tv-karaoke[data-tvk-anim="slide"] .lyric-line.active {
+  transform: translateY(0);
+  opacity: 1;
+  filter: none;
+}
+
+.tv-karaoke[data-tvk-anim="fade"] .lyric-line {
+  opacity: 0.3;
+  transform: none;
+  filter: none;
+  transition: opacity var(--tvk-speed, 350ms) cubic-bezier(.2,0,0,1);
+}
+.tv-karaoke[data-tvk-anim="fade"] .lyric-line.active {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.tv-karaoke[data-tvk-anim="pop"] .lyric-line {
+  opacity: 0.5;
+  transform: scale(1);
+  filter: none;
+  transition: opacity var(--tvk-speed, 350ms) cubic-bezier(.2,0,0,1);
+}
+.tv-karaoke[data-tvk-anim="pop"] .lyric-line.active {
+  opacity: 1;
+  color: #fff !important;
+  transform: scale(1);
+  filter: none;
+  animation: tvk-pop var(--tvk-speed, 350ms) cubic-bezier(.2,0,0,1);
+}
+
+.tv-karaoke[data-tvk-anim="none"] .lyric-line {
+  opacity: 0.5;
+  transform: none;
+  filter: none;
+  transition: none !important;
+}
+.tv-karaoke[data-tvk-anim="none"] .lyric-line.active {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  transition: none !important;
+  animation: none !important;
+}

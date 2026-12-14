@@ -1,0 +1,265 @@
+/* search results and the album page. Part 20 of 26 of the app's styles: the files load in order (index.html), so a later file wins a tie. */
+.search-albums-section {
+  margin-bottom: 24px;
+}
+.search-albums-row {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  padding: 4px 0 12px 0;
+}
+.search-albums-row::-webkit-scrollbar {
+  display: none;
+}
+.fade-left {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 36px);
+  mask-image: linear-gradient(to right, transparent 0, #000 36px);
+}
+.fade-right {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent 100%);
+}
+.fade-left.fade-right {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%);
+}
+.search-album-card {
+  width: 140px;
+  flex: 0 0 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.15s ease;
+}
+.search-album-card:hover {
+  transform: translateY(-2px);
+}
+.search-album-cover {
+  width: 140px;
+  height: 140px;
+  border-radius: 16px;
+  object-fit: cover;
+  background: var(--md-sys-color-surface-container);
+  display: block;
+}
+.search-album-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.search-album-title {
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.search-album-sub {
+  font-size: calc(12px * var(--font-scale, 1));
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.main-content:has(#view-album.active) {
+  overflow: hidden !important;
+  padding-bottom: 0 !important;
+}
+
+#view-album {
+  position: relative;
+  text-transform: none;
+}
+#view-album.active {
+  display: flex !important;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+#view-album > :not(#album-hero-fx) {
+  position: relative;
+  z-index: 1;
+}
+#view-album > #album-hero-fx {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 70vh;
+  min-height: 400px;
+  pointer-events: none;
+  z-index: 0;
+}
+.album-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) 1fr;
+  gap: 48px;
+  align-items: start;
+  padding: 0 32px 16px;
+  flex: 1 1 auto;
+  min-height: 0;
+  box-sizing: border-box;
+}
+.album-side {
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.album-cover-wrapper,
+#album-detail-cover {
+  width: min(100%, 38vh);
+  aspect-ratio: 1;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: none;
+  background: var(--md-sys-color-surface-container);
+}
+.album-cover-wrapper img,
+#album-detail-cover img {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1;
+  border-radius: 20px;
+  object-fit: cover;
+  box-shadow: none;
+  display: block;
+}
+#album-detail-title {
+  font-size: clamp(26px, 2.6vw, 36px);
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 0;
+  color: var(--md-sys-color-on-surface);
+}
+.album-artist-btn,
+#album-detail-artist {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--md-sys-color-primary);
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  text-align: left;
+  display: inline-block;
+  width: fit-content;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+  font-family: inherit;
+}
+.album-artist-btn:hover,
+#album-detail-artist:hover {
+  text-decoration: underline;
+  opacity: 0.85;
+}
+.album-meta-line,
+#album-detail-count {
+  font-size: 14px;
+  color: var(--md-sys-color-on-surface-variant);
+  margin: 0;
+  line-height: 1.4;
+}
+.album-actions {
+  display: flex;
+  align-items: center;
+  margin-top: 4px;
+}
+#btn-play-album {
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  min-height: 56px;
+  border-radius: 50% !important;
+  background: var(--md-sys-color-primary) !important;
+  color: var(--md-sys-color-on-primary) !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: none !important;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+#btn-play-album:hover {
+  transform: scale(1.04);
+  filter: brightness(1.08);
+}
+#btn-play-album svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+  margin-left: 2px;
+}
+.album-tracks-col {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+}
+.album-tracks-col::-webkit-scrollbar {
+  display: none;
+}
+.album-tracks-col.fade-top {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 28px);
+}
+.album-tracks-col.fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%);
+}
+.album-tracks-col.fade-top.fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+}
+#album-tracks-list .track-row {
+  border-radius: 12px;
+}
+#album-tracks-list .track-row:hover {
+  background: var(--md-sys-color-surface-container-high);
+}
+#album-tracks-list .track-row .track-row-thumb {
+  display: none !important;
+}
+@media (max-width: 900px) {
+  /* cover above the tracks, and the page scrolls as one. The tracks column used to keep scrolling on its own,
+     but stacked it had no height left, so nothing scrolled and the page stuck on the cover (issue #2). */
+  #view-album.active {
+    overflow-y: auto;
+    padding-bottom: 120px;
+  }
+  .album-layout {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 0 16px 24px;
+    flex: none;
+  }
+  .album-side {
+    position: static;
+    max-width: 360px;
+  }
+  .album-tracks-col {
+    height: auto;
+    overflow: visible;
+  }
+  .album-tracks-col.fade-top, .album-tracks-col.fade-bottom, .album-tracks-col.fade-top.fade-bottom {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}

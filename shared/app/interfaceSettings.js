@@ -172,7 +172,7 @@ window.UrielApp.interfaceSettings = function ({ applyFont, applyScale, applySyst
   applyFont(state.riffFont);
 
   // A window too narrow to centre the search box beside the engine buttons: .search-crowded moves it to the left
-  // (styles.css), where it ran under the buttons before. Checked on resize and when the buttons change size.
+  // (shared/styles/), where it ran under the buttons before. Checked on resize and when the buttons change size.
   (() => {
     const topNav = document.querySelector('.top-nav');
     if (!topNav || !window.ResizeObserver || isPhoneApp) return;

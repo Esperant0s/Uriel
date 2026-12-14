@@ -1,18 +1,34 @@
 'use strict';
 
-// tonal.css: the Tonal look, loaded after the base styles on computers and after mobile.css on phones
+// tonal.css: the Tonal look, loaded after the app's styles (shared/styles/) on computers and after mobile.css on phones
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const cssSource = require('../tools/css-source');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
-test('the page loads tonal.css right after styles.css, and the phone build copies it', () => {
-  assert.match(read('shared/index.html'), /<link rel="stylesheet" href="styles\.css">\n {2}<link rel="stylesheet" href="tonal\.css">/);
+test('the page loads every file of shared/styles/ in order, then tonal.css, and the phone build copies them', () => {
+  const html = read('shared/index.html');
+  const files = fs.readdirSync(path.join(__dirname, '..', 'shared', 'styles')).filter((f) => f.endsWith('.css')).sort();
+  assert.ok(files.length > 1);
+  // every style file once, in file-name order, one after another, and tonal.css right after the last
+  const links = files.map((f) => `  <link rel="stylesheet" href="styles/${f}">`).join('\n');
+  assert.ok(html.includes(`${links}\n  <link rel="stylesheet" href="tonal.css">`), 'index.html links shared/styles/ in order, then tonal.css');
+  assert.deepEqual(cssSource.cssFiles(), files.map((f) => `styles/${f}`));
   const build = read('mobile/build.mjs');
   assert.match(build, /'tonal\.css'/);
-  // mobile.css is put right after styles.css, so it lands between styles.css and tonal.css
-  assert.match(build, /\.replace\('<link rel="stylesheet" href="styles\.css">', '<link rel="stylesheet" href="styles\.css">\\n {2}<link rel="stylesheet" href="mobile\.css">'\)/);
+  assert.match(build, /cpSync\(join\(shared, 'styles'\), join\(out, 'styles'\), \{ recursive: true \}\)/);
+});
+
+test('the phone build puts mobile.css right after the last style file, so it lands before tonal.css', () => {
+  const build = read('mobile/build.mjs');
+  const m = build.match(/\.replace\((\/\(<link rel="stylesheet" href="styles.*?\/), '(.*?)'\)\n/);
+  assert.ok(m, 'build.mjs inserts mobile.css after the styles');
+  const re = new Function(`return ${m[1]}`)();
+  const out = read('shared/index.html').replace(re, m[2].replace(/\\n/g, '\n'));
+  assert.match(out, /href="styles\/[^"]+">\n {2}<link rel="stylesheet" href="mobile\.css">\n {2}<link rel="stylesheet" href="tonal\.css">/);
+  assert.equal(out.split('mobile.css').length, 2);
 });
 
 test('old WebViews without color-mix() still get a tint (a plain surface), never a missing colour', () => {

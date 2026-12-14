@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const appSource = require('../tools/app-source');
+const cssSource = require('../tools/css-source');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const app = appSource();
 
@@ -54,13 +55,13 @@ test('phones: the now-playing controls and the row under them share one five-col
 });
 
 test('the playlist buttons wrap instead of running off the page; the edit buttons live in ⋯', () => {
-  const css = read('shared/styles.css');
+  const css = cssSource();
   assert.match(css, /\.playlist-actions \{ flex-wrap: wrap !important;/);
   assert.match(css, /#btn-share-playlist, #btn-rename-playlist, #btn-export-playlist, #btn-delete-playlist \{ display: none !important; \}/);
 });
 
 test('computers: a round play button and plain controls, centred with the seek bar as one block', () => {
-  const css = read('shared/styles.css');
+  const css = cssSource();
   assert.match(css, /:is\(\.btn-play-pause, \.btn-play-pause\.playing\) \{\s*width: 40px !important; height: 40px !important;[^}]*border-radius: 50% !important;/);
   assert.match(css, /\.playbar-center \{ padding-top: 18px; \}/);
 });
