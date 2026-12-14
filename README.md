@@ -77,7 +77,7 @@ Commit the change `init` makes to `shared/update-core.js`. From the release that
 | --- | --- | --- |
 | `desktop/` | Electron window and menus, PC updater, yt-dlp and ffmpeg handling, Discord, welcome page | PC only |
 | `mobile/` | Android and iOS projects, phone interface (`mobile-ui.ts`, `mobile.css`), native bridges, and `shims/`, which replace PC-only code on phones | Phones only |
-| `shared/` | The main interface (`app.js`, `index.html`, `styles.css`), `server.js`, playback, library, lyrics, sync, icons | Both |
+| `shared/` | The main interface (`app.js`, `index.html`, `styles/`), `server.js`, playback, library, lyrics, sync, icons | Both |
 
 The phone layer in `mobile/` is TypeScript. `mobile/build.mjs` compiles it with esbuild as it bundles, so nothing else needs building, and the tests load the `.ts` files through `tools/ts-require.js`. `shared/` and `desktop/` are JavaScript that runs as it is; a file there is type-checked once its first line is `// @ts-check`. Check all of it with:
 

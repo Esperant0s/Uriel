@@ -7,6 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const cssSource = require('../tools/css-source');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
 test('a new queue says which playlist (or Liked songs) it came from', () => {
@@ -32,7 +33,7 @@ test('the Play button has a pause icon to switch to', () => {
   const btn = html.slice(html.indexOf('id="btn-play-playlist"'), html.indexOf('</button>', html.indexOf('id="btn-play-playlist"')));
   assert.match(btn, /class="pl-play-icon"/);
   assert.match(btn, /class="pl-pause-icon"/);
-  const css = read('shared/styles.css');
+  const css = cssSource();
   assert.match(css, /#btn-play-playlist\.playing \.pl-pause-icon \{ display: block; \}/);
   assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*body\.is-playing \.now-playing > \.np-bars i \{ animation: none; \}/);
 });

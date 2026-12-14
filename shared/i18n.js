@@ -18,7 +18,7 @@
 // data-no-i18n (or translate="no") keeps a whole subtree as it is: the language list, brand names, user content.
 //
 // Right-to-left languages keep Uriel's layout as it is (mirroring a layout built left to right breaks more than
-// it fixes); the translated text itself is laid out right to left (unicode-bidi: plaintext, styles.css), so
+// it fixes); the translated text itself is laid out right to left (unicode-bidi: plaintext, shared/styles/), so
 // punctuation lands where it belongs. test/i18n.test.js runs the pure part in Node.
 (function (/** @type {{ UrielI18n?: unknown, localStorage?: Storage, dispatchEvent?: Window['dispatchEvent'], addEventListener?: Window['addEventListener'] }} */ root) {
   'use strict';

@@ -5,6 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const cssSource = require('../tools/css-source');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const html = read('shared/index.html');
 
@@ -16,7 +17,7 @@ test('one Library nav item; the old Favorites, Albums, Artists and Playlists but
     assert.match(tag[0], /nav-retired/, id);
     assert.match(tag[0], / hidden>$/, id);
   }
-  assert.match(read('shared/styles.css'), /\.nav-retired \{ display: none !important; \}/);
+  assert.match(cssSource(), /\.nav-retired \{ display: none !important; \}/);
 });
 
 test('the playlists list lives in the Library page, and every Library page has the chips', () => {

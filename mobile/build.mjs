@@ -56,12 +56,14 @@ await build({
   logLevel: 'warning',
 });
 
-for (const f of ['img-fallback.js', 'a11y-labels.js', 'storage-migrate.js', 'app.js', 'styles.css', 'tonal.css', 'audio-engine.js', 'm3shapes.js', 'lyrics-rtl.js', 'playback-recovery.js', 'track-sort.js', 'search-text.js', 'track-match.js', 'library-tools.js', 'library-pages.js', 'update-core.js', 'update-notifier.js', 'lyrics-match.js', 'encore.js', 'sync-core.js', 'sync.js', 'share-link.js', 'library-store.js', 'profiles-core.js', 'theme-boot.js', 'popup-menu.js', 'profiles.js', 'lastfm-core.js', 'lastfm.js', 'backup-core.js', 'backup.js', 'i18n.js', 'lyrics-sources.js', 'track-trim.js', 'download-batch.js', 'track-audio.js', 'now-playing.js', 'import-core.js', 'smart-shuffle-core.js', 'skipped-songs-core.js']) cpSync(join(shared, f), join(out, f));
+for (const f of ['img-fallback.js', 'a11y-labels.js', 'storage-migrate.js', 'app.js', 'tonal.css', 'audio-engine.js', 'm3shapes.js', 'lyrics-rtl.js', 'playback-recovery.js', 'track-sort.js', 'search-text.js', 'track-match.js', 'library-tools.js', 'library-pages.js', 'update-core.js', 'update-notifier.js', 'lyrics-match.js', 'encore.js', 'sync-core.js', 'sync.js', 'share-link.js', 'library-store.js', 'profiles-core.js', 'theme-boot.js', 'popup-menu.js', 'profiles.js', 'lastfm-core.js', 'lastfm.js', 'backup-core.js', 'backup.js', 'i18n.js', 'lyrics-sources.js', 'track-trim.js', 'download-batch.js', 'track-audio.js', 'now-playing.js', 'import-core.js', 'smart-shuffle-core.js', 'skipped-songs-core.js']) cpSync(join(shared, f), join(out, f));
 // iOS or Android is read at runtime; CI fills in the commit and run number
 writeFileSync(join(out, 'build-info.js'), buildInfoScript(''));
 cpSync(join(shared, 'assets'), join(out, 'assets'), { recursive: true });
 // the parts app.js is split into (shared/app/)
 cpSync(join(shared, 'app'), join(out, 'app'), { recursive: true });
+// the app's styles, one file per area (shared/styles/)
+cpSync(join(shared, 'styles'), join(out, 'styles'), { recursive: true });
 cpSync(join(root, 'mobile', 'mobile.css'), join(out, 'mobile.css'));
 // mobile-ui.ts is a plain script beside app.js, not part of the bundle: its types are taken off, and it is wrapped
 // so its own helpers stay out of the page's globals
@@ -75,7 +77,8 @@ html = html
   .replace(/  <!-- Only Uriel's own script files run[\s\S]*?<meta http-equiv="Content-Security-Policy"[^>]*>\n/, '')
   .replace('<meta name="viewport"', '<meta name="viewport-desktop"')
   .replace('<head>', '<head>\n  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">')
-  .replace('<link rel="stylesheet" href="styles.css">', '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="mobile.css">')
+  // mobile.css goes right after the last of the app's styles (shared/styles/), before tonal.css
+  .replace(/(<link rel="stylesheet" href="styles\/[^"]+">\n)(?!\s*<link rel="stylesheet" href="styles\/)/, '$1  <link rel="stylesheet" href="mobile.css">\n')
   .replace('<script src="audio-engine.js"></script>', '<script src="mobile-bridge.js"></script>\n  <script src="audio-engine.js"></script>')
   .replace('<script src="app.js"></script>', '<script src="app.js"></script>\n  <script src="mobile-ui.js"></script>');
 writeFileSync(join(out, 'index.html'), html);

@@ -5,10 +5,11 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const appSource = require('../tools/app-source');
+const cssSource = require('../tools/css-source');
 
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const app = appSource();
-const css = read('shared/styles.css');
+const css = cssSource();
 const fnBody = (src, name) => {
   const start = src.indexOf(`function ${name}(`);
   assert.ok(start >= 0, `${name} exists`);

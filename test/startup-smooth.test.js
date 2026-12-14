@@ -6,6 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const cssSource = require('../tools/css-source');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
 test('the four artwork shapes are ready as soon as m3shapes.js runs, without touching the page', () => {
@@ -30,7 +31,7 @@ test('the splash waits for the app and for smooth frames, with a cap; it only an
   assert.match(splash, /addEventListener\('uriel:ready'/);
   assert.match(splash, /MAX_MS/);
   assert.match(splash, /smooth >= SMOOTH_MS/);
-  const css = read('shared/styles.css');
+  const css = cssSource();
   for (const name of ['splashBloom', 'splashBreathe']) {
     const kf = css.slice(css.indexOf(`@keyframes ${name}`), css.indexOf('}\n', css.indexOf(`@keyframes ${name}`)) + 1);
     const props = [...kf.matchAll(/([a-z-]+):/g)].map((m) => m[1]);
