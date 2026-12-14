@@ -98,7 +98,7 @@ const api = {
 };
 contextBridge.exposeInMainWorld('electronAPI', api);
 
-// which computer this is, for controls that belong to one only (.windows-only in styles.css)
+// which computer this is, for controls that belong to one only (.windows-only in shared/styles/)
 window.addEventListener('DOMContentLoaded', () => document.documentElement.classList.add(`platform-${process.platform}`));
 
 // macOS uses the native traffic lights instead of the drawn window buttons: tag the page so CSS hides the drawn

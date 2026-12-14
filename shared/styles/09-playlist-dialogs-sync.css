@@ -1,0 +1,272 @@
+/* add to playlist, playlist dialogs, Sync. Part 9 of 26 of the app's styles: the files load in order (index.html), so a later file wins a tie. */
+.playlist-pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 300px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+}
+.playlist-pick-list::-webkit-scrollbar {
+  width: 4px;
+}
+.playlist-pick-list::-webkit-scrollbar-thumb {
+  background: var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+}
+
+.playlist-pick-item {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  min-height: 56px;
+  max-height: 56px;
+  padding: 6px 12px;
+  gap: 12px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  transition: background-color var(--transition-hover-out), border-color var(--transition-hover-out), transform 0.12s cubic-bezier(0.2, 0, 0, 1);
+  animation: m3FadeUp 200ms cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+.playlist-pick-item:hover {
+  background: var(--md-sys-color-surface-container-high);
+  border-color: var(--md-sys-color-outline-variant);
+  transition: background-color var(--transition-hover), border-color var(--transition-hover);
+}
+.playlist-pick-item:active {
+  transform: scale(0.98);
+}
+.playlist-pick-item.already-added {
+  opacity: 0.75;
+}
+
+.playlist-pick-thumb,
+.playlist-pick-item .playlist-pick-thumb,
+.playlist-pick-item .playlist-cover-art {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
+  flex: 0 0 44px !important;
+  flex-shrink: 0 !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 10px !important;
+  overflow: hidden !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: var(--md-sys-color-surface-container-high) !important;
+  box-sizing: border-box !important;
+}
+
+.playlist-pick-thumb img,
+.playlist-pick-thumb .cover-single-img,
+.playlist-pick-item .playlist-cover-art img,
+.playlist-pick-item .playlist-cover-art .cover-single-img,
+.playlist-pick-item .cover-single-img,
+.playlist-pick-item img {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
+  aspect-ratio: 1 / 1 !important;
+  object-fit: cover !important;
+  border-radius: 10px !important;
+  display: block !important;
+  flex-shrink: 0 !important;
+}
+
+.playlist-pick-item .playlist-cover-art.cover-empty svg,
+.playlist-pick-thumb.cover-empty svg {
+  width: 20px !important;
+  height: 20px !important;
+  max-width: 20px !important;
+  max-height: 20px !important;
+}
+
+.playlist-pick-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+  justify-content: center;
+  gap: 2px;
+  overflow: hidden;
+}
+.playlist-pick-name {
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+.playlist-pick-count {
+  font-size: calc(12px * var(--font-scale, 1));
+  color: var(--md-sys-color-outline);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+.playlist-pick-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: calc(11px * var(--font-scale, 1));
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-outline);
+  flex-shrink: 0;
+}
+.playlist-pick-badge.in-playlist {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 15%, transparent);
+  color: var(--md-sys-color-primary);
+}
+.playlist-pick-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 50%;
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+  flex-shrink: 0;
+  transition: background var(--transition-hover), transform var(--transition-hover), color var(--transition-hover);
+}
+.playlist-pick-action-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.playlist-pick-item:hover .playlist-pick-action-btn {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  transform: scale(1.06);
+}
+
+.sync-mode-card {
+  width: 520px !important;
+  height: 580px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+.sync-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--md-shape-corner-full);
+  background: var(--md-sys-color-error);
+}
+.sync-mode-badge {
+  font-size: calc(10px * var(--font-scale, 1));
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-error);
+  padding: 2px 8px;
+  border-radius: var(--md-shape-corner-full);
+}
+.sync-track-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--md-sys-color-surface-container);
+  border-radius: var(--md-shape-corner-m);
+  padding: 12px 16px;
+}
+.sync-track-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sync-track-title {
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 700;
+}
+.sync-track-artist {
+  font-size: calc(11px * var(--font-scale, 1));
+  color: var(--md-sys-color-on-surface-variant);
+}
+.sync-tip-pill {
+  font-size: calc(11px * var(--font-scale, 1));
+  color: var(--md-sys-color-outline);
+}
+.sync-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+}
+.sync-mode-lyrics {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sync-line {
+  font-size: calc(14px * var(--font-scale, 1));
+  color: rgba(28, 27, 31, 0.35);
+  padding: 8px 12px;
+  border-radius: var(--md-shape-corner-s);
+  cursor: pointer;
+  position: relative;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+.sync-line:hover {
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+}
+.sync-line.next-line {
+  background: var(--md-sys-color-secondary-container) !important;
+  color: var(--md-sys-color-on-secondary-container) !important;
+  font-weight: 700;
+}
+.sync-line.synced {
+  color: var(--md-sys-color-outline);
+}
+.sync-line.synced::after {
+  content: attr(data-time);
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: calc(11px * var(--font-scale, 1));
+  font-variant-numeric: tabular-nums;
+  background: var(--md-sys-color-surface-container-high);
+  padding: 2px 6px;
+  border-radius: var(--md-shape-corner-xs);
+}
+
+.custom-lyrics-textarea {
+  flex: 1;
+  min-height: 220px;
+  background: var(--md-sys-color-surface-container);
+  border: none;
+  border-radius: var(--md-shape-corner-m);
+  color: var(--md-sys-color-on-surface);
+  font-size: calc(13px * var(--font-scale, 1));
+  line-height: 1.6;
+  padding: 12px;
+  resize: none;
+  outline: none;
+}

@@ -1,0 +1,312 @@
+/* font scale, preset chips, liquid open/close motion, wavy progress. Part 14 of 26 of the app's styles: the files load in order (index.html), so a later file wins a tie. */
+html {
+  font-size: calc(16px * var(--font-scale, 1));
+}
+
+.rail-icon-btn.active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.rail-icon-btn.active:hover {
+  background: var(--md-sys-color-secondary-container);
+  filter: brightness(0.95);
+}
+
+.preset-chip {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  white-space: nowrap;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.preset-chip:has(.preset-actions) {
+  padding-right: 2px;
+}
+
+.preset-chip::after {
+  display: none !important;
+}
+
+.preset-name-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(11px * var(--font-scale, 1));
+}
+
+.preset-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  position: relative;
+  z-index: 2;
+}
+
+.preset-btn-action,
+.btn-rename-p,
+.btn-delete-p {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: currentColor;
+  border-radius: 50%;
+  cursor: pointer;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+  transition: background-color var(--transition-m3), transform 0.15s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.preset-btn-action::after,
+.btn-rename-p::after,
+.btn-delete-p::after {
+  display: none !important;
+}
+
+.preset-btn-action svg,
+.btn-rename-p svg,
+.btn-delete-p svg {
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+
+.preset-btn-action:hover,
+.btn-rename-p:hover,
+.btn-delete-p:hover {
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.preset-btn-action:active,
+.btn-rename-p:active,
+.btn-delete-p:active {
+  transform: scale(0.92) !important;
+}
+
+:root {
+  --liquid-open-dur: 480ms;
+  --liquid-close-dur: 300ms;
+  --liquid-content-delay: 180ms;
+  --liquid-content-dur: 180ms;
+  --liquid-content-stagger: 20ms;
+  --liquid-anchor-x: 0px;
+  --liquid-anchor-y: 50%;
+  --liquid-spring-ease: cubic-bezier(0.2, 0, 0, 1);
+  --liquid-retract-ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.liquid-surface {
+  transform-origin: var(--liquid-anchor-x, 0px) var(--liquid-anchor-y, 50%);
+  will-change: transform, opacity, border-radius;
+}
+
+@keyframes liquidPullX {
+  0% {
+    transform: scale(0.05, 0.2);
+    border-radius: 9999px;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+    transform: scale(0.55, 0.75);
+    border-radius: 40px;
+  }
+  70% {
+    transform: scale(0.92, 0.96);
+    border-radius: var(--liquid-end-radius, var(--liquid-target-radius, 16px));
+  }
+  100% {
+    transform: scale(1, 1);
+    border-radius: var(--liquid-end-radius, var(--liquid-target-radius, 16px));
+    opacity: 1;
+  }
+}
+
+@keyframes liquidRetractX {
+  0% {
+    transform: scale(1, 1);
+    opacity: 1;
+  }
+  40% {
+    transform: scale(0.65, 0.8);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(0.05, 0.2);
+    border-radius: 9999px;
+    opacity: 0;
+  }
+}
+
+@keyframes liquidPullY {
+  0% {
+    transform: scale(0.3, 0.05);
+    border-radius: 9999px;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+    transform: scale(0.75, 0.55);
+    border-radius: 40px;
+  }
+  70% {
+    transform: scale(0.96, 0.92);
+    border-radius: var(--liquid-target-radius, 16px);
+  }
+  100% {
+    transform: scale(1, 1);
+    border-radius: var(--liquid-target-radius, 16px);
+    opacity: 1;
+  }
+}
+
+@keyframes liquidRetractY {
+  0% {
+    transform: scale(1, 1);
+    opacity: 1;
+  }
+  40% {
+    transform: scale(0.8, 0.6);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(0.3, 0.05);
+    border-radius: 9999px;
+    opacity: 0;
+  }
+}
+
+.liquid-surface.liquid-x.liquid-open {
+  animation: liquidPullX var(--liquid-open-dur) var(--liquid-spring-ease) forwards;
+}
+
+.liquid-surface.liquid-x.liquid-closing {
+  animation: liquidRetractX var(--liquid-close-dur) var(--liquid-retract-ease) forwards;
+}
+
+.liquid-surface.liquid-y.liquid-open {
+  animation: liquidPullY var(--liquid-open-dur) var(--liquid-spring-ease) forwards;
+}
+
+.liquid-surface.liquid-y.liquid-closing {
+  animation: liquidRetractY var(--liquid-close-dur) var(--liquid-retract-ease) forwards;
+}
+
+.liquid-content-stagger > * {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity var(--liquid-content-dur) cubic-bezier(0.2, 0, 0, 1),
+              transform var(--liquid-content-dur) cubic-bezier(0.2, 0, 0, 1);
+}
+
+.liquid-open .liquid-content-stagger > *,
+.liquid-open.liquid-content-stagger > *,
+.liquid-surface.liquid-open > .liquid-content-stagger > *,
+.liquid-surface.liquid-open.liquid-content-stagger > *,
+.liquid-surface.liquid-open .liquid-content-stagger > * {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.liquid-open .liquid-content-stagger > *:nth-child(1), .liquid-open.liquid-content-stagger > *:nth-child(1), .liquid-surface.liquid-open.liquid-content-stagger > *:nth-child(1), .liquid-surface.liquid-open .liquid-content-stagger > *:nth-child(1) { transition-delay: calc(var(--liquid-content-delay) + 0 * var(--liquid-content-stagger)); }
+.liquid-open .liquid-content-stagger > *:nth-child(2), .liquid-open.liquid-content-stagger > *:nth-child(2), .liquid-surface.liquid-open.liquid-content-stagger > *:nth-child(2), .liquid-surface.liquid-open .liquid-content-stagger > *:nth-child(2) { transition-delay: calc(var(--liquid-content-delay) + 1 * var(--liquid-content-stagger)); }
+.liquid-open .liquid-content-stagger > *:nth-child(3), .liquid-open.liquid-content-stagger > *:nth-child(3), .liquid-surface.liquid-open.liquid-content-stagger > *:nth-child(3), .liquid-surface.liquid-open .liquid-content-stagger > *:nth-child(3) { transition-delay: calc(var(--liquid-content-delay) + 2 * var(--liquid-content-stagger)); }
+.liquid-open .liquid-content-stagger > *:nth-child(4), .liquid-open.liquid-content-stagger > *:nth-child(4), .liquid-surface.liquid-open.liquid-content-stagger > *:nth-child(4), .liquid-surface.liquid-open .liquid-content-stagger > *:nth-child(4) { transition-delay: calc(var(--liquid-content-delay) + 3 * var(--liquid-content-stagger)); }
+.liquid-open .liquid-content-stagger > *:nth-child(5), .liquid-open.liquid-content-stagger > *:nth-child(5), .liquid-surface.liquid-open.liquid-content-stagger > *:nth-child(5), .liquid-surface.liquid-open .liquid-content-stagger > *:nth-child(5) { transition-delay: calc(var(--liquid-content-delay) + 4 * var(--liquid-content-stagger)); }
+.liquid-open .liquid-content-stagger > *:nth-child(6), .liquid-open.liquid-content-stagger > *:nth-child(6), .liquid-surface.liquid-open.liquid-content-stagger > *:nth-child(6), .liquid-surface.liquid-open .liquid-content-stagger > *:nth-child(6) { transition-delay: calc(var(--liquid-content-delay) + 5 * var(--liquid-content-stagger)); }
+.liquid-open .liquid-content-stagger > *:nth-child(7), .liquid-open.liquid-content-stagger > *:nth-child(7), .liquid-surface.liquid-open.liquid-content-stagger > *:nth-child(7), .liquid-surface.liquid-open .liquid-content-stagger > *:nth-child(7) { transition-delay: calc(var(--liquid-content-delay) + 6 * var(--liquid-content-stagger)); }
+.liquid-open .liquid-content-stagger > *:nth-child(8), .liquid-open.liquid-content-stagger > *:nth-child(8), .liquid-surface.liquid-open.liquid-content-stagger > *:nth-child(8), .liquid-surface.liquid-open .liquid-content-stagger > *:nth-child(8) { transition-delay: calc(var(--liquid-content-delay) + 7 * var(--liquid-content-stagger)); }
+.liquid-open .liquid-content-stagger > *:nth-child(9), .liquid-open.liquid-content-stagger > *:nth-child(9), .liquid-surface.liquid-open.liquid-content-stagger > *:nth-child(9), .liquid-surface.liquid-open .liquid-content-stagger > *:nth-child(9) { transition-delay: calc(var(--liquid-content-delay) + 8 * var(--liquid-content-stagger)); }
+.liquid-open .liquid-content-stagger > *:nth-child(10), .liquid-open.liquid-content-stagger > *:nth-child(10), .liquid-surface.liquid-open.liquid-content-stagger > *:nth-child(10), .liquid-surface.liquid-open .liquid-content-stagger > *:nth-child(10) { transition-delay: calc(var(--liquid-content-delay) + 9 * var(--liquid-content-stagger)); }
+
+.liquid-closing .liquid-content-stagger > *,
+.liquid-closing.liquid-content-stagger > *,
+.liquid-surface.liquid-closing > .liquid-content-stagger > *,
+.liquid-surface.liquid-closing.liquid-content-stagger > *,
+.liquid-surface.liquid-closing .liquid-content-stagger > * {
+  opacity: 0 !important;
+  transform: translateY(-4px) !important;
+  transition: opacity 100ms ease-out, transform 100ms ease-out !important;
+  transition-delay: 0ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-surface.liquid-x.liquid-open,
+  .liquid-surface.liquid-x.liquid-closing,
+  .liquid-surface.liquid-y.liquid-open,
+  .liquid-surface.liquid-y.liquid-closing {
+    animation: none !important;
+    transition: opacity 200ms ease !important;
+    transform: none !important;
+  }
+  .liquid-content-stagger > * {
+    transform: none !important;
+    transition: opacity 200ms ease !important;
+    transition-delay: 0ms !important;
+  }
+}
+
+.playlist-item,
+.preset-chip[data-is-custom="true"] {
+  cursor: grab;
+}
+.playlist-item:active,
+.preset-chip[data-is-custom="true"]:active {
+  cursor: grabbing;
+}
+.is-dragging {
+  transition: none !important;
+  animation: none !important;
+  will-change: transform;
+  z-index: 5 !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35) !important;
+  cursor: grabbing !important;
+  pointer-events: none !important;
+}
+
+.no-enter-anim .track-row,
+.no-enter-anim .playlist-item,
+.no-enter-anim .preset-chip {
+  animation: none !important;
+}
+
+button:not(.btn-play-pause).pressed, .chip-btn.pressed, .mix-card.pressed, .track-row.pressed, .rail-icon-btn.pressed,
+.theme-mode-btn.pressed, .preset-chip.pressed, .btn-icon-pill.pressed, .btn-pill-primary.pressed,
+.btn-outline-pill.pressed, .nav-item.pressed, .titlebar-btn.pressed {
+  border-radius: 12px !important;
+  transform: scale(0.95);
+  transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), border-radius 0.2s cubic-bezier(0.2, 0, 0, 1);
+}
+button:not(.btn-play-pause).pressed svg, button:not(.btn-play-pause).pressed img, button:not(.btn-play-pause).pressed i { transform: scale(0.85) !important; }
+
+.g-spinner{width:40px;height:40px;animation:g-rot 1.4s linear infinite}
+.g-spinner circle{fill:none;stroke:var(--md-sys-color-primary);stroke-width:4;stroke-linecap:round;stroke-dasharray:1,200;animation:g-dash 1.4s ease-in-out infinite}
+@keyframes g-rot{to{transform:rotate(360deg)}}
+@keyframes g-dash{0%{stroke-dasharray:1,200;stroke-dashoffset:0}50%{stroke-dasharray:90,200;stroke-dashoffset:-35}100%{stroke-dasharray:90,200;stroke-dashoffset:-124}}
+
+.eq-val{font-size:calc(12px * var(--font-scale, 1));color:var(--md-sys-color-primary);font-weight:500;min-height:16px}
+.eq-name{font-size:calc(13px * var(--font-scale, 1));color:var(--md-sys-color-on-surface-variant);font-weight:500}
+
+.wavy{width:100%;height:12px;overflow:visible}
+.wavy path{fill:none;stroke-width:3;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.wavy-track{stroke:color-mix(in srgb, var(--md-sys-color-on-surface) 30%, transparent)}
+.wavy-fill{stroke:var(--md-sys-color-primary);transition:clip-path .25s}
+
+body.intensity-zero .lyric-line.active { background: transparent !important; color: var(--md-sys-color-on-surface) !important; }
+body.intensity-zero .lyric-word { opacity: .45; }
+body.intensity-zero .lyric-word.past-word { opacity: .8; }
+body.intensity-zero .lyric-word.active-word { opacity: 1; color: var(--md-sys-color-on-surface); font-weight: inherit; }
