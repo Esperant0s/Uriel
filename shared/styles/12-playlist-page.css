@@ -435,3 +435,11 @@ button::after, .chip-btn::after, .mix-card::after, .track-row::after, .rail-icon
 }
 /* rows and cards sit in scrolling lists that would cut a ring drawn outside them */
 :is(.track-row, .search-album-card, .sp-card):focus-visible { outline-offset: -2px; }
+
+/* Shuffle or Smart shuffle lit while this playlist plays that way (app/playlists.js markPlayingPlaylist) */
+.playlist-actions :is(#btn-shuffle-playlist, #btn-smart-shuffle-playlist).active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.playlist-actions #btn-smart-shuffle-playlist svg { color: var(--md-sys-color-primary); }
+.playlist-actions #btn-smart-shuffle-playlist.active svg { color: inherit; }

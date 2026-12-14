@@ -894,7 +894,7 @@ declare global {
   }
   interface UrielSmartShufflePart {
     isOn(): boolean;
-    setSmart(on: boolean): void;
+    setSmart(on: boolean, opts?: { quiet?: boolean }): void;
     removeSuggestions(): number;
     fill(): Promise<void>;
     syncButtons(): void;
