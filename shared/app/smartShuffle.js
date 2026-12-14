@@ -192,9 +192,9 @@ window.UrielApp.smartShuffle = function ({ state, el, T, Tm, I18N, showToast, ge
 
   const SPARKLE = '<svg class="smart-sparkle" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>';
 
-  // the shuffle buttons: lit for shuffle, with a sparkle for smart shuffle
+  // the shuffle buttons: lit for shuffle, with a sparkle for smart shuffle (the player's, TV mode's, a playlist page's)
   function syncButtons() {
-    for (const b of [el.btnShuffle, el.btnTvkShuffle]) {
+    for (const b of [el.btnShuffle, el.btnTvkShuffle, document.getElementById('btn-shuffle-playlist')]) {
       if (!b) continue;
       if (!b.querySelector('.smart-shuffle-mark')) b.insertAdjacentHTML('beforeend', `<span class="smart-shuffle-mark" aria-hidden="true">${SPARKLE}</span>`);
       b.classList.toggle('smart', isOn());
@@ -205,14 +205,13 @@ window.UrielApp.smartShuffle = function ({ state, el, T, Tm, I18N, showToast, ge
   }
 
   // smart shuffle's own setting, apart from shuffle (Shuffle play on a playlist keeps it)
-  // quiet: only the setting, for a new queue about to start (its shuffle looks for songs, 'uriel:queue-shuffled')
-  function setSmart(/** @type {boolean} */ on, { quiet = false } = {}) {
+  function setSmart(/** @type {boolean} */ on) {
     const was = state.smartShuffle;
     state.smartShuffle = !!on;
     try { localStorage.setItem(ON_KEY, on ? '1' : '0'); } catch (e) {}
     if (!isOn()) removeSuggestions();
     syncButtons();
-    if (isOn() && !quiet) fill();
+    if (isOn()) fill();
     if (was !== state.smartShuffle) window.dispatchEvent(new Event('uriel:modes'));
   }
 

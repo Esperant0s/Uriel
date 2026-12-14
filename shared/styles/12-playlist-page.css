@@ -436,10 +436,28 @@ button::after, .chip-btn::after, .mix-card::after, .track-row::after, .rail-icon
 /* rows and cards sit in scrolling lists that would cut a ring drawn outside them */
 :is(.track-row, .search-album-card, .sp-card):focus-visible { outline-offset: -2px; }
 
-/* Shuffle or Smart shuffle lit while this playlist plays that way (app/playlists.js markPlayingPlaylist) */
-.playlist-actions :is(#btn-shuffle-playlist, #btn-smart-shuffle-playlist).active {
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
+/* the shuffle button beside Play: the player's three settings (off, shuffle, smart shuffle), lit when on, with
+   smart shuffle's sparkle (app/smartShuffle.js syncButtons); Play then starts the playlist that way */
+.playlist-actions #btn-shuffle-playlist {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
 }
-.playlist-actions #btn-smart-shuffle-playlist svg { color: var(--md-sys-color-primary); }
-.playlist-actions #btn-smart-shuffle-playlist.active svg { color: inherit; }
+.playlist-actions #btn-shuffle-playlist:hover { color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface-container-high); }
+.playlist-actions #btn-shuffle-playlist.active { color: var(--md-sys-color-primary); }
+.playlist-actions #btn-shuffle-playlist.active::before {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.playlist-actions #btn-shuffle-playlist .smart-shuffle-mark { top: 6px; right: 4px; }
+.playlist-actions #btn-shuffle-playlist .smart-shuffle-mark svg { width: 12px; height: 12px; }
