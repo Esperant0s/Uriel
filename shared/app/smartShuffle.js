@@ -205,12 +205,15 @@ window.UrielApp.smartShuffle = function ({ state, el, T, Tm, I18N, showToast, ge
   }
 
   // smart shuffle's own setting, apart from shuffle (Shuffle play on a playlist keeps it)
-  function setSmart(/** @type {boolean} */ on) {
+  // quiet: only the setting, for a new queue about to start (its shuffle looks for songs, 'uriel:queue-shuffled')
+  function setSmart(/** @type {boolean} */ on, { quiet = false } = {}) {
+    const was = state.smartShuffle;
     state.smartShuffle = !!on;
     try { localStorage.setItem(ON_KEY, on ? '1' : '0'); } catch (e) {}
     if (!isOn()) removeSuggestions();
     syncButtons();
-    if (isOn()) fill();
+    if (isOn() && !quiet) fill();
+    if (was !== state.smartShuffle) window.dispatchEvent(new Event('uriel:modes'));
   }
 
   // shuffle mixed the queue again (a new list, or shuffle turned on): suggestions are spread again from the start
