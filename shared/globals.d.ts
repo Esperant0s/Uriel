@@ -740,6 +740,7 @@ declare global {
     setPlatform(platform: string, triggerSearch?: boolean): void;
     updateEngineWidthVar(): void;
     setShuffle(on: boolean): void;
+    cycleShuffle(): void;
     persistVolumeState(): void;
     syncVolumeControls(): void;
   }
@@ -894,7 +895,7 @@ declare global {
   }
   interface UrielSmartShufflePart {
     isOn(): boolean;
-    setSmart(on: boolean, opts?: { quiet?: boolean }): void;
+    setSmart(on: boolean): void;
     removeSuggestions(): number;
     fill(): Promise<void>;
     syncButtons(): void;
