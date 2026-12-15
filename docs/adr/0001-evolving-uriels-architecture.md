@@ -109,10 +109,12 @@ tests in the repo). C would fix the same things at many times the cost and risk.
    minutes") shared by desktop and phones. See the system design in `docs/design/playback-resolution.md`.
 3. [x] **Route table for `server.js`**: every route is a function in one table (`shared/route-table.js`), and the
    code behind most of them lives in `shared/routes/` (stream, downloads, lyrics, imports, spotify, lastfm, browse,
-   language, covers, backups). Each module is a factory, `create…(deps)`: what it needs from `server.js` comes in
-   `deps`, so it never requires `desktop/` itself and the phone build's shim swap keeps working unchanged. Still in
-   `server.js`: the library and offline-cache state with their routes (`routes/library.js` next, once that state has
-   one owner), search and recommendations, the yt-dlp queue, and the server's own checks.
+   language, covers, backups, smart-shuffle, library). Each module is a factory, `create…(deps)`: what it needs from
+   `server.js` comes in `deps`, so it never requires `desktop/` itself and the phone build's shim swap keeps working
+   unchanged. The library and the offline songs' state (library.json, device-music.json, metadata.json, the cache
+   limit) has one owner, `shared/library-state.js`, which `server.js` and the route modules change only through its
+   functions. Still in `server.js`: search and recommendations, the yt-dlp queue, the device-folder scan and the
+   server's own checks.
 4. [ ] **Extract `app.js` by feature**, leaf features first (settings sections, imports, Encore, karaoke), each
    as a module with an `init(core)` entry point and its own tests. New features go in modules from now on.
 5. [ ] **Replace source-text tests** with behaviour tests as each area moves; add one end-to-end smoke test that
