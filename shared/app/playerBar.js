@@ -5,6 +5,8 @@
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielPlayerBarPart} out */
 window.UrielApp.playerBar = function ({ applyAudioSettings, el, performSearch, persistSoundSettings, playNext, playPrev, renderHistoryView, renderQueueView, showPlayingInQueue, showUndoToast, shuffleQueue, smartShuffle, state, T, Tm, toggleFavoriteTrack, togglePlayPause, unshuffleQueue, updateQueueBadge }, out) {
+  // the queue list is on screen: its tab, or under the cover in docked Now playing (panelDrawer.js)
+  const queueListShown = () => { const q = document.getElementById('drawer-queue'); return !!q && !q.classList.contains('hidden'); };
   function setPlatform(/** @type {string} */ platform, triggerSearch = true) {
     if (!['youtube', 'ytmusic', 'soundcloud'].includes(platform)) platform = 'youtube';
     state.platform = platform;
@@ -123,7 +125,7 @@ window.UrielApp.playerBar = function ({ applyAudioSettings, el, performSearch, p
     if (el.queueTracksList) el.queueTracksList._renderedQueue = null;
     updateQueueBadge();
     // drawn now rather than on the next frame, so the list is in its new order before it scrolls to the song
-    if (state.isRightPanelOpen && state.drawerTab === 'queue') { renderQueueView(); showPlayingInQueue(); }
+    if (state.isRightPanelOpen && queueListShown()) { renderQueueView(); showPlayingInQueue(); }
     if (el.btnShuffle) el.btnShuffle.classList.toggle('active', state.isShuffle);
     if (el.btnTvkShuffle) {
       el.btnTvkShuffle.classList.toggle('active', state.isShuffle);

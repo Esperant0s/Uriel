@@ -501,7 +501,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     themeAccent: localStorage.getItem('uriel_theme_accent') || '#6750A4',
     themeIntensity: parseInt(localStorage.getItem('uriel_theme_intensity') || '0'),
     // one of SITE_THEMES ('' = none: the palette comes from the accent alone). Never chosen yet: Halloween Glow
-    siteTheme: localStorage.getItem('uriel_site_theme') ?? 'halloween',
+    siteTheme: localStorage.getItem('uriel_site_theme') ?? 'plain',
     themeBrightness: parseInt(localStorage.getItem('uriel_theme_brightness') || '50'),
     trEnabled: localStorage.getItem('uriel_tr_enabled') === 'true',
     trLang: localStorage.getItem('uriel_tr_lang') || 'en',
@@ -2722,7 +2722,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (state.currentView === 'artist') updateFollowButton();
       }
       if (['uriel_theme_mode', 'uriel_theme_accent', 'uriel_theme_intensity', 'uriel_theme_brightness', 'uriel_palette_style', 'uriel_site_theme'].some(has)) {
-        state.siteTheme = localStorage.getItem('uriel_site_theme') ?? 'halloween';
+        state.siteTheme = localStorage.getItem('uriel_site_theme') ?? 'plain';
         state.themeMode = localStorage.getItem('uriel_theme_mode') || 'dark';
         state.themeAccent = localStorage.getItem('uriel_theme_accent') || '#6750A4';
         state.themeIntensity = parseInt(localStorage.getItem('uriel_theme_intensity') || '0', 10);
