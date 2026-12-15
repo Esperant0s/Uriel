@@ -8,13 +8,19 @@ const path = require('node:path');
 const cssSource = require('../tools/css-source');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
-test('the page loads every file of shared/styles/ in order, then tonal.css, and the phone build copies them', () => {
+test('the page loads every file of shared/styles/ in number order, then tonal.css, and the phone build copies them', () => {
   const html = read('shared/index.html');
-  const files = fs.readdirSync(path.join(__dirname, '..', 'shared', 'styles')).filter((f) => f.endsWith('.css')).sort();
+  const stylesDir = path.join(__dirname, '..', 'shared', 'styles');
+  // one folder per area (base, layout, pages, player, dialogs, settings); the number in front of each file name is
+  // its place in the load order across all the folders
+  const files = fs.readdirSync(stylesDir, { recursive: true }).map((f) => f.split(path.sep).join('/')).filter((f) => f.endsWith('.css'));
   assert.ok(files.length > 1);
-  // every style file once, in file-name order, one after another, and tonal.css right after the last
+  assert.ok(files.every((f) => /^[a-z]+\/\d{2}-[a-z0-9-]+\.css$/.test(f)), 'every style file sits in an area folder and starts with its number');
+  files.sort((a, b) => a.split('/')[1].localeCompare(b.split('/')[1]));
+  assert.deepEqual(files.map((f) => Number(f.split('/')[1].slice(0, 2))), files.map((_, i) => i + 1), 'numbered 01, 02, ... with no gaps or twins');
+  // every style file once, in number order, one after another, and tonal.css right after the last
   const links = files.map((f) => `  <link rel="stylesheet" href="styles/${f}">`).join('\n');
-  assert.ok(html.includes(`${links}\n  <link rel="stylesheet" href="tonal.css">`), 'index.html links shared/styles/ in order, then tonal.css');
+  assert.ok(html.includes(`${links}\n  <link rel="stylesheet" href="tonal.css">`), 'index.html links shared/styles/ in number order, then tonal.css');
   assert.deepEqual(cssSource.cssFiles(), files.map((f) => `styles/${f}`));
   const build = read('mobile/build.mjs');
   assert.match(build, /'tonal\.css'/);

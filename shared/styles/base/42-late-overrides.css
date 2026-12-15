@@ -1,0 +1,95 @@
+/* hidden title bar spacing, card and desktop overrides, playlist download state, library unavailable. File 42 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+/* toasts and the update banner stay out of the top bar: with the title bar hidden it's only the search bar,
+   and the mini player has neither */
+body.hide-titlebar:not(.mini) .toast-container { top: 76px; }
+body.mini .toast-container { top: 12px; }
+body.hide-titlebar:not(.mini) .update-banner { top: 76px; }
+
+/* Things you read and choose from sit on a solid surface whatever Interface opacity is set to: at the old default
+   (20%) a dialog, menu or message over a bright album cover or wallpaper was 80% see-through and hard to read.
+   Phones did this for toasts and menus already (mobile.css). Panels still follow the setting. */
+:is(.settings-card, .dialog-card, .modal-card, .m3-dropdown-menu, .track-context-menu, .profile-menu, .uriel-toast) {
+  background-color: var(--md-sys-color-surface-container-high-solid) !important;
+}
+
+/* The play button on the bar's middle line, like the song and the buttons either side of it; the seek bar sits
+   in the space below. The column (controls 48px + seek bar 40px) was taller than the 88px bar, so it rode up to the
+   bar's top edge. Phones, narrow windows and the mini player lay the bar out their own way. */
+@media (min-width: 601px) {
+  /* the buttons and the seek bar centred as one group (buttons 9px from the top, the seek line ~17px from the
+     bottom): with the buttons on the middle line the seek bar sat squeezed against the bar's bottom edge */
+  html:not(.is-mobile) body:not(.mini) .playbar-center { position: relative; align-self: stretch; justify-content: flex-start; box-sizing: border-box; }
+  html:not(.is-mobile) body:not(.mini) .playbar-center .playback-controls { position: relative; z-index: 2; }
+  html:not(.is-mobile) body:not(.mini) .playbar-center .scrubber-bar-wrapper { position: absolute; left: 0; right: 0; }
+  /* the cover on the bar's middle line, inside it: it was lifted 12px (margin-top: -12px) and 72px tall, so it and
+     its shape's ring touched the bar's top edge */
+  html:not(.is-mobile) body:not(.mini) .playbar-left .artwork-wrapper,
+  html:not(.is-mobile) body:not(.mini) .playbar-left .m3c-wrap { width: 64px; height: 64px; margin-top: 0; align-self: center; }
+  html:not(.is-mobile) body:not(.mini) .playbar-left .m3c-canvas { width: 107px; height: 107px; }
+  /* the song's title keeps room: in a window ~1240px wide the cover and four buttons took the whole left side and
+     the title shrank to nothing. Edit and Share give way first, then Download. */
+  html:not(.is-mobile) body:not(.mini) .playbar-left { container-type: inline-size; container-name: playbar-left; }
+  html:not(.is-mobile) body:not(.mini) .playbar-left .track-meta { min-width: 96px; flex: 1 1 auto !important; }
+  /* the buttons' larger tap area reached down onto the seek line: a click on the line beside them toggled shuffle */
+  html:not(.is-mobile) body:not(.mini) .playbar-center .control-btn::after { top: 0; bottom: 0; }
+}
+
+/* a playlist's "12 of 40 downloaded" (refreshPlaylistDownloads in app.js), after its song count */
+.playlist-download-state { display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; }
+.playlist-download-state[hidden] { display: none; }
+.playlist-download-state::before { content: ''; width: 12px; height: 12px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 5h2v6.6l2.3-2.3 1.4 1.4L12 17.4l-4.7-4.7 1.4-1.4 2.3 2.3z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 5h2v6.6l2.3-2.3 1.4 1.4L12 17.4l-4.7-4.7 1.4-1.4 2.3 2.3z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.playlist-download-state.complete { color: var(--md-sys-color-primary); }
+
+/* see "the song's title keeps room" above */
+@container playbar-left (max-width: 420px) {
+  #btn-edit-current-track, #btn-playbar-share { display: none !important; }
+}
+@container playbar-left (max-width: 330px) {
+  #btn-playbar-more { display: none !important; }
+}
+
+/* Playlist page: Share, Edit details, Export and Delete live in the ⋯ menu (like Spotify's), and the buttons wrap
+   onto a second row instead of running off the right edge (below ~1580px they were cut off) */
+.playlist-actions { flex-wrap: wrap !important; row-gap: 10px !important; max-width: 100%; }
+.playlist-meta { min-width: 0; }
+#btn-share-playlist, #btn-rename-playlist, #btn-export-playlist, #btn-delete-playlist { display: none !important; }
+.playlist-actions #btn-playlist-more { width: 44px !important; height: 44px !important; }
+
+/* Player controls in Spotify's manner (computers): a round play button in the text colour, plain buttons around it
+   that light up in the accent when on (shuffle and repeat with a dot under them), and the buttons and the seek bar
+   as one block centred in the bar (buttons 18px from the top, the seek line 20px from the bottom). */
+@media (min-width: 601px) {
+  html:not(.is-mobile) body:not(.mini) .playbar-center { padding-top: 18px; }
+  html:not(.is-mobile) body:not(.mini) .playbar-center .scrubber-bar-wrapper { bottom: 0; }
+  html:not(.is-mobile) body:not(.mini) .playbar-center .playback-controls { gap: 16px; height: 40px; }
+  html:not(.is-mobile) body:not(.mini) .playback-controls :is(#btn-shuffle, #btn-repeat, #btn-prev, #btn-next) {
+    width: 32px !important; height: 32px !important; margin: 0 !important; padding: 0 !important;
+    background: transparent !important; opacity: 1 !important; border-radius: 50% !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    transition: color .15s ease, transform .12s ease;
+  }
+  html:not(.is-mobile) body:not(.mini) .playback-controls :is(#btn-shuffle, #btn-repeat, #btn-prev, #btn-next):hover { color: var(--md-sys-color-on-surface) !important; transform: scale(1.06); }
+  html:not(.is-mobile) body:not(.mini) .playback-controls :is(#btn-shuffle, #btn-repeat).active {
+    color: var(--md-sys-color-primary) !important;
+    background: radial-gradient(circle at 50% calc(100% - 1px), currentColor 1.6px, transparent 2.2px) !important;
+  }
+  html:not(.is-mobile) body:not(.mini) .playback-controls :is(#btn-shuffle, #btn-repeat) svg { width: 18px; height: 18px; }
+  html:not(.is-mobile) body:not(.mini) .playback-controls :is(#btn-prev, #btn-next) svg { width: 20px; height: 20px; }
+  html:not(.is-mobile) body:not(.mini) .playback-controls .play-pause-wrapper { width: 40px; height: 40px; min-height: 40px; max-height: 40px; }
+  html:not(.is-mobile) body:not(.mini) .playback-controls :is(.btn-play-pause, .btn-play-pause.playing) {
+    width: 40px !important; height: 40px !important; min-height: 40px !important; max-height: 40px !important;
+    border-radius: 50% !important;
+    background: var(--md-sys-color-on-surface) !important; color: var(--md-sys-color-surface) !important;
+  }
+  html:not(.is-mobile) body:not(.mini) .playback-controls .btn-play-pause:hover { transform: scale(1.06); }
+  html:not(.is-mobile) body:not(.mini) .playback-controls .btn-play-pause:active { transform: scale(0.96); }
+  html:not(.is-mobile) body:not(.mini) .playback-controls .btn-play-pause svg { width: 20px; height: 20px; }
+}
+
+/* the saved library couldn't be opened (app.js, libraryUnavailableScreen) */
+#library-unavailable { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; background: var(--md-sys-color-surface, #111); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); color: var(--md-sys-color-on-surface, #eee); }
+#library-unavailable h2 { margin: 0; font-size: 22px; }
+#library-unavailable p { margin: 0; max-width: 460px; line-height: 1.5; opacity: 0.8; }
+#library-unavailable button { min-width: 200px; min-height: 44px; padding: 0 20px; border: 1px solid currentColor; border-radius: 22px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+#library-unavailable button:first-of-type { border-color: transparent; background: var(--md-sys-color-primary, #fa3); color: var(--md-sys-color-on-primary, #111); }
+#library-unavailable button:focus-visible { outline: 2px solid currentColor !important; outline-offset: 2px; }

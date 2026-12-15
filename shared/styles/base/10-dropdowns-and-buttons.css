@@ -1,0 +1,139 @@
+/* dropdowns, .hidden, button hover and press states. File 10 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+.m3-dropdown {
+  position: relative;
+  width: 100%;
+}
+
+.m3-dropdown-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: var(--md-sys-color-surface-container-highest);
+  border: none;
+  color: var(--md-sys-color-on-surface);
+  padding: 10px 14px;
+  border-radius: var(--md-shape-corner-m);
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 500;
+  font-family: var(--font-family);
+  text-align: left;
+  gap: 8px;
+}
+
+.m3-dropdown-trigger:hover {
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.m3-dropdown-trigger .m3-dropdown-arrow {
+  width: 18px;
+  height: 18px;
+  color: var(--md-sys-color-on-surface-variant);
+  transition: transform var(--transition-m3);
+  flex-shrink: 0;
+}
+
+.m3-dropdown.open .m3-dropdown-arrow {
+  transform: rotate(180deg);
+}
+
+.m3-dropdown-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--md-sys-color-surface-container-high-solid, #28292C);
+  z-index: 100;
+  opacity: 0;
+  transform: scaleY(0.85) translateY(-8px);
+  transform-origin: top center;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  border: none;
+  transition: opacity var(--transition-fast), transform var(--transition-m3);
+}
+
+.m3-dropdown.open .m3-dropdown-menu {
+  opacity: 1;
+  transform: scaleY(1) translateY(0);
+  pointer-events: auto;
+}
+
+.m3-dropdown-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 16px;
+  background: transparent;
+  border: none;
+  color: var(--md-sys-color-on-surface);
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 400;
+  font-family: var(--font-family);
+  text-align: left;
+  transition: background-color var(--transition-hover-out), color var(--transition-hover-out);
+}
+
+.m3-dropdown-option:hover {
+  background: var(--md-sys-color-surface-container-highest);
+  transition: background-color var(--transition-hover), color var(--transition-hover);
+}
+
+.m3-dropdown-option.selected {
+  color: var(--md-sys-color-primary);
+  font-weight: 500;
+}
+
+.m3-dropdown-option.selected::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: var(--md-shape-corner-full);
+  background: var(--md-sys-color-primary);
+  flex-shrink: 0;
+}
+
+.hidden { display: none !important; }
+.full-width { width: 100%; }
+
+button:not(select):not(.m3-dropdown-trigger):not(.m3-dropdown-option) {
+  transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1), border-radius 0.15s cubic-bezier(0.2, 0, 0, 1), background-color var(--transition-hover-out);
+}
+
+button:not(select):not(.m3-dropdown-trigger):not(.m3-dropdown-option):hover,
+button:not(select):not(.m3-dropdown-trigger):not(.m3-dropdown-option):focus-visible {
+  transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1), border-radius 0.15s cubic-bezier(0.2, 0, 0, 1), background-color var(--transition-hover);
+}
+
+button:not(select):not(.m3-dropdown-trigger):not(.m3-dropdown-option):active:not(.btn-play-pause) {
+  border-radius: 12px !important;
+}
+
+button svg, button img, button i, .btn-icon-pill svg, .btn-row-fav svg, .action-btn svg, .nav-item svg, .rail-icon-btn svg {
+  transform-origin: center;
+  transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1) !important;
+  /* (no backface-visibility: hidden: it made each icon a GPU layer, and the decorations overlapping them too) */
+  image-rendering: -webkit-optimize-contrast;
+}
+
+button:hover svg, button:focus-visible svg, .btn-icon-pill:hover svg, .btn-row-fav:hover svg {
+  transform: scale(1.1);
+}
+
+button:active svg, button:active img, button:active i, .btn-icon-pill:active svg, .btn-row-fav:active svg {
+  transform: scale(0.85) !important;
+}
+
+.audio-menu-card {
+  padding: 24px !important;
+  border-radius: 32px !important;
+  background: var(--md-sys-color-surface-container) !important;
+}
+
+.audio-menu-card .settings-card-header h3 {
+  font-family: var(--font-family);
+  font-weight: 500;
+  font-size: calc(24px * var(--font-scale, 1));
+  letter-spacing: -0.5px;
+  color: var(--md-sys-color-on-surface);
+}

@@ -1,0 +1,301 @@
+/* colour tokens (:root), reset, M3 shapes, background mesh, scrollbars. File 1 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+@property --md-sys-color-background { syntax: '<color>'; inherits: true; initial-value: #121214; }
+@property --md-sys-color-surface { syntax: '<color>'; inherits: true; initial-value: #121214; }
+@property --md-sys-color-primary { syntax: '<color>'; inherits: true; initial-value: #D0BCFF; }
+@property --md-sys-color-primary-container { syntax: '<color>'; inherits: true; initial-value: #4F378B; }
+@property --md-sys-color-surface-container { syntax: '<color>'; inherits: true; initial-value: #1E1F22; }
+@property --banner-fade-base { syntax: '<percentage>'; inherits: true; initial-value: 38%; }
+@property --engine-w { syntax: '<length>'; inherits: true; initial-value: 435px; }
+@property --engine-gap { syntax: '<length>'; inherits: true; initial-value: 16px; }
+
+:root {
+  --engine-w: 435px;
+  --engine-gap: 16px;
+  --font-scale: 1.1875;
+  --banner-blur: 3px;
+  --banner-opacity: 1;
+  --banner-fade-base: 38%;
+  --mesh-p1x: 20%;
+  --mesh-p1y: 0%;
+  --mesh-p2x: 85%;
+  --mesh-p2y: 5%;
+  --mesh-speed: 0s;
+  --mesh-blur: 0px;
+  --ui-alpha: 100%;
+  --text-alpha: 100%;
+  --md-sys-color-background-solid: #121214;
+  --md-sys-color-background: color-mix(in srgb, #121214 var(--ui-alpha), transparent);
+  --md-sys-color-surface-solid: #121214;
+  --md-sys-color-surface: color-mix(in srgb, #121214 var(--ui-alpha), transparent);
+  --md-sys-color-surface-dim-solid: #121214;
+  --md-sys-color-surface-dim: color-mix(in srgb, #121214 var(--ui-alpha), transparent);
+  --md-sys-color-surface-bright-solid: #38383A;
+  --md-sys-color-surface-bright: color-mix(in srgb, #38383A var(--ui-alpha), transparent);
+  --md-sys-color-surface-container-lowest-solid: #0D0E0F;
+  --md-sys-color-surface-container-lowest: color-mix(in srgb, #0D0E0F var(--ui-alpha), transparent);
+  --md-sys-color-surface-container-low-solid: #1A1B1E;
+  --md-sys-color-surface-container-low: color-mix(in srgb, #1A1B1E var(--ui-alpha), transparent);
+  --md-sys-color-surface-container-solid: #1E1F22;
+  --md-sys-color-surface-container: color-mix(in srgb, #1E1F22 var(--ui-alpha), transparent);
+  --md-sys-color-surface-container-high-solid: #28292C;
+  --md-sys-color-surface-container-high: color-mix(in srgb, #28292C var(--ui-alpha), transparent);
+  --md-sys-color-surface-container-highest-solid: #333438;
+  --md-sys-color-surface-container-highest: color-mix(in srgb, #333438 var(--ui-alpha), transparent);
+  /* never set by the palette, so error toasts and danger hovers had no background at all */
+  --md-sys-color-error-container: var(--md-sys-color-surface-container-highest-solid);
+  --md-sys-color-on-error-container: var(--md-sys-color-on-surface);
+
+  --md-sys-color-primary: #D0BCFF;
+  --md-sys-color-on-primary: #381E72;
+  --md-sys-color-primary-container: #4F378B;
+  --md-sys-color-on-primary-container: #EADDFF;
+  --md-sys-color-secondary-container: #4A4458;
+  --md-sys-color-on-secondary-container: #E8DEF8;
+  --md-sys-color-tertiary-container: #633B48;
+  --md-sys-color-error: #F2B8B5;
+  --md-sys-color-on-error: #601410;
+
+  --md-sys-color-on-surface-solid: #E6E6E8;
+  --md-sys-color-on-surface: color-mix(in srgb, #E6E6E8 var(--text-alpha), transparent);
+  --md-sys-color-on-surface-variant-solid: #CAC4D0;
+  --md-sys-color-on-surface-variant: color-mix(in srgb, #CAC4D0 var(--text-alpha), transparent);
+  --md-sys-color-outline: #938F99;
+  --md-sys-color-outline-variant: #49454F;
+
+  --md-shape-corner-none: 0px;
+  --md-shape-corner-xs: 4px;
+  --md-shape-corner-s: 8px;
+  --md-shape-corner-m: 12px;
+  --md-shape-corner-l: 16px;
+  --md-shape-corner-xl: 28px;
+  --md-shape-corner-full: 9999px;
+
+  --font-family: 'Google Sans', 'Google Sans Text', system-ui, -apple-system, sans-serif;
+  --transition-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
+  --transition-normal: 200ms cubic-bezier(0.2, 0, 0, 1);
+  --transition-m3: 350ms cubic-bezier(0.2, 0.0, 0, 1.0);
+  --transition-emphasized: 400ms cubic-bezier(0.2, 0, 0, 1);
+  --transition-jelly: 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  --transition-hover: 70ms cubic-bezier(0.1, 0.9, 0.2, 1);
+  --transition-hover-out: 100ms cubic-bezier(0.2, 0, 0, 1);
+  --liquid-open-dur: 480ms;
+  --liquid-close-dur: 300ms;
+  --liquid-content-delay: 180ms;
+  --liquid-content-dur: 180ms;
+  --liquid-content-stagger: 20ms;
+  --liquid-anchor-x: 0px;
+  --liquid-anchor-y: 50%;
+  --liquid-spring-ease: cubic-bezier(0.2, 0, 0, 1);
+  --liquid-retract-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --player-bar-height: 88px;
+  --playbar-space: 120px;
+  --group-outer: var(--md-shape-corner-m, 28px);
+  --group-inner: 6px;
+  --group-gap: 3px;
+  --stack-big: 24px;
+  --stack-small: 10px;
+  --stack-mid: 14px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-family);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+  text-transform: none;
+}
+
+button, [role="button"], a, label, select, summary,
+input[type="checkbox"], input[type="radio"],
+.chip-btn, .mix-card, .track-row, .track-row-artist, .nav-item,
+.preset-chip, .playlist-item, .format-chip, .quality-chip,
+.theme-swatch, .theme-custom-color-btn, .hq-preset-chip,
+.vibe-card-play, .abstract-vibe-card,
+.playlist-pick-item, .sync-line, .lyric-line,
+.m3-dropdown-trigger, .m3-dropdown-option {
+  cursor: pointer;
+}
+
+input, textarea {
+  user-select: text;
+}
+
+html {
+  /* the page under the see-through UI (Riff's window is black); a WebView or browser would show white */
+  background: var(--md-sys-color-background-solid, #000);
+  transition: background-color var(--transition-emphasized), color var(--transition-emphasized);
+  font-size: calc(16px * var(--font-scale, 1));
+}
+
+body {
+  background: var(--md-sys-color-background) !important;
+  color: var(--md-sys-color-on-surface);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  contain: strict;
+  transition: background-color var(--transition-emphasized), color var(--transition-emphasized);
+}
+
+button, .chip-btn, .mix-card, .track-row, .rail-icon-btn, .theme-mode-btn,
+.preset-chip, .lyrics-action-btn, .btn-icon-pill, .btn-pill-primary, .btn-outline-pill,
+.theme-swatch, .nav-item, .titlebar-btn, .format-chip, .quality-chip, .hq-preset-chip {
+  touch-action: manipulation;
+  transform-origin: center;
+  /* no translateZ(0) / backface-visibility here: they made every button, song row and chip a GPU layer of its
+     own (hundreds per page; 195 of the 228 layers on the Settings page), and sorting them every frame is what
+     made view, drawer and dialog animations stutter. The browser layers an element while it animates anyway. */
+  image-rendering: -webkit-optimize-contrast;
+  transition: background-color var(--transition-hover-out), color var(--transition-hover-out), transform 0.12s cubic-bezier(0.2, 0, 0, 1), border-radius 0.15s cubic-bezier(0.2, 0, 0, 1), opacity var(--transition-fast), filter var(--transition-fast);
+}
+
+button:hover, .chip-btn:hover, .mix-card:hover, .track-row:hover, .rail-icon-btn:hover, .theme-mode-btn:hover,
+.preset-chip:hover, .lyrics-action-btn:hover, .btn-icon-pill:hover, .btn-pill-primary:hover, .btn-outline-pill:hover,
+.theme-swatch:hover, .nav-item:hover, .titlebar-btn:hover, .format-chip:hover, .quality-chip:hover, .hq-preset-chip:hover {
+  transition: background-color var(--transition-hover), color var(--transition-hover), border-color var(--transition-hover);
+}
+
+button:not(.btn-play-pause):active, .chip-btn:active, .mix-card:active, .track-row:active, .rail-icon-btn:active,
+.theme-mode-btn:active, .preset-chip:active, .btn-icon-pill:active, .btn-pill-primary:active,
+.btn-outline-pill:active, .theme-swatch:active, .nav-item:active, .titlebar-btn:active,
+.format-chip:active, .quality-chip:active, .hq-preset-chip:active {
+  border-radius: 12px !important;
+  transform: scale(0.95);
+  transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1) 0.08s;
+}
+
+.bg-mesh-layer {
+  position: fixed;
+  inset: -40px;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 500ms cubic-bezier(0.2, 0, 0, 1);
+  filter: blur(var(--mesh-blur, 0px));
+  animation: meshFloat var(--mesh-speed, 0s) ease-in-out infinite alternate;
+}
+
+@keyframes meshFloat {
+  0% { transform: scale(1) translate(0%, 0%); }
+  50% { transform: scale(1.06) translate(2%, 1.5%); }
+  100% { transform: scale(1.03) translate(-1.5%, 1%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-mesh-layer {
+    transition: opacity 200ms ease;
+    animation: none !important;
+  }
+}
+
+.force-reduced-motion *,
+.force-reduced-motion *::before,
+.force-reduced-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+#custom-bg img,
+#custom-bg video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.m3-organic-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: transparent;
+  overflow: hidden;
+}
+
+.shape {
+  position: absolute;
+  filter: blur(16px);
+  opacity: 0.5;
+  mix-blend-mode: normal;
+  transition: transform 2s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.shape-pill {
+  width: 400px;
+  height: 200px;
+  border-radius: 200px;
+  background: var(--md-sys-color-primary-container);
+  top: -50px;
+  left: 10%;
+}
+
+.shape-egg {
+  width: 350px;
+  height: 450px;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: var(--md-sys-color-secondary-container);
+  bottom: 10%;
+  right: 5%;
+}
+
+.shape-triangle {
+  width: 300px;
+  height: 300px;
+  background: var(--md-sys-color-tertiary-container);
+  opacity: 0.4;
+  border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%;
+  top: 30%;
+  left: 30%;
+}
+
+body.is-playing .shape-pill {
+  animation: float-pill 20s infinite alternate ease-in-out;
+}
+body.is-playing .shape-egg {
+  animation: float-egg 25s infinite alternate ease-in-out;
+}
+body.is-playing .shape-triangle {
+  animation: float-triangle 18s infinite linear;
+}
+
+@keyframes float-pill {
+  100% { transform: translate(100px, 50px) rotate(45deg) scale(1.1); }
+}
+@keyframes float-egg {
+  100% { transform: translate(-50px, -100px) rotate(-30deg) scale(1.2); }
+}
+@keyframes float-triangle {
+  /* transform only: animating border-radius here repainted this blurred shape on every frame */
+  100% { transform: rotate(360deg) translate(50px, 20px); }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--md-sys-color-outline-variant);
+  border-radius: 4px;
+}
+.settings-card::-webkit-scrollbar,
+.modal-card::-webkit-scrollbar,
+.dialog-card::-webkit-scrollbar,
+.custom-lyrics-textarea::-webkit-scrollbar,
+.sync-mode-lyrics::-webkit-scrollbar {
+  display: none;
+}
+.settings-card, .dialog-card, .modal-card, .custom-lyrics-textarea, .sync-mode-lyrics {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

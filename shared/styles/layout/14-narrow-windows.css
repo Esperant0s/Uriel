@@ -1,0 +1,219 @@
+/* layout for narrow windows (@media max-width 960px / 600px). File 14 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+@media (max-width: 960px) {
+  .right-panel {
+    position: absolute;
+    right: 0;
+    top: 32px;
+    bottom: 0;
+    z-index: 100;
+    background: var(--md-sys-color-surface-container);
+    box-shadow: -4px 0 16px rgba(0,0,0,0.2);
+    transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1);
+  }
+  .right-panel.is-collapsed {
+    transform: translateX(100%);
+  }
+  .right-panel.is-collapsed #btn-collapse-right-panel {
+    position: fixed;
+    right: 16px;
+    top: 48px;
+    transform: rotate(180deg);
+    background: var(--md-sys-color-surface-variant);
+    border-radius: 50%;
+    z-index: 101;
+  }
+  
+  .featured-mixes-grid, .skeleton-grid {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .app-layout {
+    flex-direction: column;
+  }
+  .sidebar {
+    order: 3;
+    justify-content: space-around;
+    position: fixed;
+    z-index: 200;
+    background: var(--md-sys-color-surface-container-high);
+    border-right: none;
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+  }
+  .main-content {
+    flex: 1;
+    width: 100%;
+    overflow-x: hidden;
+  }
+  .playbar {
+    position: fixed;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    border-radius: var(--md-shape-corner-l);
+    z-index: 150;
+  }
+  .playbar-right .volume-control-group, 
+  .visualizer-container {
+    display: none !important;
+  }
+  
+  .nav-group {
+    flex-direction: row;
+    width: 100%;
+    justify-content: space-around;
+    padding: 0;
+  }
+  .nav-item {
+    padding: 8px;
+    flex: 1;
+    display: flex;
+    justify-content: center;
+  }
+  .nav-label {
+    display: none;
+  }
+  
+  .featured-mixes-grid, .skeleton-grid {
+    grid-template-columns: 1fr !important;
+  }
+  
+  .right-panel {
+    position: fixed;
+    right: 0;
+    width: 100%;
+    z-index: 100;
+  }
+}
+
+#cache-modal:not(.hidden) { display: flex !important; }
+
+@media (max-width: 600px) {
+  .app-layout {
+    height: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0 8px;
+    gap: 8px;
+    margin-bottom: 156px;
+  }
+  .main-content {
+    margin-bottom: 0;
+    padding: 16px 12px;
+    border-radius: 20px;
+  }
+  .top-nav {
+    flex-wrap: nowrap;
+    height: auto;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .search-box-wrapper {
+    position: static !important;
+    left: auto !important;
+    transform: none !important;
+    width: 100% !important;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+  }
+  .platform-switch-container { flex-shrink: 0; }
+  .platform-btn span { display: none; }
+  .platform-btn { padding: 6px 10px; }
+
+  .sidebar {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 56px;
+    border-radius: 0;
+    padding: 0 8px;
+    gap: 0;
+    flex-direction: row;
+    align-items: center;
+  }
+  .sidebar-nav {
+    flex-direction: row;
+    justify-content: space-around;
+    align-items: center;
+    gap: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .nav-active-indicator,
+  .rail-divider,
+  .rail-action-group,
+  #rail-drawer {
+    display: none !important;
+  }
+  .sidebar .nav-item {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    height: 100%;
+  }
+  .sidebar .nav-indicator {
+    width: 56px;
+    height: 32px;
+    border-radius: 16px;
+  }
+  .sidebar .nav-item.active .nav-indicator {
+    background: var(--md-sys-color-primary-container) !important;
+  }
+
+  .playbar {
+    left: 8px;
+    right: 8px;
+    bottom: 64px;
+    width: auto;
+    margin: 0;
+    height: auto;
+    padding: 8px 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: auto auto;
+    column-gap: 8px;
+    row-gap: 4px;
+    align-items: center;
+  }
+  .playbar-left {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    overflow: hidden;
+    gap: 10px;
+  }
+  .track-meta {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+  .playbar-center { display: contents; }
+  .playback-controls {
+    grid-column: 2;
+    grid-row: 1;
+    gap: 4px;
+  }
+  .playbar-right {
+    grid-column: 3;
+    grid-row: 1;
+    gap: 4px;
+  }
+  .scrubber-bar-wrapper {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+  }
+  #btn-shuffle,
+  #btn-repeat,
+  #btn-toggle-fav,
+  #btn-edit-current-track,
+  #btn-playbar-more {
+    display: none !important;
+  }
+
+  .right-panel {
+    top: 40px;
+    bottom: 156px;
+  }
+}

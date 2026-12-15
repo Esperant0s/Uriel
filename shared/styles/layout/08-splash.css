@@ -1,0 +1,37 @@
+/* the start-up splash. File 8 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+.app-splash-screen {
+  position: fixed;
+  inset: 0;
+  background: var(--md-sys-color-background);
+  z-index: 999999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.3s ease;
+}
+.splash-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.m3-splash-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--md-shape-corner-l);
+  background: var(--md-sys-color-surface-container-high);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.splash-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--md-shape-corner-full);
+  background: var(--md-sys-color-primary);
+}
+.splash-text {
+  font-size: calc(24px * var(--font-scale, 1));
+  font-weight: 700;
+  color: var(--md-sys-color-on-surface);
+}

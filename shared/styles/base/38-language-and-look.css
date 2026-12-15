@@ -1,0 +1,108 @@
+/* UI language and right-to-left; Riff 43 look (splash, hidden title bar, app icons, icon packs, player bar visualizer, TV karaoke ambient). File 38 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+/* ---- UI language (i18n.js) ---- */
+/* the setting's English name next to the translated one, so the way back is always findable */
+.ui-lang-en-hint { display: none; color: var(--md-sys-color-outline); font-weight: 400; }
+html:not([lang="en"]) .ui-lang-en-hint { display: inline; }
+#ui-lang-trigger.is-busy .m3-dropdown-arrow { animation: ui-lang-busy 0.9s linear infinite; }
+@keyframes ui-lang-busy { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+/* right-to-left languages: the layout stays as it is, each translated text runs right to left inside its box */
+html.ui-rtl [data-i18n-bidi] { unicode-bidi: plaintext; }
+html.ui-rtl input::placeholder { direction: rtl; text-align: right; }
+/* ---------- Riff 43: player & look ---------- */
+.setting-hint { font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline); line-height: 1.35; font-weight: 400; }
+.uriel-beta-badge { display: inline-flex; align-items: center; justify-content: center; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); line-height: 1.2; }
+
+/* splash: Uriel's star blooms in and breathes until the app has loaded and runs smoothly, then the app fades in
+   (app.js; desktop only, skipped in performance mode). Only transform and opacity move, which the compositor animates
+   on its own: the star stays smooth while start-up keeps the main thread busy (a drawn stroke froze for ~1 s). */
+#splash { position: fixed; inset: 0; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; z-index: 999999; transition: opacity .45s cubic-bezier(0.2, 0, 0, 1); animation: splashGiveUp .45s 8s forwards; }
+#splash.hide { opacity: 0; pointer-events: none; }
+#splash-logo { width: 22vmin; height: 22vmin; will-change: transform, opacity; animation: splashBloom .9s cubic-bezier(0.2, 0, 0, 1) both, splashBreathe 1.8s ease-in-out .9s infinite; }
+@keyframes splashBloom { from { transform: scale(.55) rotate(-30deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes splashBreathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.07); opacity: .82; } }
+@media (prefers-reduced-motion: reduce) { #splash-logo { animation: none; } }
+#splash-logo svg { width: 100%; height: 100%; overflow: visible; display: block; fill: var(--md-sys-color-primary, #D0BCFF); }
+@keyframes splashGiveUp { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+body.perf #splash, html.is-mobile #splash { display: none !important; }
+
+/* hidden titlebar: slides down over the app when the pointer touches the top edge */
+#titlebar-reveal-zone { display: none; position: fixed; top: 0; left: 0; right: 0; height: 6px; z-index: 10001; -webkit-app-region: no-drag; }
+body.hide-titlebar:not(.mini) #titlebar-reveal-zone { display: block; }
+body.hide-titlebar:not(.mini) .titlebar { position: fixed !important; top: 0; left: 0; right: 0; z-index: 10000; background: var(--md-sys-color-surface-container-solid, #1E1F22); box-shadow: 0 6px 18px rgba(0, 0, 0, .3); transform: translateY(-100%); opacity: 0; pointer-events: none; transition: transform 220ms cubic-bezier(0.2, 0, 0, 1), opacity 180ms ease; }
+body.hide-titlebar.titlebar-peek:not(.mini) .titlebar { transform: none; opacity: 1; pointer-events: auto; }
+body.hide-titlebar:not(.mini) .app-layout { height: calc(100% - 64px - var(--playbar-space, 120px)) !important; max-height: calc(100vh - 64px - var(--playbar-space, 120px)) !important; }
+body.perf.hide-titlebar .titlebar { transition: none !important; }
+
+/* app icon on the Home button (Settings → Theme → Home button icon) */
+.nav-home-app-icon { width: 34px; height: 34px; border-radius: 10px; object-fit: cover; display: block; user-select: none; pointer-events: none; transition: transform 150ms cubic-bezier(0.2, 0, 0, 1); }
+.nav-home-app-icon.hidden { display: none !important; }
+#nav-discover.has-app-icon .nav-indicator > svg { display: none !important; }
+#nav-discover.has-app-icon .nav-indicator { background: transparent !important; box-shadow: none !important; }
+#nav-discover.has-app-icon:active .nav-home-app-icon { transform: scale(0.88); }
+.app-icon-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 14px 10px; padding-top: 4px; }
+.app-icon-option { display: flex; flex-direction: column; align-items: center; gap: 7px; background: transparent !important; border: none; padding: 4px; cursor: pointer; color: var(--md-sys-color-on-surface-variant); font: inherit; }
+.app-icon-option .ripple-host { display: none !important; }
+.app-icon-option-box { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; outline: 2.5px solid transparent; outline-offset: 3px; background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); transition: transform 140ms cubic-bezier(0.2, 0, 0, 1), outline-color 160ms ease; }
+.app-icon-option-box img { width: 100%; height: 100%; border-radius: 12px; object-fit: cover; display: block; }
+.app-icon-option:active .app-icon-option-box { transform: scale(0.91); }
+.app-icon-option.active .app-icon-option-box { outline-color: var(--md-sys-color-primary); }
+.app-icon-option-label { font-size: calc(11px * var(--font-scale, 1)); font-weight: 500; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 74px; }
+.app-icon-option.active .app-icon-option-label { color: var(--md-sys-color-primary); font-weight: 600; }
+body.perf .nav-home-app-icon, body.perf .app-icon-option-box { transition: none !important; }
+
+/* icon packs: thinner or bolder strokes to go with the swapped icons (app.js swaps the shapes) */
+body[data-icon-pack="sf"] svg[stroke="currentColor"] { stroke-width: 2.35px !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+body[data-icon-pack="lucide"] svg[stroke="currentColor"] { stroke-width: 1.55px !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+body[data-icon-pack="solar"] svg[stroke="currentColor"] { stroke-width: 1.9px !important; }
+body[data-icon-pack="solar"] :is(.sidebar, .playbar) svg[stroke="currentColor"] { fill: color-mix(in srgb, currentColor 22%, transparent) !important; }
+
+/* playbar visualizer drawn wide behind the bar (the compact one sits on the right of the bar) */
+/* "Behind bar": the bars fill the player bar itself (under its controls) and are clipped to its rounded shape,
+   so they never spill over the page above it, whatever the panel opacity */
+.playbar-bg-visualizer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; opacity: min(1, calc(var(--bar-viz-opacity, 0.22) * 1.8)); border-radius: inherit; overflow: hidden; display: none;
+  /* keep the cover/title side and the right-hand buttons clear: strongest in the middle, faint at the edges */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, rgba(0,0,0,.25) 14%, #000 32%, #000 68%, rgba(0,0,0,.25) 86%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, rgba(0,0,0,.25) 14%, #000 32%, #000 68%, rgba(0,0,0,.25) 86%, transparent 100%); }
+body.theme-light .playbar-bg-visualizer { opacity: calc(var(--bar-viz-opacity, 0.22) * 0.55); }
+body.bar-viz-behind:not(.mini):not(.perf):not(.bar-wave-off) .playbar-bg-visualizer { display: block; }
+body.bar-viz-behind #visualizer-container { display: none !important; }
+
+/* share the song that is playing (as a one-song Uriel link) */
+.uriel-share-action-btn { color: var(--md-sys-color-on-surface-variant); }
+.uriel-share-action-btn:hover { color: var(--md-sys-color-primary); }
+body.mini #btn-playbar-share { display: none !important; }
+
+/* lyrics under the mini player (the layout is in the body.mini block) */
+body.perf .mini-lyric-line, body.perf .mini-lyric-line .lyric-word { transition: none !important; }
+body.perf #mini-lyrics-container { scroll-behavior: auto !important; }
+
+/* fullscreen karaoke: moving color background from the cover (when there is no banner or own background),
+   a seek bar under the controls, and the settings panel opens when the pointer reaches the top edge */
+.tvk-ambient-bg { position: absolute; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .6s ease; }
+.tv-karaoke.tvk-ambient-on .tvk-ambient-bg { opacity: 1; }
+.tv-karaoke.tvk-ambient-on .tv-bg { opacity: 0 !important; }
+/* a song's own backdrop effects (Track art dialog): fade = how far down the picture reaches */
+.tv-bg.has-track-fx { -webkit-mask-image: linear-gradient(to bottom, #000 var(--banner-fade-base, 100%), transparent calc(var(--banner-fade-base, 100%) + 45%)); mask-image: linear-gradient(to bottom, #000 var(--banner-fade-base, 100%), transparent calc(var(--banner-fade-base, 100%) + 45%)); }
+.tv-bg { z-index: 1; }
+.tvk-liquid-layer { position: absolute; inset: -14%; width: 128%; height: 128%; display: block; will-change: transform; animation: tvkLiquidDriftA 28s ease-in-out infinite alternate; }
+.tvk-liquid-layer-b { opacity: 0.65; animation: tvkLiquidDriftB 34s ease-in-out infinite alternate; }
+@keyframes tvkLiquidDriftA {
+  0% { transform: translate3d(-4%, -3%, 0) scale(1.06) rotate(0deg); }
+  50% { transform: translate3d(4%, 3%, 0) scale(1.12) rotate(2deg); }
+  100% { transform: translate3d(-2%, 5%, 0) scale(1.08) rotate(-2deg); }
+}
+@keyframes tvkLiquidDriftB {
+  0% { transform: translate3d(5%, 4%, 0) scale(1.1) rotate(0deg); opacity: 0.45; }
+  50% { transform: translate3d(-5%, -3%, 0) scale(1.05) rotate(-3deg); opacity: 0.78; }
+  100% { transform: translate3d(3%, -5%, 0) scale(1.14) rotate(2deg); opacity: 0.55; }
+}
+.tv-karaoke:not(.tvk-ambient-on) .tvk-liquid-layer,
+.tv-karaoke.tvk-bg-paused .tvk-liquid-layer,
+body.perf .tvk-liquid-layer,
+html.force-reduced-motion .tvk-liquid-layer { animation-play-state: paused !important; }
+.tvk-top-hover-zone { position: fixed; top: 0; left: 140px; right: 140px; height: 56px; z-index: 9; }
+.tv-karaoke.tv-idle .tvk-top-hover-zone { cursor: none; }
+.tvk-progress-row { display: flex; align-items: center; gap: 12px; width: clamp(220px, 28vw, 400px); margin-top: 6px; z-index: 5; }
+.tvk-progress-row .time-label { color: rgba(255, 255, 255, 0.75); font-size: 12px; width: 38px; text-align: center; font-variant-numeric: tabular-nums; }
+.tvk-progress-row .sl, .tvk-progress-row input[type="range"] { flex: 1; min-width: 0; }
+.tv-karaoke.tv-idle .tvk-progress-row { opacity: 0; transition: opacity .3s ease; }

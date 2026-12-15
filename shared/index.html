@@ -12,33 +12,54 @@
   <!-- the font ships with the app: no request to Google at start, and it shows offline too -->
   <link rel="preload" href="assets/fonts/google-sans/latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/fonts/google-sans/google-sans.css">
-  <!-- the app's styles, one file per area (shared/styles/): they load in this order, so keep it when adding one -->
-  <link rel="stylesheet" href="styles/01-base.css">
-  <link rel="stylesheet" href="styles/02-shell.css">
-  <link rel="stylesheet" href="styles/03-pages.css">
-  <link rel="stylesheet" href="styles/04-artist-page.css">
-  <link rel="stylesheet" href="styles/05-now-playing.css">
-  <link rel="stylesheet" href="styles/06-player-bar.css">
-  <link rel="stylesheet" href="styles/07-dialogs.css">
-  <link rel="stylesheet" href="styles/08-settings.css">
-  <link rel="stylesheet" href="styles/09-playlist-dialogs-sync.css">
-  <link rel="stylesheet" href="styles/10-downloads.css">
-  <link rel="stylesheet" href="styles/11-toasts-splash-controls.css">
-  <link rel="stylesheet" href="styles/12-playlist-page.css">
-  <link rel="stylesheet" href="styles/13-offline-cache.css">
-  <link rel="stylesheet" href="styles/14-presets-liquid.css">
-  <link rel="stylesheet" href="styles/15-tv-karaoke.css">
-  <link rel="stylesheet" href="styles/16-mini-player.css">
-  <link rel="stylesheet" href="styles/17-layout-settings-audio.css">
-  <link rel="stylesheet" href="styles/18-eq-services-imports.css">
-  <link rel="stylesheet" href="styles/19-home.css">
-  <link rel="stylesheet" href="styles/20-search-albums.css">
-  <link rel="stylesheet" href="styles/21-karaoke-settings.css">
-  <link rel="stylesheet" href="styles/22-performance-selection.css">
-  <link rel="stylesheet" href="styles/23-uriel-additions.css">
-  <link rel="stylesheet" href="styles/24-library-pages-language.css">
-  <link rel="stylesheet" href="styles/25-riff43-player-look.css">
-  <link rel="stylesheet" href="styles/26-features.css">
+  <!-- the app's styles (shared/styles/), in folders by area: they load in the order of the numbers in their names,
+       across the folders, so a new file takes the next number and its link goes in that place -->
+  <link rel="stylesheet" href="styles/base/01-tokens-and-reset.css">
+  <link rel="stylesheet" href="styles/layout/02-shell.css">
+  <link rel="stylesheet" href="styles/pages/03-song-rows-and-artist.css">
+  <link rel="stylesheet" href="styles/player/04-now-playing-and-player-bar.css">
+  <link rel="stylesheet" href="styles/dialogs/05-dialogs.css">
+  <link rel="stylesheet" href="styles/settings/06-settings.css">
+  <link rel="stylesheet" href="styles/dialogs/07-add-to-playlist-and-downloads.css">
+  <link rel="stylesheet" href="styles/layout/08-splash.css">
+  <link rel="stylesheet" href="styles/settings/09-settings-sections.css">
+  <link rel="stylesheet" href="styles/base/10-dropdowns-and-buttons.css">
+  <link rel="stylesheet" href="styles/pages/11-playlist-page.css">
+  <link rel="stylesheet" href="styles/base/12-tap-areas-and-focus-rings.css">
+  <link rel="stylesheet" href="styles/dialogs/13-offline-cache.css">
+  <link rel="stylesheet" href="styles/layout/14-narrow-windows.css">
+  <link rel="stylesheet" href="styles/dialogs/15-offline-cache-done.css">
+  <link rel="stylesheet" href="styles/layout/16-preset-chips.css">
+  <link rel="stylesheet" href="styles/base/17-liquid-motion.css">
+  <link rel="stylesheet" href="styles/player/18-tv-karaoke-and-mini-player.css">
+  <link rel="stylesheet" href="styles/layout/19-page-layout.css">
+  <link rel="stylesheet" href="styles/settings/20-settings-page.css">
+  <link rel="stylesheet" href="styles/base/21-controls.css">
+  <link rel="stylesheet" href="styles/settings/22-audio-and-eq.css">
+  <link rel="stylesheet" href="styles/base/23-stacks-and-resize.css">
+  <link rel="stylesheet" href="styles/dialogs/24-imports.css">
+  <link rel="stylesheet" href="styles/pages/25-home.css">
+  <link rel="stylesheet" href="styles/player/26-lyrics-and-panel.css">
+  <link rel="stylesheet" href="styles/base/27-cover-background.css">
+  <link rel="stylesheet" href="styles/pages/28-search-and-album.css">
+  <link rel="stylesheet" href="styles/layout/29-presets-list.css">
+  <link rel="stylesheet" href="styles/player/30-tv-karaoke-settings.css">
+  <link rel="stylesheet" href="styles/base/31-performance.css">
+  <link rel="stylesheet" href="styles/pages/32-multi-select.css">
+  <link rel="stylesheet" href="styles/base/33-smoothness.css">
+  <link rel="stylesheet" href="styles/layout/34-drawer-and-logo.css">
+  <link rel="stylesheet" href="styles/pages/35-for-you-and-encore.css">
+  <link rel="stylesheet" href="styles/settings/36-sync-and-profiles.css">
+  <link rel="stylesheet" href="styles/pages/37-home-playlists-and-library.css">
+  <link rel="stylesheet" href="styles/base/38-language-and-look.css">
+  <link rel="stylesheet" href="styles/dialogs/39-trim-tempo-and-art.css">
+  <link rel="stylesheet" href="styles/pages/40-search.css">
+  <link rel="stylesheet" href="styles/player/41-queue-and-smart-shuffle.css">
+  <link rel="stylesheet" href="styles/base/42-late-overrides.css">
+  <link rel="stylesheet" href="styles/player/43-credits-and-lyric-gaps.css">
+  <link rel="stylesheet" href="styles/pages/44-playlist-extras.css">
+  <link rel="stylesheet" href="styles/settings/45-proxy.css">
+  <link rel="stylesheet" href="styles/pages/46-library-tab.css">
   <link rel="stylesheet" href="tonal.css">
 </head>
 <body class="no-nav-transition">

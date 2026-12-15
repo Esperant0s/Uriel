@@ -1,0 +1,64 @@
+/* the Settings page: nav, panes, search. File 20 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+.settings-layout { display: flex; gap: 20px; align-items: flex-start; }
+.settings-nav { position: sticky; top: 0; flex: 0 0 200px; display: flex; flex-direction: column; gap: 4px; max-height: calc(100vh - 120px); overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none; background: var(--md-sys-color-surface-container); border-radius: var(--md-shape-corner-m, 28px); padding: 8px; box-sizing: border-box; }
+.settings-nav::-webkit-scrollbar { display: none; }
+.settings-nav-btn { display: flex; align-items: center; gap: calc(12px * var(--font-scale, 1)); height: calc(44px * var(--font-scale, 1)); padding: 0 calc(16px * var(--font-scale, 1)); border: 0; border-radius: 9999px; background: transparent; color: var(--md-sys-color-on-surface-variant); font: inherit; font-size: calc(14px * var(--font-scale, 1)); text-align: left; cursor: pointer; }
+.settings-nav-btn svg { width: calc(20px * var(--font-scale, 1)); height: calc(20px * var(--font-scale, 1)); flex-shrink: 0; }
+.settings-nav-btn:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent); }
+.settings-nav-btn.active { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+.settings-pane { flex: 1; min-width: 0; }
+.settings-section.cat-hidden { display: none; }
+.settings-section:not(.cat-hidden) { animation: settingsIn .2s ease; }
+@keyframes settingsIn { from { opacity: 0; transform: translateY(6px); } }
+/* search field above the categories; while it has text, the matching rows of every category show under their
+   category's name (app.js runSettingsSearch) */
+.settings-search-box { margin-bottom: 0; max-width: 560px; }
+.settings-search-box .view-search-input { font-size: calc(14px * var(--font-scale, 1)); height: calc(28px * var(--font-scale, 1)); }
+.settings-search-box .view-search-input::-webkit-search-cancel-button { display: none; }
+.settings-search-box .search-clear-btn.hidden { display: none !important; }
+.settings-searching .settings-pane { display: flex; flex-direction: column; gap: 24px; }
+.settings-searching .settings-pane > :not(.settings-section) { order: 100; }
+.settings-searching .settings-pane > .settings-search-empty { order: -1; }
+.settings-searching .settings-nav-btn.active { background: transparent; color: var(--md-sys-color-on-surface-variant); }
+.settings-section .ss-miss { display: none !important; }
+/* group headers inside a category (Riff's group title) */
+.settings-group-title { margin: 20px 4px 8px; font-weight: 600; color: var(--md-sys-color-on-surface); }
+.settings-section > .settings-group-title:first-child { margin-top: 4px; }
+#view-settings:not(.settings-searching) .settings-section > .settings-group-title + .m3-group { margin-top: -12px; }
+.settings-group-title.group-empty, .m3-group.group-empty { display: none; }
+.settings-search-cat { font-size: calc(13px * var(--font-scale, 1)); font-weight: 500; color: var(--md-sys-color-primary); padding: 0 4px; }
+.settings-search-empty { padding: 48px 16px; text-align: center; color: var(--md-sys-color-on-surface-variant); font-size: calc(14px * var(--font-scale, 1)); }
+/* phones' back bar above an open category; wide windows have the list beside it instead */
+.settings-pane-head { display: none; align-items: center; gap: 12px; margin-bottom: 12px; }
+.settings-pane-title { font-size: calc(18px * var(--font-scale, 1)); font-weight: 500; color: var(--md-sys-color-on-surface); }
+/* phones and narrow windows: the categories as a list with their names (tap one to open it, back returns here)
+   instead of a row of unlabelled icons */
+@media (max-width: 760px) {
+  .settings-search-box { max-width: none; }
+  .settings-layout { flex-direction: column; align-items: stretch; }
+  .settings-nav { position: static; flex: none; width: 100%; max-height: none; overflow: visible; gap: 2px; }
+  .settings-nav-btn { height: calc(52px * var(--font-scale, 1)); gap: calc(16px * var(--font-scale, 1)); font-size: calc(15px * var(--font-scale, 1)); color: var(--md-sys-color-on-surface); }
+  .settings-nav-btn svg { color: var(--md-sys-color-on-surface-variant); }
+  .settings-nav-btn > span:not(.ripple-host) { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; overflow: hidden; white-space: nowrap; }
+  .settings-nav-btn > span:not(.ripple-host)::after { content: ''; margin-left: auto; width: 7px; height: 7px; flex-shrink: 0; margin-right: 6px; border-top: 2px solid currentColor; border-right: 2px solid currentColor; transform: rotate(45deg); opacity: .5; }
+  .settings-nav-btn.active { background: transparent; color: var(--md-sys-color-on-surface); }
+  .settings-nav-btn.active svg { color: var(--md-sys-color-primary); }
+  #view-settings:not(.settings-at-list) .settings-nav, .settings-searching .settings-nav { display: none; }
+  .settings-at-list:not(.settings-searching) .settings-pane { display: none; }
+  #view-settings:not(.settings-at-list):not(.settings-searching) .settings-pane-head { display: flex; }
+}
+.settings-pane .settings-section[data-cat="integrations"] > .settings-section-title,
+.settings-pane .settings-section[data-cat="storage"] > .settings-section-title,
+.settings-pane .settings-section[data-cat="about"] > .settings-section-title { display: none; }
+
+#view-settings,
+#view-settings.active {
+  transform: none !important;
+}
+#view-settings.active {
+  animation: settingsFadeIn 250ms ease both !important;
+}
+@keyframes settingsFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

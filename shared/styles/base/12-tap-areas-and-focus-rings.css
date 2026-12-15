@@ -1,0 +1,61 @@
+/* bigger tap areas for buttons, chips and rows, and keyboard focus rings. File 12 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+.playbar, .scrubber-track-container, .squiggly-canvas, .scrubber-bar-wrapper {
+  overflow: visible !important;
+}
+
+.sidebar { z-index: 3000 !important; }
+
+button, .chip-btn, .mix-card, .track-row, .rail-icon-btn, .theme-mode-btn,
+.preset-chip, .lyrics-action-btn, .btn-icon-pill, .btn-pill-primary, .btn-outline-pill,
+.nav-item, .titlebar-btn, .format-chip, .quality-chip, .hq-preset-chip {
+  position: relative;
+}
+
+button::after, .chip-btn::after, .mix-card::after, .track-row::after, .rail-icon-btn::after,
+.theme-mode-btn::after, .preset-chip::after, .lyrics-action-btn::after, .btn-icon-pill::after,
+.btn-pill-primary::after, .btn-outline-pill::after, .nav-item::after,
+.titlebar-btn::after, .format-chip::after, .quality-chip::after, .hq-preset-chip::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  z-index: 0;
+}
+.track-row-artist, .track-row-actions, .track-row-info {
+  position: relative;
+  z-index: 1;
+}
+
+*:focus { outline: none; }
+/* a ring only when the keyboard moved the focus; text fields already show it their own way */
+:is(button, a, [role="button"], [role="tab"], [role="option"], [role="switch"], [tabindex], select, summary, input[type="range"], input[type="checkbox"], input[type="radio"]):focus-visible {
+  outline: 2px solid var(--md-sys-color-primary) !important;
+  outline-offset: 2px;
+}
+/* rows and cards sit in scrolling lists that would cut a ring drawn outside them */
+:is(.track-row, .search-album-card, .sp-card):focus-visible { outline-offset: -2px; }
+
+/* the shuffle button beside Play: the player's three settings (off, shuffle, smart shuffle), lit when on, with
+   smart shuffle's sparkle (app/smartShuffle.js syncButtons); Play then starts the playlist that way */
+.playlist-actions #btn-shuffle-playlist {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.playlist-actions #btn-shuffle-playlist:hover { color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface-container-high); }
+.playlist-actions #btn-shuffle-playlist.active { color: var(--md-sys-color-primary); }
+.playlist-actions #btn-shuffle-playlist.active::before {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.playlist-actions #btn-shuffle-playlist .smart-shuffle-mark { top: 6px; right: 4px; }
+.playlist-actions #btn-shuffle-playlist .smart-shuffle-mark svg { width: 12px; height: 12px; }
