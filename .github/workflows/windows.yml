@@ -28,6 +28,11 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Set the version from the newest release
+        # package.json on main can lag behind the release tags (releases bump it only inside release.yml)
+        shell: bash
+        run: npm version "$(node tools/app-version.mjs)" --no-git-tag-version --allow-same-version
+
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
