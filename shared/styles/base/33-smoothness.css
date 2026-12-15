@@ -1,0 +1,73 @@
+/* cover cross-fade, view transitions, check matches, restore offline, blur and glass. File 33 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+/* ---- Uriel: smoothness pass ---- */
+
+.artwork-wrapper { position: relative; }
+
+/* cover change: a plain crossfade on the compositor (animating blur re-rasterised the cover every frame) */
+.art-ghost {
+  animation: artGhostOut 240ms cubic-bezier(0.3, 0, 0.8, 0.15) forwards;
+}
+.art-in {
+  animation: artIn 320ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@keyframes artGhostOut {
+  to { opacity: 0; transform: scale(0.97); }
+}
+@keyframes artIn {
+  from { opacity: 0; transform: scale(1.02); }
+  to { opacity: 1; transform: none; }
+}
+
+::view-transition { pointer-events: none; }
+html.theme-vt::view-transition-old(root),
+html.theme-vt::view-transition-new(root) {
+  animation-duration: 560ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+:is(.track-row-thumb, .my-wave-track-cover, .quick-play-pill-img) {
+  transition: opacity 280ms cubic-bezier(0.2, 0, 0, 1);
+}
+:is(.track-row-thumb, .my-wave-track-cover, .quick-play-pill-img):not(.is-loaded) {
+  opacity: 0;
+}
+
+.track-row.playing {
+  transition: background-color 260ms cubic-bezier(0.2, 0, 0, 1), transform 0.12s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.main-content,
+.right-panel,
+.settings-nav {
+  overscroll-behavior: contain;
+}
+
+.check-matches-status { margin: 0; color: var(--md-sys-color-on-surface-variant); font-size: calc(14px * var(--font-scale, 1)); }
+.check-matches-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.check-matches-list:empty { display: none; }
+.check-matches-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 4px; border-radius: 10px; cursor: pointer; }
+.check-matches-row:hover { background: var(--md-sys-color-surface-container-high); }
+.check-matches-text { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.check-matches-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.check-matches-old { color: var(--md-sys-color-outline); text-decoration: line-through; font-size: calc(13px * var(--font-scale, 1)); }
+.check-matches-new { color: var(--md-sys-color-on-surface); }
+.check-matches-why { color: var(--md-sys-color-primary); font-size: calc(12px * var(--font-scale, 1)); }
+.restore-offline-list { flex: 1; min-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.auto-backup-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 4px; }
+.restore-offline-row { display: flex; align-items: center; gap: 10px; padding: 6px 4px; border-radius: 10px; cursor: pointer; }
+.restore-offline-row:hover { background: var(--md-sys-color-surface-container-high); }
+.restore-offline-row img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: var(--md-sys-color-surface-container-high); }
+.restore-offline-row .restore-offline-text { display: flex; flex-direction: column; min-width: 0; }
+.restore-offline-row .restore-offline-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.restore-offline-row .restore-offline-text span + span { font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline); }
+
+@media (prefers-reduced-motion: reduce) {
+  .art-ghost { display: none; }
+  .art-in { animation: none; }
+}
+body.perf .art-ghost { display: none; }
+
+/* Blur effects off: drop every blur, they each force an offscreen GPU surface */
+body.no-blur *, body.no-blur *::before, body.no-blur *::after { backdrop-filter: none !important; }
+body.no-blur :is(.lyric-line, .art-ghost, .art-in) { filter: none !important; }
+body.perf .art-in { animation: none; }

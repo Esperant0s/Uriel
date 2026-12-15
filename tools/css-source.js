@@ -1,6 +1,6 @@
 'use strict';
 
-// The app's styles (shared/styles/), as one text in the order index.html loads them. The tests that look for a
+// The app's styles (shared/styles/<area>/NN-name.css), as one text in the order index.html loads them. The tests that look for a
 // rule find it in whichever file it lives in now, and the ones that check a rule is gone check every file.
 const fs = require('fs');
 const path = require('path');

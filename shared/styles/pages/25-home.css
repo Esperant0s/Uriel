@@ -1,0 +1,164 @@
+/* the home page and hero. File 25 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+.discover-content:has(.home-hero),
+#view-discover:has(.home-hero) {
+  height: 100%;
+}
+
+.home-hero { position: relative; min-height: 520px; overflow: hidden; }
+.home-hero-track { height: 100%; display: flex; flex-direction: column; transition: transform 450ms cubic-bezier(0.2, 0, 0, 1); will-change: transform; }
+.home-pane { position: relative; flex: 0 0 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden; }
+.home-hero-dots {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  z-index: 15;
+  padding: 8px 6px;
+  pointer-events: auto;
+}
+.home-hero-dots button {
+  position: relative;
+  width: 28px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.home-hero-dots button::after {
+  content: '';
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--md-sys-color-outline-variant);
+  box-shadow: none !important;
+  transition: height 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+              background 0.2s ease,
+              border-radius 0.2s ease;
+  will-change: height;
+}
+.home-hero-dots button.active::after {
+  height: 22px;
+  border-radius: 4px;
+  background: var(--md-sys-color-primary);
+}
+.home-hero-dots button:hover::after {
+  height: 20px;
+  border-radius: 4px;
+  background: var(--md-sys-color-primary);
+}
+.home-hero-dots button.active:hover::after {
+  height: 28px;
+  border-radius: 4px;
+  background: var(--md-sys-color-primary);
+}
+body.perf .home-hero-dots button::after {
+  transition: none !important;
+}
+body.perf .home-hero-track { transition: none; }
+
+.home-pane-header {
+  position: absolute;
+  top: 16px;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+  pointer-events: none;
+  min-height: 36px;
+}
+.home-pane-label {
+  position: relative;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface-variant);
+  letter-spacing: 0.5px;
+  padding: 6px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1),
+              background 0.2s ease,
+              color 0.2s ease;
+  user-select: none;
+}
+.home-pane-label::before {
+  content: '';
+  position: absolute;
+  inset: -6px -12px;
+  border-radius: 24px;
+}
+.home-pane-label:hover {
+  color: var(--md-sys-color-on-surface);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high) 70%, transparent);
+  transform: scale(1.08);
+}
+.home-pane-header .my-wave-actions {
+  position: absolute;
+  right: 24px;
+  pointer-events: auto;
+}
+
+#view-discover { position: relative; isolation: isolate; border-radius: inherit; min-height: 100%; height: auto; overflow: clip; }
+#view-discover > *:not(.home-ambient) { position: relative; z-index: 1; }
+.home-ambient { position: absolute; inset: -60px; z-index: 0; overflow: hidden; pointer-events: none; }
+.home-ambient-layer { position: absolute; inset: -25%; filter: blur(80px) saturate(1.8); opacity: 0; transition: opacity 700ms ease; will-change: opacity; pointer-events: none; }
+.home-ambient-layer.on { opacity: 0.85; }
+#my-wave-ambient-light { display: none !important; }
+body.perf .home-ambient-layer { filter: none; opacity: 0.3; }
+#section-jump-back { display: none !important; }
+
+#view-discover:has(#search-results-container:not(.hidden)) .home-ambient,
+#view-discover:has(.search-results-container:not(.hidden)) .home-ambient,
+#view-discover:has(#discover-empty.hidden) .home-ambient,
+#view-discover:has(.discover-content.hidden) .home-ambient,
+#view-discover:has(#home-hero[style*="display: none"]) .home-ambient,
+#view-discover:not(.active) .home-ambient,
+.home-ambient.ambient-hidden {
+  display: none !important;
+}
+
+#view-discover:has(#search-results-container:not(.hidden)) {
+  height: auto !important;
+  overflow: visible !important;
+}
+
+.home-out {
+  opacity: 0 !important;
+  transform: translateY(var(--home-shift, -16px)) !important;
+  transition: opacity 180ms cubic-bezier(0.4, 0, 1, 1), transform 180ms cubic-bezier(0.4, 0, 1, 1) !important;
+}
+.home-in {
+  animation: homeInAnim 260ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+@keyframes homeInAnim {
+  from { opacity: 0; transform: translateY(var(--home-in-shift, 16px)); }
+  to { opacity: 1; transform: translateY(0); }
+}
+body.perf .home-out, body.perf .home-in {
+  transition: none !important;
+  animation: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-out, .home-in {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
