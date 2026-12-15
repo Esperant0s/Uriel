@@ -38,12 +38,21 @@ window.UrielApp.interfaceSettings = function ({ applyFont, applyScale, applySyst
     });
   }
 
+  // picking your own accent at gray intensity showed no color at all (every accent comes out gray), so it turns
+  // Intensity up, as picking the System theme does
+  function showAccent() {
+    if (state.themeIntensity >= 8) return;
+    state.themeIntensity = 60;
+    localStorage.setItem('uriel_theme_intensity', '60');
+  }
+
   if (el.themeSwatches) {
     el.themeSwatches.forEach((/** @type {HTMLElement} */ sw) => {
       sw.addEventListener('click', () => {
         state.themeAccent = sw.dataset.color;
         localStorage.setItem('uriel_theme_accent', state.themeAccent);
         setSiteTheme('', false);
+        showAccent();
         if (state.themeMode === 'auto') {
           const targetMode = effectiveMode() || 'dark';
           state.themeMode = targetMode;
@@ -61,6 +70,7 @@ window.UrielApp.interfaceSettings = function ({ applyFont, applyScale, applySyst
       state.themeAccent = /** @type {HTMLInputElement} */ (e.target).value.toLowerCase();
       localStorage.setItem('uriel_theme_accent', state.themeAccent);
       setSiteTheme('', false);
+      showAccent();
       if (state.themeMode === 'auto') {
         const targetMode = effectiveMode() || 'dark';
         state.themeMode = targetMode;
@@ -85,6 +95,7 @@ window.UrielApp.interfaceSettings = function ({ applyFont, applyScale, applySyst
       state.themeAccent = hslToHex(h, 55, 50);
       localStorage.setItem('uriel_theme_accent', state.themeAccent);
       setSiteTheme('', false);
+      showAccent();
       if (state.themeMode === 'auto') {
         const targetMode = effectiveMode() || 'dark';
         state.themeMode = targetMode;
