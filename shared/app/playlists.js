@@ -114,7 +114,7 @@ window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRe
   function markPlayingPlaylist() {
     const id = state.currentTrack ? state.queuePlaylistId || '' : '';
     const liked = !!(state.currentTrack && state.queueLiked);
-    document.querySelectorAll('.playlist-item, .home-pl-card').forEach((n) => {
+    document.querySelectorAll('.playlist-item, .home-pl-card, .sb-pl').forEach((n) => {
       const item = /** @type {HTMLElement} */ (n);
       const on = item.dataset.liked === '1' ? liked : !!id && item.dataset.playlistId === id;
       item.classList.toggle('now-playing', on);
@@ -212,8 +212,54 @@ window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRe
     return item;
   }
 
+  // wide windows: the sidebar lists Liked songs and your playlists under the nav (shown by desktop.css)
+  const sidebarList = document.getElementById('sidebar-playlists-list');
+  function renderSidebarPlaylists() {
+    if (!sidebarList) return;
+    sidebarList.innerHTML = '';
+    const heart = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
+    const row = (/** @type {string} */ name, /** @type {string} */ sub, /** @type {() => void} */ open) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sb-pl';
+      b.innerHTML = `<span class="sb-pl-cover"></span><span class="sb-pl-text"><span class="sb-pl-name">${escapeHtml(name)}</span><span class="sb-pl-sub">${escapeHtml(sub)}</span></span>${NOW_PLAYING_BARS}`;
+      b.addEventListener('click', open);
+      return b;
+    };
+    const n = (state.favorites || []).length;
+    const liked = row(T('Liked songs'), `${n} ${n === 1 ? T('song') : T('songs')}`, () => switchView('favorites'));
+    liked.dataset.liked = '1';
+    const cover = /** @type {HTMLElement} */ (liked.querySelector('.sb-pl-cover'));
+    cover.classList.add('liked-cover');
+    cover.innerHTML = heart;
+    // pinned to the top of the list, as in the Library
+    liked.insertAdjacentHTML('beforeend', '<svg class="sb-pl-pin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3-1-7z"/></svg>');
+    sidebarList.appendChild(liked);
+    sortedLibrary('playlists', state.playlists || []).forEach((/** @type {UrielPlaylist} */ pl) => {
+      const k = (pl.tracks || []).length;
+      const item = row(pl.name || 'untitled', `${k} ${k === 1 ? T('song') : T('songs')}`, () => openPlaylistDetail(pl.id));
+      item.dataset.playlistId = pl.id;
+      renderPlaylistCover(/** @type {HTMLElement} */ (item.querySelector('.sb-pl-cover')), pl, 36);
+      sidebarList.appendChild(item);
+    });
+    markSidebarPlaylist();
+  }
+  // the row of the page on screen: Liked songs, or the open playlist
+  function markSidebarPlaylist() {
+    if (!sidebarList) return;
+    sidebarList.querySelectorAll('.sb-pl').forEach((n) => {
+      const b = /** @type {HTMLElement} */ (n);
+      const on = b.dataset.liked ? state.currentView === 'favorites' : state.currentView === 'playlist-detail' && b.dataset.playlistId === state.currentPlaylistId;
+      b.classList.toggle('active', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+  }
+  const sidebarNew = document.getElementById('btn-sidebar-new-playlist');
+  if (sidebarNew) sidebarNew.addEventListener('click', () => { if (el.btnNewPlaylist) el.btnNewPlaylist.click(); });
+
   function renderPlaylistsList() {
     renderHomePlaylists();
+    renderSidebarPlaylists();
     if (!el.playlistsList) return;
     el.playlistsList.innerHTML = '';
     const count = (state.playlists || []).length;
@@ -1004,6 +1050,6 @@ window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRe
   }
 
   /** @type {UrielPlaylistsPart} */
-  const api = { isSongPinned, toggleSongPin, renderPlaylistCover, renderPlaylistsList, createPlaylist, openPlaylistDetail, sharePlaylist, refreshPlaylistDownloads, importSharedPlaylist, removeTrackFromCurrentPlaylist, deleteCurrentPlaylist, openAddToPlaylistModal, playlistSongsChanged };
+  const api = { markSidebarPlaylist, isSongPinned, toggleSongPin, renderPlaylistCover, renderPlaylistsList, createPlaylist, openPlaylistDetail, sharePlaylist, refreshPlaylistDownloads, importSharedPlaylist, removeTrackFromCurrentPlaylist, deleteCurrentPlaylist, openAddToPlaylistModal, playlistSongsChanged };
   Object.assign(out, api);
 };

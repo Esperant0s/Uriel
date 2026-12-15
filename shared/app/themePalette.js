@@ -68,10 +68,12 @@ window.UrielApp.themePalette = function ({ getAdv, hexToRgb, hslToHex, mixHex, r
     '--md-sys-color-on-surface-variant'
   ]);
 
-  // The preset themes of Majd's website (Esperant0s.github.io, js/themes.js and style.css): the same seven base
-  // colors, and Uriel's surfaces, text and accents are worked out from them. All of them are dark themes.
+  // The preset themes: Plain (the default), then the ones of Majd's website (Esperant0s.github.io, js/themes.js and
+  // style.css), with the same seven base colors, and Uriel's surfaces, text and accents are worked out from them. All of them are dark themes.
   const SITE_THEMES = [
-    { id: 'halloween', name: 'Halloween Glow', tag: 'Fall · default', bg: '#0A0A0A', bg2: '#1A121A', bg3: '#3D1A3D', text: '#F7EBDD', accent: '#FFB627', accent2: '#FF6700', pop: '#9B1D20' },
+    // the default (2026-12, Majd): plain grey surfaces, the colour only on the accent
+    { id: 'plain', name: 'Plain', tag: 'Default', bg: '#121214', bg2: '#1E1F22', bg3: '#38393D', text: '#E6E6E8', accent: '#F5B83D', accent2: '#D9A441', pop: '#F5B83D' },
+    { id: 'halloween', name: 'Halloween Glow', tag: 'Fall', bg: '#0A0A0A', bg2: '#1A121A', bg3: '#3D1A3D', text: '#F7EBDD', accent: '#FFB627', accent2: '#FF6700', pop: '#9B1D20' },
     { id: 'synthwave', name: 'Synthwave Night', tag: 'Neon', bg: '#240046', bg2: '#3C096C', bg3: '#7209B7', text: '#FCE7F3', accent: '#FFD60A', accent2: '#F72585', pop: '#B57BE8' },
     { id: 'luxury-gold', name: 'Luxury Gold', tag: 'Gold', bg: '#0B0B10', bg2: '#1A1A2E', bg3: '#16213E', text: '#F5E6C4', accent: '#C9A227', accent2: '#F5E6C4', pop: '#C9A227' },
     { id: 'midnight-jewel', name: 'Midnight Jewel', tag: 'Deep · moody', bg: '#03071E', bg2: '#1A0618', bg3: '#370617', text: '#F6E0D6', accent: '#DC2F02', accent2: '#9D0208', pop: '#EE9780', accentText: '#E35935' },
@@ -85,9 +87,50 @@ window.UrielApp.themePalette = function ({ getAdv, hexToRgb, hslToHex, mixHex, r
     { id: 'cyberpunk', name: 'Cyberpunk Glow', tag: 'Neon · cyberpunk', bg: '#0D0221', bg2: '#190B34', bg3: '#3A0F6E', text: '#EAFBFF', accent: '#04FFE6', accent2: '#FB04EB', pop: '#A64DFF' },
     { id: 'noir-cinema', name: 'Noir Cinema', tag: 'Monochrome', bg: '#000000', bg2: '#1A1A1A', bg3: '#4D4D4D', text: '#F0E6D2', accent: '#F0E6D2', accent2: '#999999', pop: '#F0E6D2' }
   ];
+  // The Custom app theme: the same seven colors as a website theme, each picked by the person in Settings → Theme.
+  // Saved as JSON under uriel_custom_theme (so backups carry it); never picked yet, it starts from the Plain theme.
+  const CUSTOM_THEME_KEY = 'uriel_custom_theme';
+  /** @type {{ key: 'bg' | 'bg2' | 'bg3' | 'text' | 'accent' | 'accent2' | 'pop', label: string }[]} */
+  const CUSTOM_THEME_FIELDS = [
+    { key: 'bg', label: 'Background' },
+    { key: 'bg2', label: 'Panels' },
+    { key: 'bg3', label: 'Raised panels' },
+    { key: 'text', label: 'Text' },
+    { key: 'accent', label: 'Accent' },
+    { key: 'accent2', label: 'Second accent' },
+    { key: 'pop', label: 'Highlights' }
+  ];
+  const isHex = (/** @type {unknown} */ c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+  function plainColors() {
+    const p = SITE_THEMES.find((t) => t.id === 'plain') || SITE_THEMES[0];
+    return { bg: p.bg, bg2: p.bg2, bg3: p.bg3, text: p.text, accent: p.accent, accent2: p.accent2, pop: p.pop };
+  }
+  function hasCustomTheme() {
+    try { return !!localStorage.getItem(CUSTOM_THEME_KEY); } catch (e) { return false; }
+  }
+  /** @returns {UrielSiteTheme} */
+  function customTheme() {
+    /** @type {Record<string, unknown>} */
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY) || '{}') || {}; } catch (e) { saved = {}; }
+    const colors = plainColors();
+    for (const { key } of CUSTOM_THEME_FIELDS) if (isHex(saved[key])) colors[key] = /** @type {string} */ (saved[key]).toUpperCase();
+    return { id: 'custom', name: 'Custom', tag: 'Your own colors', ...colors };
+  }
+  // keeps only the seven colors, and only real #rrggbb ones
+  function saveCustomTheme(/** @type {Partial<Record<string, string>>} */ colors) {
+    const cur = customTheme();
+    /** @type {Record<string, string>} */
+    const out = {};
+    for (const { key } of CUSTOM_THEME_FIELDS) out[key] = isHex(colors[key]) ? /** @type {string} */ (colors[key]).toUpperCase() : cur[key];
+    try { localStorage.setItem(CUSTOM_THEME_KEY, JSON.stringify(out)); } catch (e) {}
+  }
+  function resetCustomTheme() { saveCustomTheme(plainColors()); }
+
   // the chosen website theme, while it applies: not in auto (cover colors) or light mode
   function activeSiteTheme() {
     if (!state.siteTheme || state.themeMode === 'auto' || state.themeMode === 'light') return null;
+    if (state.siteTheme === 'custom') return customTheme();
     return SITE_THEMES.find((t) => t.id === state.siteTheme) || null;
   }
 
@@ -97,7 +140,8 @@ window.UrielApp.themePalette = function ({ getAdv, hexToRgb, hslToHex, mixHex, r
     const primary = t.accentText || t.accent;
     const p = hexToRgb(primary);
     setToken('--md-sys-color-primary', primary);
-    setToken('--md-sys-color-on-primary', relLuminance(primary) > 0.3 ? mixHex(t.bg, '#000000', 0.3) : '#FFFFFF');
+    // a pale accent gets dark text: the background's own darker shade, or near-black on a light Custom background
+    setToken('--md-sys-color-on-primary', relLuminance(primary) > 0.3 ? (relLuminance(t.bg) < 0.2 ? mixHex(t.bg, '#000000', 0.3) : '#111111') : '#FFFFFF');
     setToken('--md-sys-color-primary-container', `rgba(${p.r}, ${p.g}, ${p.b}, 0.18)`);
     setToken('--md-sys-color-on-primary-container', primary);
     setToken('--md-sys-color-secondary', t.accent2);
@@ -282,6 +326,6 @@ window.UrielApp.themePalette = function ({ getAdv, hexToRgb, hslToHex, mixHex, r
   }
 
   /** @type {UrielThemePalettePart} */
-  const api = { PALETTE_STYLES, SITE_THEMES, activeSiteTheme, generateM3Palette };
+  const api = { PALETTE_STYLES, SITE_THEMES, CUSTOM_THEME_FIELDS, activeSiteTheme, customTheme, generateM3Palette, hasCustomTheme, resetCustomTheme, saveCustomTheme };
   Object.assign(out, api);
 };

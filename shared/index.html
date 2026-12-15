@@ -61,6 +61,7 @@
   <link rel="stylesheet" href="styles/settings/45-proxy.css">
   <link rel="stylesheet" href="styles/pages/46-library-tab.css">
   <link rel="stylesheet" href="tonal.css">
+  <link rel="stylesheet" href="desktop.css">
 </head>
 <body class="no-nav-transition">
   <!-- first: the open profile's storage, then its theme before anything is drawn (theme-boot.js) -->
@@ -171,6 +172,8 @@
 
   <div class="app-layout">
     <aside class="sidebar" id="sidebar">
+      <!-- wide windows: the app's name over the nav (desktop.css shows it) -->
+      <div class="sidebar-brand" aria-hidden="true"><img src="assets/icon.svg" alt="" width="28" height="28">Uriel</div>
       <nav class="sidebar-nav" aria-label="Main">
         <div class="nav-active-indicator" id="nav-active-indicator"></div>
 
@@ -243,6 +246,17 @@
           </div>
         </button>
       </nav>
+
+      <!-- wide windows: your playlists under the nav, Liked songs first (desktop.css shows it) -->
+      <section class="sidebar-playlists" id="sidebar-playlists" aria-label="Playlists">
+        <div class="sidebar-playlists-head">
+          <span class="sidebar-playlists-title" data-i18n>Playlists</span>
+          <button type="button" class="btn-icon-pill" id="btn-sidebar-new-playlist" title="Create playlist" aria-label="Create playlist">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+          </button>
+        </div>
+        <div class="sidebar-playlists-list" id="sidebar-playlists-list"></div>
+      </section>
 
       <div class="rail-divider"></div>
 
@@ -1381,6 +1395,11 @@
               </div>
               <span class="site-theme-desc" data-i18n>The colors of the whole app. Picking an accent color below goes back to your own palette.</span>
               <div class="site-theme-grid" id="site-theme-grid" role="group" aria-label="App theme"></div>
+              <div class="custom-theme-editor" id="custom-theme-editor" hidden>
+                <div class="custom-theme-colors" id="custom-theme-colors" role="group" aria-label="Your colors"></div>
+                <span class="custom-theme-warn" id="custom-theme-warn" hidden data-i18n>Some of these colors are close together, so text or buttons may be hard to read.</span>
+                <button type="button" class="custom-theme-reset" id="custom-theme-reset" data-i18n>Start again from Plain</button>
+              </div>
             </div>
             <div class="setting-item theme-palette-setting">
               <div class="setting-item-top">
@@ -3934,6 +3953,7 @@
   <!-- first, so every script after it sees only the open profile's storage -->
   <script src="i18n.js"></script>
   <script src="popup-menu.js"></script>
+  <script src="desktop-shell.js"></script>
   <script src="audio-engine.js"></script>
   <script src="m3shapes.js"></script>
   <script src="lyrics-rtl.js"></script>
