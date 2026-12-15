@@ -68,10 +68,12 @@ window.UrielApp.themePalette = function ({ getAdv, hexToRgb, hslToHex, mixHex, r
     '--md-sys-color-on-surface-variant'
   ]);
 
-  // The preset themes of Majd's website (Esperant0s.github.io, js/themes.js and style.css): the same seven base
-  // colors, and Uriel's surfaces, text and accents are worked out from them. All of them are dark themes.
+  // The preset themes: Plain (the default), then the ones of Majd's website (Esperant0s.github.io, js/themes.js and
+  // style.css), with the same seven base colors, and Uriel's surfaces, text and accents are worked out from them. All of them are dark themes.
   const SITE_THEMES = [
-    { id: 'halloween', name: 'Halloween Glow', tag: 'Fall · default', bg: '#0A0A0A', bg2: '#1A121A', bg3: '#3D1A3D', text: '#F7EBDD', accent: '#FFB627', accent2: '#FF6700', pop: '#9B1D20' },
+    // the default (2026-12, Majd): plain grey surfaces, the colour only on the accent
+    { id: 'plain', name: 'Plain', tag: 'Default', bg: '#121214', bg2: '#1E1F22', bg3: '#38393D', text: '#E6E6E8', accent: '#F5B83D', accent2: '#D9A441', pop: '#F5B83D' },
+    { id: 'halloween', name: 'Halloween Glow', tag: 'Fall', bg: '#0A0A0A', bg2: '#1A121A', bg3: '#3D1A3D', text: '#F7EBDD', accent: '#FFB627', accent2: '#FF6700', pop: '#9B1D20' },
     { id: 'synthwave', name: 'Synthwave Night', tag: 'Neon', bg: '#240046', bg2: '#3C096C', bg3: '#7209B7', text: '#FCE7F3', accent: '#FFD60A', accent2: '#F72585', pop: '#B57BE8' },
     { id: 'luxury-gold', name: 'Luxury Gold', tag: 'Gold', bg: '#0B0B10', bg2: '#1A1A2E', bg3: '#16213E', text: '#F5E6C4', accent: '#C9A227', accent2: '#F5E6C4', pop: '#C9A227' },
     { id: 'midnight-jewel', name: 'Midnight Jewel', tag: 'Deep · moody', bg: '#03071E', bg2: '#1A0618', bg3: '#370617', text: '#F6E0D6', accent: '#DC2F02', accent2: '#9D0208', pop: '#EE9780', accentText: '#E35935' },
