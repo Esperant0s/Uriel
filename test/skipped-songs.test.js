@@ -58,12 +58,42 @@ test('flagged lists each song once, most skipped first, and only songs still in 
   assert.deepEqual(book.flagged('pl', tracks, (t) => t.k).map((r) => r.key), ['x', 'y']);
 });
 
-test('kept songs start counting again, and deleted playlists lose their counts', () => {
+test('removed songs start counting again, and deleted playlists lose their counts', () => {
   const book = S.createBook({ pl: { x: [0, 5, 1] }, old: { z: [0, 3, 1] } });
   assert.equal(book.forget('pl', ['x']), true);
   assert.deepEqual(book.counts('pl', 'x'), { plays: 0, skips: 0 });
   assert.equal(book.prune(['pl']), true);
   assert.deepEqual(JSON.parse(JSON.stringify(book)), {});
+});
+
+test('a kept song is not flagged again in that playlist, even if it keeps being skipped, until brought back', () => {
+  const book = S.createBook(null, () => 1);
+  const tracks = [{ k: 'x' }];
+  const keyOf = (t) => t.k;
+  for (let i = 0; i < 3; i++) book.record('pl', 'x', 'skipped');
+  assert.equal(book.flagged('pl', tracks, keyOf).length, 1);
+  assert.equal(book.keep('pl', ['x']), true);
+  assert.equal(book.keep('pl', ['x']), false, 'already kept');
+  for (let i = 0; i < 10; i++) book.record('pl', 'x', 'skipped');
+  assert.deepEqual(book.flagged('pl', tracks, keyOf), []);
+  assert.equal(book.isKept('pl', 'x'), true);
+  assert.equal(book.isKept('other', 'x'), false, 'kept per playlist');
+  const again = S.createBook(JSON.parse(JSON.stringify(book)));
+  assert.equal(again.isKept('pl', 'x'), true, 'kept survives a restart');
+  assert.deepEqual(again.flagged('pl', tracks, keyOf), []);
+  assert.equal(again.unkeepAll(), true);
+  assert.equal(again.flagged('pl', tracks, keyOf).length, 1, 'brought back with its counts');
+  assert.equal(again.unkeepAll(), false);
+});
+
+test('kept songs are the last to go when a playlist has too many counted', () => {
+  let t = 0;
+  const book = S.createBook(null, () => ++t);
+  book.record('pl', 'kept', 'skipped');
+  book.keep('pl', ['kept']);
+  for (let i = 0; i < S.MAX_PER_PLAYLIST; i++) book.record('pl', `s${i}`, 'skipped');
+  assert.equal(book.isKept('pl', 'kept'), true);
+  assert.equal(Object.keys(book.toJSON().pl).length, S.MAX_PER_PLAYLIST);
 });
 
 test('saved counts are read defensively, and nothing counts that says nothing', () => {
@@ -90,7 +120,7 @@ test('wiring: the core loads before its part on both builds, the More menu and t
   assert.ok(core > 0 && part > core);
   assert.ok(part < html.indexOf('<script src="app.js"></script>'));
   assert.match(read('mobile/build.mjs'), /'skipped-songs-core\.js'/);
-  for (const id of ['skipped-songs-modal', 'skipped-songs-list', 'btn-remove-skipped', 'btn-keep-skipped', 'playlist-skipped-hint', 'btn-skipped-hint']) assert.ok(html.includes(`id="${id}"`), id);
+  for (const id of ['skipped-songs-modal', 'skipped-songs-list', 'btn-remove-skipped', 'btn-keep-skipped', 'playlist-skipped-hint', 'btn-skipped-hint', 'btn-unkeep-skipped']) assert.ok(html.includes(`id="${id}"`), id);
   for (const level of Object.keys(S.LEVELS)) assert.ok(html.includes(`data-skip-level="${level}"`), level);
   const playlists = read('shared/app/playlists.js');
   assert.match(playlists, /label: 'Review skipped songs', run: \(\) => skippedSongs\.review\(pl\)/);
@@ -112,4 +142,13 @@ test('nothing is removed without asking: removal only happens from the dialog\'s
   assert.equal(removes, 2, 'defined once, called once');
   assert.match(part, /btnRemove\.addEventListener\('click', \(\) => finish\(true\)\)/);
   assert.match(part, /showUndoToast\(/);
+});
+
+test('the hint has a dismiss button, and keeping marks songs kept', () => {
+  const part = read('shared/app/skippedSongs.js');
+  assert.match(part, /const HINT_AT = 3;/);
+  assert.match(part, /class="playlist-skipped-dismiss"/);
+  assert.match(part, /closest\('\.playlist-skipped-dismiss'\)\) dismissHint\(pl\)/);
+  assert.match(part, /book\.keep\(pl\.id, kept\)/);
+  assert.match(read('shared/index.html'), /<div class="playlist-skipped-hint" id="playlist-skipped-hint" hidden><\/div>/);
 });
