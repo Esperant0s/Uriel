@@ -353,115 +353,19 @@ function readJsonFile(/** @type {string} */ file) {
 /** @typedef {{ topArtists?: (string | { name: string })[], dominantScript?: string, typicalDuration?: number, trackCount?: number }} ListenProfile */
 // a JSON answer of a route, kept so a second request for the same thing can get it too
 /** @typedef {{ status: number, body: unknown }} HttpOutcome */
-// metadata.json: what is known about each cached song, by its clean id
-/** @typedef {{ title?: string, artist?: string, duration?: number, platform?: string, fileSize?: number, lastPlayed?: number, [field: string]: unknown }} CachedTrackMeta */
-/** @type {Record<string, CachedTrackMeta>} */
-let trackMetadataIndex = readJsonFile(METADATA_PATH);
-
-// The SoundCloud fallback used to cache 30-second previews as the whole song (see soundcloudFallback), and a
-// cached song plays from disk from then on. Drop those, so the song is looked up again.
-function dropCachedPreviews() {
-  let changed = false;
-  for (const [id, m] of Object.entries(trackMetadataIndex)) {
-    if (!m || m.platform !== 'soundcloud') continue;
-    const want = Number(m.duration) || 0;
-    const size = Number(m.fileSize) || 0;
-    // a full song is about 16 KB a second (128 kbps); a 30-second preview of a 3-minute one is a sixth of that
-    if (want < 60 || !size || size > want * 16000 * 0.6) continue;
-    for (const ext of ['.opus', '.webm', '.m4a', '.mp3', '.aac']) {
-      try { fs.unlinkSync(path.join(CACHE_DIR, `${id}${ext}`)); } catch (e) {}
-    }
-    delete trackMetadataIndex[id];
-    changed = true;
-  }
-  if (changed) try { writeJsonFile(METADATA_PATH, trackMetadataIndex); } catch (e) { logger.warnOnce('save-metadata', 'Saving song details failed', e); }
-}
-try { dropCachedPreviews(); } catch (e) {}
-
-function saveTrackMetadata(/** @type {string} */ cleanId, /** @type {CachedTrackMeta} */ meta) {
-  // "__proto__" survives cleanTrackId and would swap the index's prototype instead of adding an entry
-  if (!cleanId || cleanId === '__proto__') return;
-  trackMetadataIndex[cleanId] = {
-    ...(trackMetadataIndex[cleanId] || {}),
-    ...meta,
-    lastPlayed: Date.now()
-  };
-  cachedSongIndex = null;
-  try {
-    writeJsonFile(METADATA_PATH, trackMetadataIndex);
-  } catch (e) { logger.warnOnce('save-metadata', 'Saving song details failed', e); }
-}
-
-// a song in library.json (imported: file in the library folder, or path for one added where it is) or one
-// found on the device (path on computers, vpath on phones)
-/** @typedef {{ id: string, title?: string, artist?: string, album?: string, file?: string, path?: string, vpath?: string, duration?: number, addedAt?: number, [field: string]: unknown }} LibrarySong */
-/** @type {Record<string, LibrarySong>} */
-let libraryIndex = readJsonFile(LIBRARY_PATH);
-// local-match.js over the imported and found songs (findLocalSong), built again after a change
-/** @type {ReturnType<typeof createLocalIndex> | null} */
-let localMatchIndex = null;
-let localSongsVersion = 0;
-// for the route modules, which can't see these variables change: the index and version as they are now
-const metadataIndex = () => trackMetadataIndex;
-const localSongsVersionNow = () => localSongsVersion;
-
-function saveLibraryIndex() {
-  localMatchIndex = null;
-  localSongsVersion++;
-  try {
-    writeJsonFile(LIBRARY_PATH, libraryIndex);
-  } catch (e) { logger.warnOnce('save-library', 'Saving My files failed', e); }
-}
+// The library and the offline songs (library.json, device-music.json, metadata.json and the cache limit) have one
+// owner, library-state.js: everything here and in the route modules goes through it.
+/** @typedef {import('./library-state').CachedTrackMeta} CachedTrackMeta */
+/** @typedef {import('./library-state').LibrarySong} LibrarySong */
+const library = require('./library-state')({ METADATA_PATH, LIBRARY_PATH, LIBRARY_DIR, DEVICE_MUSIC_PATH: path.join(DATA_DIR, 'device-music.json'), CACHE_DIR, THUMBNAILS_DIR, findCachedFile, logger, readJsonFile, writeJsonFile });
+const { saveTrackMetadata, findCachedSong, enforceCacheLimit, libraryItem, findLocalSong, libraryFilePath, setDeviceSongs } = library;
 
 // ---- music already on the device (device-library.js) ----
 // Listed in the library next to imported songs and played from where they are. On computers this server scans
 // the Music folder and the downloads folder and watches them; phones hand their list over (setDeviceSongs).
 const deviceLibrary = require('./device-library');
-const DEVICE_MUSIC_PATH = path.join(DATA_DIR, 'device-music.json');
-// enabled: Settings → Local files. hidden: found songs taken out of the library (their files stay).
-// durations: measured once by the page, kept so a rescan doesn't forget them.
-/** @type {{ enabled: boolean, hidden: string[], durations: Record<string, number>, [k: string]: unknown }} */
-const deviceMusic = { enabled: true, hidden: [], durations: {}, ...readJsonFile(DEVICE_MUSIC_PATH) };
-/** @type {Record<string, LibrarySong>} */
-let deviceIndex = {};
 /** @type {(() => void) | null} */
 let deviceStopWatching = null;
-function saveDeviceMusic() {
-  try { writeJsonFile(DEVICE_MUSIC_PATH, deviceMusic); } catch (e) { logger.warnOnce('save-device-music', 'Saving the device music list failed', e); }
-}
-function setDeviceSongs(/** @type {unknown} */ list) {
-  const hidden = new Set(deviceMusic.hidden);
-  /** @type {Record<string, LibrarySong>} */
-  const next = {};
-  for (const song of Array.isArray(list) ? list : []) {
-    if (!song || typeof song.id !== 'string' || !/^local_[a-f0-9]{12}$/.test(song.id) || hidden.has(song.id)) continue;
-    if (typeof song.path !== 'string' && typeof song.vpath !== 'string') continue;
-    next[song.id] = { ...song, duration: Number(song.duration) || Number(deviceMusic.durations[song.id]) || 0, addedAt: Number(song.addedAt) || 0 };
-  }
-  deviceIndex = next;
-  localMatchIndex = null;
-  localSongsVersion++;
-}
-// an imported song, or a found one that is still in the library
-function libraryItem(/** @type {string} */ id) {
-  if (typeof id !== 'string') return null;
-  if (hasOwn(libraryIndex, id)) return libraryIndex[id];
-  return deviceMusic.enabled && hasOwn(deviceIndex, id) ? deviceIndex[id] : null;
-}
-// A playlist song that is already on the device plays from that file and counts as offline (local-match.js).
-// The index is built again after a scan or a library change; the version tells the page its answers changed.
-const { createLocalIndex } = require('./local-match');
-function findLocalSong(/** @type {string | null | undefined} */ title, /** @type {string | null | undefined} */ artist, /** @type {unknown} */ duration) {
-  if (!title) return null;
-  if (!localMatchIndex) {
-    const songs = Object.values(libraryIndex);
-    if (deviceMusic.enabled) for (const d of Object.values(deviceIndex)) if (!hasOwn(libraryIndex, d.id)) songs.push(d);
-    localMatchIndex = createLocalIndex(songs);
-  }
-  const song = localMatchIndex.find({ title, artist, duration: Number(duration) || 0 });
-  return song && libraryItem(song.id) ? song : null;
-}
-const libraryFilePath = (/** @type {{ path?: string, file?: string }} */ item) => item.path || path.join(LIBRARY_DIR, item.file || '');
 function deviceFolders() {
   let music = path.join(os.homedir(), 'Music');
   try { music = require('electron').app.getPath('music') || music; } catch (e) {}
@@ -477,7 +381,7 @@ async function rescanDeviceMusic() {
   if (STREAM_VIA_CACHE) return;
   const gen = ++deviceScanGen;
   if (deviceStopWatching) { deviceStopWatching(); deviceStopWatching = null; }
-  if (!deviceMusic.enabled) { setDeviceSongs([]); return; }
+  if (!library.deviceMusicEnabled()) { setDeviceSongs([]); return; }
   const folders = deviceFolders();
   const songs = await deviceLibrary.scanFolders(folders);
   if (gen !== deviceScanGen) return;
@@ -581,43 +485,6 @@ async function findCachedFile(/** @type {string} */ trackId) {
     } catch (e) {}
   }
   return null;
-}
-
-// A Deezer or Apple Music song has no video until it is searched for, and its copy is saved under the video's id,
-// so its own id never finds it. The saved title and artist do (the same rule as songs on the device).
-/** @type {ReturnType<typeof createLocalIndex> | null} */
-let cachedSongIndex = null;
-async function findCachedSong(/** @type {string | null | undefined} */ title, /** @type {string | null | undefined} */ artist, /** @type {unknown} */ duration) {
-  if (!title) return null;
-  if (!cachedSongIndex) {
-    cachedSongIndex = createLocalIndex(Object.entries(trackMetadataIndex).map(([id, m]) => ({ id, title: m && m.title, artist: m && m.artist, duration: m && m.duration })));
-  }
-  const song = cachedSongIndex.find({ title, artist, duration: Number(duration) || 0 });
-  return song && await findCachedFile(song.id) ? song.id : null;
-}
-
-// The offline songs' size limit (Settings → Storage). 0 until the page says, so nothing is removed before then.
-let cacheLimitBytes = 0;
-let cacheLimitRunning = false;
-async function enforceCacheLimit() {
-  if (!cacheLimitBytes || cacheLimitRunning) return;
-  cacheLimitRunning = true;
-  let changed = false;
-  try {
-    await diskCache.enforceLimit(CACHE_DIR, cacheLimitBytes, {
-      lastPlayed: (id) => (trackMetadataIndex[id] && trackMetadataIndex[id].lastPlayed) || 0,
-      onRemoved: (id) => {
-        delete trackMetadataIndex[id];
-        changed = true;
-        fs.promises.unlink(path.join(THUMBNAILS_DIR, `${id}.jpg`)).catch(() => {});
-      },
-    });
-  } catch (e) {
-    try { logger.log('warn', `cache limit: ${e instanceof Error ? e.message : e}`); } catch (_) {}
-  } finally {
-    cacheLimitRunning = false;
-  }
-  if (changed) try { writeJsonFile(METADATA_PATH, trackMetadataIndex); } catch (e) { logger.warnOnce('save-metadata', 'Saving song details failed', e); }
 }
 
 async function pruneDiskCache() {
@@ -2826,7 +2693,7 @@ function downloadedFileFor(/** @type {string | null | undefined} */ title, /** @
 }
 
 // downloads: routes/downloads.js
-const downloadsDeps = { DATA_DIR, LIBRARY_MIME_TYPES, MAX_BODY_BYTES, STREAM_BLOCKED, STREAM_VIA_CACHE, cacheThumbnailToDisk, cleanTrackId, directYoutubeSearch, downloadInFlight, downloadProcs, errMessage, executeYtDlp, findCachedFile, findLocalSong, isSafeMediaUrl, localSongsVersionNow, logger, metadataIndex, phoneSaveDownload, pickByLength, readJsonFile, resolveBinary, resolveDownloadDir, safeJsonParse, sendFileWithRange, spawn, streamResolver, writeJsonFile, youtubeExtractTarget, youtubeSearchPageQuery, ytdlpQueue };
+const downloadsDeps = { DATA_DIR, LIBRARY_MIME_TYPES, MAX_BODY_BYTES, STREAM_BLOCKED, STREAM_VIA_CACHE, cacheThumbnailToDisk, cleanTrackId, directYoutubeSearch, downloadInFlight, downloadProcs, errMessage, executeYtDlp, findCachedFile, findLocalSong, isSafeMediaUrl, library, logger, phoneSaveDownload, pickByLength, readJsonFile, resolveBinary, resolveDownloadDir, safeJsonParse, sendFileWithRange, spawn, streamResolver, writeJsonFile, youtubeExtractTarget, youtubeSearchPageQuery, ytdlpQueue };
 /** @typedef {typeof downloadsDeps} DownloadsDeps */
 const downloads = require('./routes/downloads')(downloadsDeps);
 const { buildDownloadsIndex, downloadBase, downloadErrorText, downloadIds, downloadedCover, findDownloadedFile, getDownloadsDir, isDownloaded, parseYtDlpProgress, rememberDownload, retagDownload, ytdlpTimeoutFor } = downloads;
@@ -2949,7 +2816,7 @@ function knownCover(/** @type {LibrarySong} */ item) {
   if (!known) return null;
   const clean = known.songId ? cleanTrackId(known.songId) : '';
   const cached = clean ? path.join(THUMBNAILS_DIR, `${clean}.jpg`) : '';
-  return { file: cached && fs.existsSync(cached) ? cached : '', url: known.url || (clean && hasOwn(trackMetadataIndex, clean) && trackMetadataIndex[clean].thumbnail) || '' };
+  return { file: cached && fs.existsSync(cached) ? cached : '', url: known.url || (clean && (library.cachedMeta(clean) || {}).thumbnail) || '' };
 }
 function downloadedSongId(/** @type {LibrarySong} */ item) {
   const name = path.basename(String(item.vpath || item.path || item.file || ''));
@@ -2965,6 +2832,11 @@ const { IMAGE_PROXY_MAX, localCoverPath, queueLocalCovers } = covers;
 const smartShuffleDeps = { MAX_BODY_BYTES, errMessage, safeJsonParse, lastfmGet, lastfmSimilarTracks, resolveCandidate, httpsJson, trimCache };
 /** @typedef {typeof smartShuffleDeps} SmartShuffleDeps */
 const smartShuffle = require('./routes/smart-shuffle')(smartShuffleDeps);
+
+// My files and the offline songs: routes/library.js (their state: library-state.js)
+const libraryDeps = { CACHE_DIR, LIBRARY_DIR, MAX_BODY_BYTES, STREAM_VIA_CACHE, THUMBNAILS_DIR, buildDownloadsIndex, cleanTrackId, deviceFolders, downloadIds, downloadedSongId, errMessage, findCachedFile, library, localCoverPath, logger, queueLocalCovers, rescanDeviceMusic, safeJsonParse, serverOrigin, streamFileToResponse, withToken };
+/** @typedef {typeof libraryDeps} LibraryDeps */
+const libraryRoutes = require('./routes/library')(libraryDeps);
 
 // automatic backups: routes/backups.js
 const backupsDeps = { DATA_DIR, errMessage };
@@ -3080,273 +2952,6 @@ async function routeToolsInstall(/** @type {import('http').IncomingMessage} */ r
   return res.end(JSON.stringify({ started: true }));
 }
 
-async function routeLibraryAdd(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
-  let body = '';
-  req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
-  req.on('end', () => {
-    try {
-      const payload = JSON.parse(body || '{}');
-      const items = Array.isArray(payload.items) ? payload.items : [];
-      const fileRegex = /^local_[a-f0-9]{12}\.[a-z0-9]+$/;
-      let addedCount = 0;
-      for (const item of items) {
-        // "__proto__" as a key would replace the index's prototype instead of adding a track
-        if (!item || typeof item.id !== 'string' || !item.id || item.id === '__proto__' || typeof item.file !== 'string') continue;
-        if (!fileRegex.test(item.file)) continue;
-        const fullPath = path.join(LIBRARY_DIR, item.file);
-        if (!fs.existsSync(fullPath)) continue;
-
-        let rawName = String(item.name || '').trim();
-        let cleanName = rawName.replace(/^\d+(?:[.\s-]+)\s*/, '').trim() || rawName || 'Untitled';
-
-        const dashIdx = cleanName.indexOf(' - ');
-        let artist = 'Unknown artist';
-        let title = cleanName;
-        if (dashIdx !== -1) {
-          artist = cleanName.slice(0, dashIdx).trim() || 'Unknown artist';
-          title = cleanName.slice(dashIdx + 3).trim() || cleanName;
-        }
-
-        libraryIndex[item.id] = {
-          id: item.id,
-          file: item.file,
-          ext: item.ext || path.extname(item.file).slice(1).toLowerCase(),
-          title: title,
-          artist: artist,
-          duration: 0,
-          addedAt: Date.now()
-        };
-        addedCount++;
-      }
-      saveLibraryIndex();
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: true, count: addedCount }));
-    } catch (err) {
-      res.writeHead(400, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: false, error: errMessage(err) }));
-    }
-  });
-  return;
-}
-
-async function routeLibraryUpdate(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
-  let body = '';
-  req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
-  req.on('end', () => {
-    try {
-      const payload = JSON.parse(body || '{}');
-      const { id, duration } = payload;
-      // own keys only: id "__proto__" used to write `duration` onto Object.prototype for the whole process
-      if (typeof id === 'string' && hasOwn(libraryIndex, id) && typeof duration === 'number' && !isNaN(duration)) {
-        libraryIndex[id].duration = duration;
-        saveLibraryIndex();
-      } else if (libraryItem(id) && typeof duration === 'number' && duration > 0) {
-        deviceIndex[id].duration = duration;
-        deviceMusic.durations[id] = duration;
-        saveDeviceMusic();
-      }
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: true }));
-    } catch (err) {
-      res.writeHead(400, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: false, error: errMessage(err) }));
-    }
-  });
-  return;
-}
-
-// Settings → Local files: whether music on the device is found, and where it is looked for
-async function routeDeviceMusic(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
-  const answer = () => {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({
-      success: true,
-      enabled: deviceMusic.enabled,
-      count: deviceMusic.enabled ? Object.keys(deviceIndex).filter((id) => !hasOwn(libraryIndex, id)).length : 0,
-      hidden: deviceMusic.hidden.length,
-      // changes when the songs on the device do (local-match.js): the page asks about "offline" again
-      localVersion: localSongsVersion,
-      folders: STREAM_VIA_CACHE ? [] : deviceFolders().map((f) => f.dir),
-    }));
-  };
-  if (req.method !== 'POST') return answer();
-  let body = '';
-  req.on('data', (/** @type {Buffer} */ chunk) => { body += chunk; if (body.length > 4096) req.destroy(); });
-  req.on('end', async () => {
-    const payload = safeJsonParse(body, {});
-    if (typeof payload.enabled === 'boolean') deviceMusic.enabled = payload.enabled;
-    // "Show removed songs again"
-    if (payload.unhide === true) deviceMusic.hidden = [];
-    saveDeviceMusic();
-    try { await rescanDeviceMusic(); } catch (e) { logger.warnOnce('rescan-device-music', 'Scanning the device for music failed', e); }
-    answer();
-  });
-  return;
-}
-
-async function routeLibrary(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
-  // imported songs first (newest first), then the ones found on the device, by artist and title
-  const found = deviceMusic.enabled ? Object.values(deviceIndex).filter((d) => !hasOwn(libraryIndex, d.id))
-    .sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0) || String(a.artist).localeCompare(String(b.artist)) || String(a.title).localeCompare(String(b.title))) : [];
-  const items = Object.values(libraryIndex).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)).concat(found);
-  queueLocalCovers(items.map(item => item.id));
-  const list = items.map(item => ({
-      id: item.id,
-      platform: 'local',
-      title: item.title,
-      artist: item.artist,
-      album: item.album || '',
-      duration: Number(item.duration) || 0,
-      addedAt: Number(item.addedAt) || 0,
-      // 'imported' (copied into Uriel) or where a found song is: 'music', 'downloads', 'device', 'files'
-      source: item.source || 'imported',
-      // the song a file Uriel downloaded was saved from: liking the file and that song is one favourite (track-sort.js)
-      songId: downloadedSongId(item),
-      thumbnail: fs.existsSync(localCoverPath(item.id)) ? withToken(`${serverOrigin()}/api/local-cover?id=${encodeURIComponent(item.id)}`) : ''
-    }));
-  res.writeHead(200, { 'Content-Type': 'application/json' });
-  return res.end(JSON.stringify(list));
-}
-
-async function routeLibraryRemove(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
-  let body = '';
-  req.on('data', (/** @type {Buffer} */ chunk) => { if (res.writableEnded) return; body += chunk; if (body.length > MAX_BODY_BYTES) { body = ''; req.removeAllListeners('data'); req.removeAllListeners('end'); res.writeHead(413, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'payload too large' })); req.resume(); } });
-  req.on('end', () => {
-    try {
-      const payload = JSON.parse(body || '{}');
-      const id = payload.id || parsedUrl.query.id || '';
-      if (typeof id === 'string' && hasOwn(libraryIndex, id)) {
-        const item = libraryIndex[id];
-        if (item.file) {
-          const fullPath = path.join(LIBRARY_DIR, item.file);
-          try {
-            if (fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
-          } catch (e) { logger.warnOnce(`delete-${item.file}`, `Deleting ${item.file} from My files failed; the file is still there`, e); }
-        }
-        delete libraryIndex[id];
-        saveLibraryIndex();
-      } else if (libraryItem(id)) {
-        // a song found on the device: never deleted, only left out of the library from now on
-        if (!deviceMusic.hidden.includes(id)) deviceMusic.hidden.push(id);
-        delete deviceIndex[id];
-        localMatchIndex = null;
-        localSongsVersion++;
-        saveDeviceMusic();
-      }
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: true }));
-    } catch (err) {
-      res.writeHead(400, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: false, error: errMessage(err) }));
-    }
-  });
-  return;
-}
-
-async function routeLocalThumbnail(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
-  const trackId = parsedUrl.query.id || '';
-  const cleanId = cleanTrackId(trackId);
-  const thumbPath = path.join(THUMBNAILS_DIR, `${cleanId}.jpg`);
-  if (fs.existsSync(thumbPath)) {
-    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000' });
-    return streamFileToResponse(fs.createReadStream(thumbPath), res);
-  }
-  res.writeHead(404);
-  return res.end('Thumbnail not cached');
-}
-
-async function routeOfflineLibrary(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
-  const tracks = [];
-  let totalBytes = 0;
-  try {
-    const files = await fs.promises.readdir(CACHE_DIR);
-    const audioExtRegex = /\.(opus|webm|m4a|mp3|aac)$/i;
-    for (const file of files) {
-      if (audioExtRegex.test(file) && !file.includes('.temp.')) {
-        const cleanId = file.replace(audioExtRegex, '');
-        const stat = await fs.promises.stat(path.join(CACHE_DIR, file));
-        totalBytes += stat.size;
-        const meta = trackMetadataIndex[cleanId] || {};
-        tracks.push({
-          id: meta.id || cleanId,
-          cleanId: cleanId,
-          title: meta.title || cleanId,
-          artist: meta.artist || 'Unknown artist',
-          duration: meta.duration || 0,
-          thumbnail: meta.thumbnail || '',
-          localThumbnail: fs.existsSync(path.join(THUMBNAILS_DIR, `${cleanId}.jpg`)) ? withToken(`${serverOrigin()}/api/local-thumbnail?id=${cleanId}`) : (meta.thumbnail || ''),
-          platform: meta.platform || 'youtube',
-          fileSize: stat.size,
-          lastPlayed: meta.lastPlayed || stat.mtimeMs
-        });
-      }
-    }
-  } catch (e) {}
-  // the restore dialog (Settings → Storage) also lists the songs in the Downloads folder: they outlive a wiped
-  // library too. Their names are "Artist - Title", and the song each was saved from is known for newer ones.
-  const downloads = [];
-  if (parsedUrl.query.downloads === '1') {
-    const have = new Set(tracks.map((t) => t.id));
-    for (const file of (await buildDownloadsIndex()).values()) {
-      const id = downloadIds[file.toLowerCase()] || '';
-      if (id && have.has(id)) continue;
-      const base = file.slice(0, file.length - path.extname(file).length);
-      const cut = base.indexOf(' - ');
-      const artist = cut > 0 ? base.slice(0, cut).trim() : '';
-      downloads.push({ id, title: (cut > 0 ? base.slice(cut + 3) : base).trim(), artist: /^unknown artist$/i.test(artist) ? '' : artist, download: file });
-    }
-  }
-  res.writeHead(200, { 'Content-Type': 'application/json' });
-  return res.end(JSON.stringify({ success: true, count: tracks.length, totalBytes, tracks, downloads }));
-}
-
-async function routeOfflineDelete(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
-  const trackId = parsedUrl.query.id || '';
-  const cleanId = cleanTrackId(trackId);
-  const audioPath = await findCachedFile(cleanId);
-  const thumbPath = path.join(THUMBNAILS_DIR, `${cleanId}.jpg`);
-  try { if (audioPath && fs.existsSync(audioPath)) await fs.promises.unlink(audioPath); } catch (e) {}
-  try { if (fs.existsSync(thumbPath)) await fs.promises.unlink(thumbPath); } catch (e) {}
-  delete trackMetadataIndex[cleanId];
-  try { writeJsonFile(METADATA_PATH, trackMetadataIndex); } catch (e) { logger.warnOnce('save-metadata', 'Saving song details failed', e); }
-  res.writeHead(200, { 'Content-Type': 'application/json' });
-  return res.end(JSON.stringify({ success: true }));
-}
-
-// apply=1: the user just changed it, so it applies now. Otherwise it applies after the next finished download,
-// so opening the app never deletes anything by itself.
-async function routeCacheLimit(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
-  const mb = Number(parsedUrl.query.mb);
-  if (!Number.isFinite(mb) || mb < 0) {
-    res.writeHead(400, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ success: false, error: 'bad limit' }));
-  }
-  cacheLimitBytes = mb * 1024 * 1024;
-  if (parsedUrl.query.apply === '1') await enforceCacheLimit();
-  res.writeHead(200, { 'Content-Type': 'application/json' });
-  return res.end(JSON.stringify({ success: true }));
-}
-
-async function routeClearOfflineLibrary(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
-  try {
-    const files = await fs.promises.readdir(CACHE_DIR);
-    const audioExtRegex = /\.(opus|webm|m4a|mp3|aac)$/i;
-    for (const file of files) {
-      if (audioExtRegex.test(file)) {
-        try { await fs.promises.unlink(path.join(CACHE_DIR, file)); } catch (e) {}
-      }
-    }
-    const thumbFiles = await fs.promises.readdir(THUMBNAILS_DIR);
-    for (const file of thumbFiles) {
-      try { await fs.promises.unlink(path.join(THUMBNAILS_DIR, file)); } catch (e) {}
-    }
-    trackMetadataIndex = {};
-    try { writeJsonFile(METADATA_PATH, trackMetadataIndex); } catch (e) { logger.warnOnce('save-metadata', 'Saving song details failed', e); }
-  } catch (e) {}
-  res.writeHead(200, { 'Content-Type': 'application/json' });
-  return res.end(JSON.stringify({ success: true }));
-}
-
 // Settings → Proxy → Test: can the proxy be reached, and how fast
 async function routeProxyTest(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {RequestUrl} */ parsedUrl) {
   let u = null;
@@ -3380,16 +2985,6 @@ const routes = createRouteTable([
   { path: '/api/check-cache', handle: routeCheckCache },
   { path: '/api/tools-status', handle: routeToolsStatus },
   { path: '/api/tools-install', handle: routeToolsInstall },
-  { path: '/api/library-add', method: 'POST', handle: routeLibraryAdd },
-  { path: '/api/library-update', method: 'POST', handle: routeLibraryUpdate },
-  { path: '/api/device-music', handle: routeDeviceMusic },
-  { path: '/api/library', handle: routeLibrary },
-  { path: '/api/library-remove', method: 'POST', handle: routeLibraryRemove },
-  { path: '/api/local-thumbnail', handle: routeLocalThumbnail },
-  { path: '/api/offline-library', handle: routeOfflineLibrary },
-  { path: '/api/offline-delete', method: 'POST', handle: routeOfflineDelete },
-  { path: '/api/cache-limit', method: 'POST', handle: routeCacheLimit },
-  { path: '/api/clear-offline-library', method: 'POST', handle: routeClearOfflineLibrary },
   { path: '/api/proxy-test', handle: routeProxyTest },
   ...lastfm.routes,
   ...lyrics.routes,
@@ -3402,6 +2997,7 @@ const routes = createRouteTable([
   ...stream.routes,
   ...backups.routes,
   ...covers.routes,
+  ...libraryRoutes.routes,
 ]);
 
 // a throw inside a route must not become an unhandled rejection that leaves the request hanging
