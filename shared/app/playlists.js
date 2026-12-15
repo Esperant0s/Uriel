@@ -4,7 +4,7 @@
 // Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielPlaylistsPart} out */
-window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRecommendations, canReorder, checkOffline, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, offlineState, openModal, playTrack, queuePlayNext, renderFavoritesView, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, saveLibrary, setShuffle, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, showUndoToast, skippedSongs, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, checkPlaylistMatches, syncSortDropdown, T, Tf, Tm, togglePlayPause, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, out) {
+window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRecommendations, canReorder, checkOffline, closeModal, downloadedInFolder, dragGrip, el, escapeHtml, exitMultiSelect, formatDuration, getCoverDominantColors, getLibrarySort, getTrackCanonicalId, getTrackSortMode, getTrackThumbUrl, I18N, isBlocked, isFavoriteSong, isPhoneApp, isSameTrack, matchesTrackQuery, multiSel, multiSelectSourceTracks, nextTrackArt, offlineChanged, offlineState, openModal, playTrack, queuePlayNext, renderFavoritesView, renderPlaylistDuplicateButton, renderTracks, rerenderMultiSelectView, saveLibrary, cycleShuffle, isSmartShuffleOn, setTrackSortMode, setupSortDropdown, showActionMenu, showToast, showUndoToast, skippedSongs, songRadioEnabled, sortedLibrary, sortTracksFor, stampAddedAt, startMultiSelect, startSongRadio, state, switchView, syncPlaylistFromSource, checkPlaylistMatches, syncSortDropdown, T, Tf, Tm, togglePlayPause, trackArtCandidates, updateFavoriteIcon, updateFavoritesBadge, updateMultiSelectBar, updateQueueBadge }, out) {
   function renderPlaylistCover(/** @type {HTMLElement} */ container, /** @type {UrielPlaylist} */ playlist, size = 64) {
     if (!container) return;
     container.innerHTML = '';
@@ -131,8 +131,16 @@ window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRe
       btn.title = label;
       btn.setAttribute('aria-label', label);
     }
+    // and the shuffle button shows the shuffle setting, like the player's (the sparkle is app/smartShuffle.js's)
+    const shuffleBtn = document.getElementById('btn-shuffle-playlist');
+    if (shuffleBtn) {
+      shuffleBtn.classList.toggle('active', !!state.isShuffle);
+      shuffleBtn.classList.toggle('smart', isSmartShuffleOn());
+      shuffleBtn.setAttribute('aria-pressed', String(!!state.isShuffle));
+    }
   }
   window.addEventListener('uriel:queue-source', markPlayingPlaylist);
+  window.addEventListener('uriel:modes', markPlayingPlaylist); // shuffle or smart shuffle turned on or off
   // body.is-playing follows play and pause (app/playback.js)
   let wasPlaying = document.body.classList.contains('is-playing');
   new MutationObserver(() => {
@@ -424,12 +432,13 @@ window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRe
       playlistDescEl.textContent = pl.description || '';
     });
   }
-  // Play goes through the playlist in the order shown; Shuffle turns shuffle on and starts on a random song
-  function playOpenPlaylist(/** @type {boolean} */ shuffle) {
+  // Play starts the playlist the way the shuffle button is set, like Spotify: in the order shown, shuffled from a
+  // random song, or shuffled with songs like the playlist's mixed in (smart shuffle, app/smartShuffle.js)
+  function playOpenPlaylist() {
     const pl = state.playlists.find((/** @type {UrielPlaylist} */ p) => p.id === state.currentPlaylistId);
     if (!pl || !pl.tracks || !pl.tracks.length) return;
     const list = sortTracksFor('playlist', pl.tracks);
-    setShuffle(shuffle);
+    const shuffle = !!state.isShuffle;
     const i = shuffle ? Math.floor(Math.random() * list.length) : 0;
     playTrack(list[i], list, i, 'playlist');
   }
@@ -559,10 +568,11 @@ window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRe
   // the playlist already playing pauses and goes on; any other one starts from the top
   if (el.btnPlayPlaylist) el.btnPlayPlaylist.addEventListener('click', () => {
     if (openPlaylistIsPlaying()) togglePlayPause();
-    else playOpenPlaylist(false);
+    else playOpenPlaylist();
   });
+  // the shuffle button is the player's: off, shuffle, smart shuffle, off. It plays nothing by itself; Play does.
   const btnShufflePlaylist = document.getElementById('btn-shuffle-playlist');
-  if (btnShufflePlaylist) btnShufflePlaylist.addEventListener('click', () => playOpenPlaylist(true));
+  if (btnShufflePlaylist) btnShufflePlaylist.addEventListener('click', () => cycleShuffle());
 
   // puts the songs that aren't favourites yet at the top, in their order. One index of the favourites for all
   // of them: asking isFavoriteSong after each add built it again per song.

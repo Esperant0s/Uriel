@@ -740,6 +740,7 @@ declare global {
     setPlatform(platform: string, triggerSearch?: boolean): void;
     updateEngineWidthVar(): void;
     setShuffle(on: boolean): void;
+    cycleShuffle(): void;
     persistVolumeState(): void;
     syncVolumeControls(): void;
   }

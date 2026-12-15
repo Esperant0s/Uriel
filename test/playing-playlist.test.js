@@ -25,7 +25,7 @@ test('the playing playlist is marked in Library, on Home and on its own page', (
   assert.ok((src.match(/NOW_PLAYING_BARS/g) || []).length >= 4, 'bars on Library rows, Liked songs and Home cards');
   assert.ok((src.match(/markPlayingPlaylist\(\);/g) || []).length >= 2, 'marked after Home and after Library are drawn');
   // its own Play button pauses and goes on instead of starting the playlist over
-  assert.match(src, /if \(openPlaylistIsPlaying\(\)\) togglePlayPause\(\);\s*else playOpenPlaylist\(false\);/);
+  assert.match(src, /if \(openPlaylistIsPlaying\(\)\) togglePlayPause\(\);\s*else playOpenPlaylist\(\);/);
 });
 
 test('the Play button has a pause icon to switch to', () => {
