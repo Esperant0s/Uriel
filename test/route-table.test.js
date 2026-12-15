@@ -30,7 +30,7 @@ test('a table refuses a path twice, a path under a prefix, or a route without a 
 test('the server answers the routes it always has', () => {
   const server = require('../shared/server');
   const paths = server._test.routePaths();
-  for (const p of ['/api/stream-info', '/api/download', '/api/lyrics', '/api/search', '/api/library', '/api/spotify-import', '/api/translate', '/api/trending', '/api/lastfm/', '/api/auto-backup', '/api/auto-backups', '/api/lyrics-words', '/api/smart-shuffle']) {
+  for (const p of ['/api/stream-info', '/api/download', '/api/lyrics', '/api/search', '/api/library', '/api/spotify-import', '/api/translate', '/api/trending', '/api/lastfm/', '/api/auto-backup', '/api/auto-backups', '/api/lyrics-words', '/api/smart-shuffle', '/api/offline-library', '/api/device-music', '/api/cache-limit']) {
     assert.ok(paths.includes(p), p);
   }
   assert.equal(paths.length, 60);

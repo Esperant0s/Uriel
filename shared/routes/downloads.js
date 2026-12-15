@@ -14,7 +14,7 @@ const audioTags = require('../audio-tags');
 
 /** @param {import('../server').DownloadsDeps} deps */
 module.exports = function createDownloads(deps) {
-  const { DATA_DIR, LIBRARY_MIME_TYPES, MAX_BODY_BYTES, STREAM_BLOCKED, STREAM_VIA_CACHE, cacheThumbnailToDisk, cleanTrackId, directYoutubeSearch, downloadInFlight, downloadProcs, errMessage, executeYtDlp, findCachedFile, findLocalSong, isSafeMediaUrl, localSongsVersionNow, logger, metadataIndex, phoneSaveDownload, pickByLength, readJsonFile, resolveBinary, resolveDownloadDir, safeJsonParse, sendFileWithRange, spawn, streamResolver, writeJsonFile, youtubeExtractTarget, youtubeSearchPageQuery, ytdlpQueue } = deps;
+  const { DATA_DIR, LIBRARY_MIME_TYPES, MAX_BODY_BYTES, STREAM_BLOCKED, STREAM_VIA_CACHE, cacheThumbnailToDisk, cleanTrackId, directYoutubeSearch, downloadInFlight, downloadProcs, errMessage, executeYtDlp, findCachedFile, findLocalSong, isSafeMediaUrl, library, logger, phoneSaveDownload, pickByLength, readJsonFile, resolveBinary, resolveDownloadDir, safeJsonParse, sendFileWithRange, spawn, streamResolver, writeJsonFile, youtubeExtractTarget, youtubeSearchPageQuery, ytdlpQueue } = deps;
 
   async function handleDownloadedTrack(/** @type {import('http').IncomingMessage} */ req, /** @type {import('http').ServerResponse} */ res, /** @type {string} */ name) {
     const safeName = path.basename(String(name || ''));
@@ -390,7 +390,7 @@ module.exports = function createDownloads(deps) {
       }
       if (!cached) return sendDownloadResponse(blocked ? 429 : 500, { success: false, blocked, error: blocked ? STREAM_BLOCKED : "Couldn't get this song right now. Try again later, or another version from search" });
       await fs.promises.mkdir(downloadsDir, { recursive: true });
-      const meta = metadataIndex()[cacheId] || {};
+      const meta = library.cachedMeta(cacheId) || {};
       const base = fileBase;
       if (phoneSaveDownload) {
         const stop = new AbortController();
@@ -413,7 +413,7 @@ module.exports = function createDownloads(deps) {
     }
     const tags = { title: title || cleanTitle, artist: artist || cleanArtist, album: String(query.album || ''), track: String(query.track || ''), year: String(query.year || '') };
     // the cover: the song's thumbnail, kept with the cache's (THUMBNAILS_DIR)
-    const coverPath = cleanId ? await cacheThumbnailToDisk(cleanId, String(query.thumbnail || (metadataIndex()[cleanId] || {}).thumbnail || '')) : null;
+    const coverPath = cleanId ? await cacheThumbnailToDisk(cleanId, String(query.thumbnail || (library.cachedMeta(cleanId) || {}).thumbnail || '')) : null;
     // Original is YouTube's own file: the cache can hold a re-encoded copy (cache-copy.js), so it isn't used
     const cachedFile = cleanId && ext !== 'original' ? await findCachedFile(cleanId) : null;
     if (cachedFile) {
@@ -803,7 +803,7 @@ module.exports = function createDownloads(deps) {
           return !!(id && await findCachedFile(id));
         }));
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true, downloaded, localVersion: localSongsVersionNow() }));
+        res.end(JSON.stringify({ success: true, downloaded, localVersion: library.localSongsVersion() }));
       } catch (e) {
         res.writeHead(500, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: false, error: errMessage(e) }));
