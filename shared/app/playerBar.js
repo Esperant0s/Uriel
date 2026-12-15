@@ -258,6 +258,6 @@ window.UrielApp.playerBar = function ({ applyAudioSettings, el, performSearch, p
   }
 
   /** @type {UrielPlayerBarPart} */
-  const api = { setPlatform, updateEngineWidthVar, setShuffle, persistVolumeState, syncVolumeControls };
+  const api = { setPlatform, updateEngineWidthVar, setShuffle, cycleShuffle, persistVolumeState, syncVolumeControls };
   Object.assign(out, api);
 };
