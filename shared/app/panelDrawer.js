@@ -3,7 +3,7 @@
 // edge to make it wider. Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielPanelDrawerPart} out */
-window.UrielApp.panelDrawer = function ({ el, renderQueueView, resizeCanvases, startVisualizers, state, viz }, out) {
+window.UrielApp.panelDrawer = function ({ el, isPhoneApp, renderQueueView, resizeCanvases, startVisualizers, state, viz }, out) {
   const btnToggleQueue = document.getElementById('btn-toggle-queue');
   const drawerTabs = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.drawer-tab'));
   function syncDrawerUI() {
@@ -42,15 +42,21 @@ window.UrielApp.panelDrawer = function ({ el, renderQueueView, resizeCanvases, s
     state.isRightPanelOpen = false;
     syncDrawerUI();
   }
+  // Wide computer windows keep Now playing docked beside the page (desktop.css), open unless it was closed there
+  const DOCK_KEY = 'uriel_panel_docked_open';
+  const wide = window.matchMedia('(min-width: 1280px)');
+  const docked = () => !isPhoneApp && wide.matches && !document.body.classList.contains('mini');
+  const rememberDock = () => { if (docked()) { try { localStorage.setItem(DOCK_KEY, state.isRightPanelOpen ? '1' : '0'); } catch (e) {} } };
+  if (docked()) { try { state.isRightPanelOpen = localStorage.getItem(DOCK_KEY) !== '0'; } catch (e) { state.isRightPanelOpen = true; } }
   function togglePanelDrawer(/** @type {string} */ tab) {
     if (state.isRightPanelOpen && state.drawerTab === tab) closePanelDrawer(); else openPanelDrawer(tab);
   }
-  if (el.btnToggleLyricsPanel) el.btnToggleLyricsPanel.addEventListener('click', () => togglePanelDrawer('now'));
-  if (btnToggleQueue) btnToggleQueue.addEventListener('click', () => togglePanelDrawer('queue'));
-  if (el.btnCloseRightPanel) el.btnCloseRightPanel.addEventListener('click', closePanelDrawer);
+  if (el.btnToggleLyricsPanel) el.btnToggleLyricsPanel.addEventListener('click', () => { togglePanelDrawer('now'); rememberDock(); });
+  if (btnToggleQueue) btnToggleQueue.addEventListener('click', () => { togglePanelDrawer('queue'); rememberDock(); });
+  if (el.btnCloseRightPanel) el.btnCloseRightPanel.addEventListener('click', () => { closePanelDrawer(); rememberDock(); });
   drawerTabs.forEach((t) => t.addEventListener('click', () => openPanelDrawer(t.dataset.drawerTab || '')));
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && state.isRightPanelOpen && !document.querySelector('.modal-backdrop:not(.hidden)')) closePanelDrawer();
+    if (e.key === 'Escape' && state.isRightPanelOpen && !docked() && !document.querySelector('.modal-backdrop:not(.hidden)')) closePanelDrawer();
   });
   syncDrawerUI();
 

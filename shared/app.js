@@ -1804,7 +1804,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   // the Library tab's part, filled in once navigation is set up (see app/libraryTab.js)
   const libraryTabPart = /** @type {UrielLibraryTabPart} */ ({});
   function likedMoves() { return libraryTabPart.likedMoves ? libraryTabPart.likedMoves() : false; }
-  function markLibraryChips(/** @type {string} */ view) { if (libraryTabPart.markChips) libraryTabPart.markChips(view); }
+  // after every page switch: the Library chips, and the sidebar's row of the page on screen
+  function markLibraryChips(/** @type {string} */ view) {
+    if (libraryTabPart.markChips) libraryTabPart.markChips(view);
+    if (playlistsPart.markSidebarPlaylist) playlistsPart.markSidebarPlaylist();
+  }
 
   // ---- playlists: the list, a playlist's page and the playlist dialogs (app/playlists.js) ----
   const playlistsPart = /** @type {UrielPlaylistsPart} */ ({});
@@ -1881,7 +1885,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---- the slide-over drawer: Now playing and Queue (app/panelDrawer.js) ----
   const panelDrawerPart = /** @type {UrielPanelDrawerPart} */ ({});
   function openPanelDrawer(/** @type {string} */ tab) { return panelDrawerPart.openPanelDrawer(tab); }
-  window.UrielApp.panelDrawer({ el, renderQueueView, resizeCanvases, startVisualizers, state, viz }, panelDrawerPart);
+  window.UrielApp.panelDrawer({ el, isPhoneApp, renderQueueView, resizeCanvases, startVisualizers, state, viz }, panelDrawerPart);
   const { showPlayingInQueue } = panelDrawerPart;
 
   if (el.searchInput) {

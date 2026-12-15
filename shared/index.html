@@ -61,6 +61,7 @@
   <link rel="stylesheet" href="styles/settings/45-proxy.css">
   <link rel="stylesheet" href="styles/pages/46-library-tab.css">
   <link rel="stylesheet" href="tonal.css">
+  <link rel="stylesheet" href="desktop.css">
 </head>
 <body class="no-nav-transition">
   <!-- first: the open profile's storage, then its theme before anything is drawn (theme-boot.js) -->
@@ -242,6 +243,17 @@
           </div>
         </button>
       </nav>
+
+      <!-- wide windows: your playlists under the nav, Liked songs first (desktop.css shows it) -->
+      <section class="sidebar-playlists" id="sidebar-playlists" aria-label="Playlists">
+        <div class="sidebar-playlists-head">
+          <span class="sidebar-playlists-title" data-i18n>Playlists</span>
+          <button type="button" class="btn-icon-pill" id="btn-sidebar-new-playlist" title="Create playlist" aria-label="Create playlist">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+          </button>
+        </div>
+        <div class="sidebar-playlists-list" id="sidebar-playlists-list"></div>
+      </section>
 
       <div class="rail-divider"></div>
 
