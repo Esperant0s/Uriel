@@ -165,3 +165,98 @@ html:not(.is-mobile) body:not(.mini) :is(#btn-shuffle, #btn-repeat, #btn-prev, #
   html:not(.is-mobile) body:not(.mini):has(#right-panel:not(.hidden)) .top-nav { margin-right: var(--desk-right); }
   html:not(.is-mobile) body:not(.mini) #panel-resize-edge { display: none; }
 }
+
+/* ---- the D1 board's pieces (desktop-shell.js adds the chip, the heart and the round Settings button) ---- */
+.sidebar-brand, .search-source-chip, .panel-fav-btn, .rail-settings-btn, .sb-pl-pin, .sp-greeting { display: none; }
+html:not(.is-mobile) .panel-fav-btn {
+  display: flex; align-items: center; justify-content: center; flex: none;
+  width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer;
+  color: var(--md-sys-color-on-surface-variant);
+}
+html:not(.is-mobile) .panel-fav-btn:hover { background: var(--md-sys-color-surface-container-high); }
+html:not(.is-mobile) .panel-fav-btn.active { color: var(--md-sys-color-primary); }
+
+@media (min-width: 1000px) {
+  /* the app's name at the top of the sidebar */
+  html:not(.is-mobile) body:not(.mini) .sidebar-brand {
+    display: flex; align-items: center; gap: 10px; flex: none;
+    padding: 6px 10px 14px; font-size: calc(18px * var(--font-scale, 1)); font-weight: 600; color: var(--md-sys-color-on-surface);
+  }
+  html:not(.is-mobile) body:not(.mini) .sidebar-brand img { width: 28px; height: 28px; border-radius: 9px; }
+  html:not(.is-mobile) body:not(.mini) .sb-pl-pin { display: block; flex: none; color: var(--md-sys-color-primary); }
+
+  /* Settings and Audio presets: two round buttons at the foot of the sidebar, not rows in the nav */
+  html:not(.is-mobile) body:not(.mini) #nav-settings { display: none !important; }
+  html:not(.is-mobile) body:not(.mini) .sidebar .rail-action-group { flex-direction: row; align-items: center; gap: 6px; margin-top: auto; padding: 8px 4px 0; }
+  html:not(.is-mobile) body:not(.mini) .sidebar .rail-icon-btn:not(.nav-retired) {
+    display: flex; width: 40px; height: 40px; min-width: 40px; padding: 0; gap: 0; justify-content: center;
+    border-radius: 50%; background: var(--md-sys-color-surface-container);
+  }
+  html:not(.is-mobile) body:not(.mini) .sidebar .rail-icon-btn::before { display: none !important; }
+  html:not(.is-mobile) body:not(.mini) .sidebar .rail-icon-btn svg { width: 18px; height: 18px; }
+  html:not(.is-mobile) body:not(.mini) .sidebar .rail-icon-btn.active { color: var(--md-sys-color-primary); }
+
+  /* search: one wide bar across the page, the source (YouTube, YouTube Music, SoundCloud) a chip at its end */
+  html:not(.is-mobile) body:not(.mini) .platform-switch-container { display: none !important; }
+  html:not(.is-mobile) body:not(.mini) .top-nav .search-box-wrapper {
+    position: absolute !important; top: 10px !important; left: 100px !important; right: 28px !important; transform: none !important;
+    width: auto !important; max-width: none !important;
+  }
+  html:not(.is-mobile) body:not(.mini) .top-nav .search-box { width: 100%; height: 44px; border-radius: 22px; background: var(--md-sys-color-surface-container); }
+  html:not(.is-mobile) body:not(.mini) .search-source-chip {
+    display: inline-flex; align-items: center; gap: 4px; flex: none; margin: 0 6px 0 auto;
+    height: 28px; padding: 0 8px 0 10px; border: 0; border-radius: 10px; cursor: pointer;
+    background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface-variant);
+    font: inherit; font-size: calc(12px * var(--font-scale, 1)); font-weight: 500; white-space: nowrap;
+  }
+  html:not(.is-mobile) body:not(.mini) .search-source-chip:hover { color: var(--md-sys-color-on-surface); }
+  .search-source-menu { min-width: 180px; }
+
+  /* the player bar: song on the left, controls over a 560px seek bar in the middle, the rest on the right */
+  html:not(.is-mobile) body:not(.mini) .playbar { grid-template-columns: minmax(0, 1fr) minmax(0, 600px) minmax(0, 1fr) !important; gap: 16px; padding: 0 20px; }
+  html:not(.is-mobile) body:not(.mini) .playbar-center { width: 100%; max-width: 600px; justify-self: center; }
+  html:not(.is-mobile) body:not(.mini) .playbar-right { justify-self: end; }
+  html:not(.is-mobile) body:not(.mini) .playbar-left .artwork-wrapper,
+  html:not(.is-mobile) body:not(.mini) .playbar-left .m3c-wrap,
+  html:not(.is-mobile) body:not(.mini) .playbar-left .artwork-fallback { border-radius: 12px !important; }
+  html:not(.is-mobile) body:not(.mini) .playback-controls { gap: 14px; }
+  html:not(.is-mobile) body:not(.mini) .play-pause-wrapper { width: 48px !important; height: 48px !important; }
+  /* a rounded square in the cover's colour (42-late-overrides.css made it a pale circle) */
+  html:not(.is-mobile) body:not(.mini) .playbar .playback-controls :is(.btn-play-pause, .btn-play-pause.playing) {
+    width: 48px !important; height: 48px !important; border-radius: 16px !important;
+    background: var(--md-sys-color-primary) !important; color: var(--md-sys-color-on-primary) !important;
+  }
+  html:not(.is-mobile) body:not(.mini) .volume-slider-wrapper { width: 96px; }
+
+  /* Home: a greeting, then rows of five cards that fill the page's width */
+  html:not(.is-mobile) body:not(.mini) .sp-greeting { display: block; margin: 0 0 10px -2px; padding: 0 2px; background: none !important; -webkit-text-fill-color: currentColor; overflow: visible; font-size: calc(30px * var(--font-scale, 1)); font-weight: 600; letter-spacing: -0.4px; color: var(--md-sys-color-on-surface); }
+  html:not(.is-mobile) body:not(.mini) .sp-row { grid-auto-columns: calc((100% - 4 * 18px) / 5); gap: 18px; }
+}
+
+@media (min-width: 1280px) {
+  /* the search bar stops where Now playing starts */
+  html:not(.is-mobile) body:not(.mini) #right-panel { padding: 18px 20px 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; }
+  html:not(.is-mobile) body:not(.mini) #right-panel.hidden { display: none !important; }
+  /* a small heading instead of tabs: "Now playing", or "Queue" while the queue button shows the whole queue */
+  html:not(.is-mobile) body:not(.mini) #right-panel .drawer-tabs { padding: 0; margin: 0; gap: 0; min-height: 32px; background: none; flex: none; }
+  html:not(.is-mobile) body:not(.mini) #right-panel .drawer-tab:not(.active) { display: none; }
+  html:not(.is-mobile) body:not(.mini) #right-panel .drawer-tab.active {
+    background: none !important; padding: 0; height: auto; cursor: default; color: var(--md-sys-color-on-surface-variant) !important;
+    font-size: calc(12px * var(--font-scale, 1)); font-weight: 600; letter-spacing: .4px; text-transform: uppercase;
+  }
+  /* cover, title with the heart, then Up next filling the rest */
+  html:not(.is-mobile) body:not(.mini) #right-panel.np-mode-now #drawer-now { flex: none; }
+  html:not(.is-mobile) body:not(.mini) #right-panel.np-mode-now :is(.right-panel-header, .lyrics-section) { display: none !important; }
+  html:not(.is-mobile) body:not(.mini) #right-panel.np-mode-now .right-panel-artwork-box { margin: 0; padding: 0; align-items: stretch; }
+  /* up to the panel's width, but leaving room for Up next in shorter windows */
+  html:not(.is-mobile) body:not(.mini) #right-panel.np-mode-now :is(.cover-container, .right-panel-cover, .right-panel-cover-fallback) { width: min(100%, 36vh); height: auto; aspect-ratio: 1; }
+  html:not(.is-mobile) body:not(.mini) #right-panel :is(.right-panel-meta) { text-align: left; align-items: stretch; padding: 0; }
+  html:not(.is-mobile) body:not(.mini) #right-panel .right-panel-title { font-size: calc(18px * var(--font-scale, 1)); text-align: left; }
+  html:not(.is-mobile) body:not(.mini) #right-panel .right-panel-artist { text-align: left; }
+  html:not(.is-mobile) body:not(.mini) #right-panel.np-mode-now #drawer-queue { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  html:not(.is-mobile) body:not(.mini) #right-panel .drawer-queue-head { padding: 4px 0 6px; }
+  html:not(.is-mobile) body:not(.mini) #right-panel .drawer-queue-title { font-size: calc(13px * var(--font-scale, 1)); font-weight: 600; }
+  html:not(.is-mobile) body:not(.mini) #right-panel .drawer-queue-scroll { margin: 0 -8px; }
+  html:not(.is-mobile) body:not(.mini) #right-panel #btn-clear-queue { height: 28px; padding: 0 10px; border: 0; background: none; font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-on-surface-variant); }
+  html:not(.is-mobile) body:not(.mini) #right-panel #btn-clear-queue:hover { color: var(--md-sys-color-on-surface); }
+}
