@@ -68,6 +68,7 @@
   <script src="img-fallback.js"></script>
   <script src="a11y-labels.js"></script>
   <script src="setting-nesting.js"></script>
+  <script src="theme-core.js"></script>
   <script src="storage-migrate.js"></script>
   <script src="library-store.js"></script>
   <script src="profiles-core.js"></script>
@@ -895,17 +896,6 @@
               <input type="range" class="pill-range" id="slider-font-scale" min="80" max="130" step="5" value="100">
               <div class="setting-hints"><span>Small</span><span>Default</span><span>Large</span></div>
             </div>
-            <div class="setting-item" id="setting-interface-font">
-              <div class="setting-item-top">
-                <span class="setting-name">Interface font</span>
-              </div>
-              <div class="theme-mode-toggle" id="font-toggle">
-                <button type="button" class="theme-mode-btn active" id="font-opt-google" data-font="google">Google Sans</button>
-                <button type="button" class="theme-mode-btn" id="font-opt-sf" data-font="sf">SF Pro</button>
-                <button type="button" class="theme-mode-btn" id="font-opt-system" data-font="system">System</button>
-              </div>
-              <div style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline); margin-top: 6px;">SF Pro is loaded from fonts.cdnfonts.com when selected</div>
-            </div>
             <div class="setting-item" id="setting-icon-pack-row">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
@@ -928,14 +918,6 @@
                   </div>
                 </div>
               </div>
-            </div>
-            <div class="setting-item">
-              <div class="setting-item-top">
-                <span class="setting-name">Corner radius</span>
-                <span class="setting-value" id="val-corner-radius" data-i18n>Default</span>
-              </div>
-              <input type="range" class="pill-range" id="slider-corner-radius" min="0" max="32" step="4" value="16">
-              <div class="setting-hints"><span>Sharp</span><span>16px</span><span>Round</span></div>
             </div>
             <div class="setting-item" id="setting-hide-titlebar-row">
               <div class="setting-item-top" style="align-items: center;">
@@ -1352,121 +1334,76 @@
               </div>
 
               <div class="settings-section" data-cat="theme">
-                <div class="settings-group-title" data-i18n>Colors</div>
-                <div class="m3-group" data-group="colors">
-            <div class="setting-item">
-              <div class="setting-item-top">
-                <span class="setting-name">Theme mode</span>
-              </div>
-              <div class="theme-mode-toggle">
-                <button class="theme-mode-btn active" data-theme-mode="light">Light</button>
-                <button class="theme-mode-btn" data-theme-mode="dark">Dark</button>
-                <button class="theme-mode-btn" data-theme-mode="auto">Auto (album)</button>
-              </div>
-            </div>
-            <div class="setting-item" id="setting-palette-style">
-              <div class="setting-item-top">
-                <span class="setting-name">Palette style</span>
-              </div>
-              <div class="m3-dropdown" id="palette-style-dropdown">
-                <button class="m3-dropdown-trigger" id="palette-style-trigger" type="button">
-                  <span id="palette-style-trigger-label" data-i18n>Classic</span>
-                  <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </button>
-                <div class="m3-dropdown-menu" id="palette-style-menu">
-                  <button class="m3-dropdown-option selected" data-value="classic" type="button">Classic</button>
-                  <button class="m3-dropdown-option" data-value="tonal-spot" type="button">Tonal spot</button>
-                  <button class="m3-dropdown-option" data-value="expressive" type="button">Expressive</button>
-                  <button class="m3-dropdown-option" data-value="vibrant" type="button">Vibrant</button>
-                  <button class="m3-dropdown-option" data-value="neutral" type="button">Neutral</button>
+                <div id="theme-picker">
+                <div class="settings-group-title theme-group-title"><span data-i18n>Ready-made</span><button type="button" class="theme-see-all" id="theme-see-all" aria-expanded="false" data-i18n>See all</button></div>
+                <div class="theme-grid" id="theme-ready-grid" role="group" aria-label="Ready-made themes"></div>
+                <div class="settings-group-title" data-i18n>Your themes</div>
+                <div class="theme-grid" id="theme-mine-grid" role="group" aria-label="Your themes"></div>
                 </div>
-              </div>
-              <div class="palette-preview-dots" id="palette-preview-dots">
-                <span class="palette-dot dot-primary" title="Primary"></span>
-                <span class="palette-dot dot-primary-container" title="Primary container"></span>
-                <span class="palette-dot dot-secondary" title="Secondary"></span>
-                <span class="palette-dot dot-tertiary" title="Tertiary"></span>
-                <span class="palette-dot dot-surface" title="Surface"></span>
-              </div>
-            </div>
-            <div class="setting-item site-theme-setting">
-              <div class="setting-item-top">
-                <span class="setting-name" data-i18n>App theme</span>
-              </div>
-              <span class="site-theme-desc" data-i18n>The colors of the whole app. Picking an accent color below goes back to your own palette.</span>
-              <div class="site-theme-grid" id="site-theme-grid" role="group" aria-label="App theme"></div>
-              <div class="custom-theme-editor" id="custom-theme-editor" hidden>
-                <div class="custom-theme-colors" id="custom-theme-colors" role="group" aria-label="Your colors"></div>
-                <span class="custom-theme-warn" id="custom-theme-warn" hidden data-i18n>Some of these colors are close together, so text or buttons may be hard to read.</span>
-                <button type="button" class="custom-theme-reset" id="custom-theme-reset" data-i18n>Start again from Plain</button>
-              </div>
-            </div>
-            <div class="setting-item theme-palette-setting">
-              <div class="setting-item-top">
-                <span class="setting-name">Accent color</span>
-                <span class="setting-value" id="settings-theme-color-label">Custom</span>
-              </div>
-              <div class="theme-palette-picker">
-                <button type="button" class="theme-swatch" data-color="#B69DF8" style="background: #B69DF8;" title="Purple"></button>
-                <button type="button" class="theme-swatch" data-color="#7AA7FF" style="background: #7AA7FF;" title="Blue"></button>
-                <button type="button" class="theme-swatch" data-color="#56C5C5" style="background: #56C5C5;" title="Teal"></button>
-                <button type="button" class="theme-swatch" data-color="#6DD58C" style="background: #6DD58C;" title="Green"></button>
-                <button type="button" class="theme-swatch" data-color="#F5B83D" style="background: #F5B83D;" title="Amber"></button>
-                <button type="button" class="theme-swatch" data-color="#F28B82" style="background: #F28B82;" title="Red"></button>
-                <button type="button" class="theme-swatch" data-color="#F48FB1" style="background: #F48FB1;" title="Pink"></button>
-                <label class="theme-custom-color-btn" title="Choose custom color">
-                  <input type="color" id="settings-custom-color-input" value="#6750A4" aria-label="Custom accent color">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                </label>
-              </div>
-            </div>
-            <div class="setting-item">
-              <div class="setting-item-top">
-                <span class="setting-name">Hue</span>
-                <span class="setting-value" id="val-theme-hue">270°</span>
-              </div>
-              <div class="sl hue-seg" id="hue-seg"><div class="hue-seg-track"></div><input type="range" class="theme-hue-slider" id="slider-theme-hue" min="0" max="360" step="1" value="270"></div>
-            </div>
-            <div class="setting-item">
-              <div class="setting-item-top">
-                <span class="setting-name">Intensity</span>
-                <span class="setting-value" id="val-theme-intensity">0%</span>
-              </div>
-              <input type="range" class="pill-range" id="slider-theme-intensity" min="0" max="100" step="1" value="0">
-              <div class="setting-hints"><span>Gray</span><span>Soft</span><span>Vivid</span></div>
-            </div>
-            <div class="setting-item" id="setting-intensity-bg-row">
-              <div class="setting-item-top" style="align-items: center;">
+                <div class="theme-maker" id="theme-maker" hidden>
+                  <div class="theme-maker-top">
+                    <button type="button" class="theme-maker-close" id="theme-maker-close" aria-label="Close without saving"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+                    <input type="text" class="theme-maker-name" id="theme-maker-name" maxlength="40" aria-label="Theme name" spellcheck="false">
+                    <button type="button" class="btn-pill-primary theme-maker-save" id="theme-maker-save" data-i18n>Save</button>
+                  </div>
+                  <div class="theme-preview" id="theme-preview" aria-hidden="true">
+                    <span class="theme-preview-title" data-i18n>Good evening</span>
+                    <span class="theme-preview-chips"><span class="on" data-i18n>Liked songs</span><span data-i18n>Albums</span><span data-i18n>Artists</span></span>
+                    <span class="theme-preview-row"><span class="theme-preview-cover"></span><span class="theme-preview-song"><span>Midnight City</span><span class="theme-preview-artist">M83</span></span><svg width="16" height="16" viewBox="0 0 24 24" class="theme-preview-heart"><path d="M12 21l-8-8a5 5 0 0 1 8-6a5 5 0 0 1 8 6z"></path></svg></span>
+                    <span class="theme-preview-bar"><span class="theme-preview-cover"></span><span class="theme-preview-now">Nightcall · Kavinsky</span><span class="theme-preview-play"><svg width="12" height="12" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"></path></svg></span><span class="theme-preview-progress"><span></span></span></span>
+                  </div>
+                  <div class="theme-maker-tabs" role="tablist" aria-label="Theme maker">
+                    <button type="button" role="tab" class="theme-maker-tab active" id="theme-tab-colours" aria-selected="true" aria-controls="theme-panel-colours" data-tab="colours" data-i18n>Colours</button>
+                    <button type="button" role="tab" class="theme-maker-tab" id="theme-tab-look" aria-selected="false" aria-controls="theme-panel-look" data-tab="look" data-i18n>Look</button>
+                    <button type="button" role="tab" class="theme-maker-tab" id="theme-tab-background" aria-selected="false" aria-controls="theme-panel-background" data-tab="background" data-i18n>Background</button>
+                  </div>
+                  <div class="theme-maker-panel" id="theme-panel-colours" role="tabpanel" aria-labelledby="theme-tab-colours">
+                    <div class="m3-group">
+            <div class="setting-item theme-start-colour">
+              <div class="theme-start-top">
+                <label class="theme-start-swatch"><input type="color" id="theme-start-input" value="#7aa7ff" aria-label="Starting colour"></label>
                 <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name" data-i18n>Apply intensity to background</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" data-i18n>Tint background and surface panels with the accent color and intensity</span>
+                  <span class="setting-name" data-i18n>Start from one colour</span>
+                  <span class="setting-hint" data-i18n>Uriel works out all seven from it</span>
                 </div>
-                <button class="effect-switch-btn" id="btn-intensity-bg"><span class="thumb"></span></button>
+              </div>
+              <div class="theme-start-chips" id="theme-start-chips">
+                <button type="button" class="theme-chip" data-start-dark="true" aria-pressed="true" data-i18n>Dark</button>
+                <button type="button" class="theme-chip" data-start-dark="false" aria-pressed="false" data-i18n>Light</button>
+                <span class="theme-chip-gap"></span>
+                <button type="button" class="theme-chip" data-start-mood="soft" aria-pressed="false" data-i18n>Soft</button>
+                <button type="button" class="theme-chip" data-start-mood="balanced" aria-pressed="true" data-i18n>Balanced</button>
+                <button type="button" class="theme-chip" data-start-mood="vivid" aria-pressed="false" data-i18n>Vivid</button>
               </div>
             </div>
+                    </div>
+                    <div class="theme-colour-list" id="theme-colour-list" role="group" aria-label="Colours"></div>
+                    <span class="theme-readable" id="theme-readable"></span>
+                  </div>
+                  <div class="theme-maker-panel" id="theme-panel-look" role="tabpanel" aria-labelledby="theme-tab-look" hidden>
+                    <div class="m3-group" data-group="theme-look">
             <div class="setting-item">
               <div class="setting-item-top">
-                <span class="setting-name">Brightness</span>
-                <span class="setting-value" id="val-theme-brightness">50%</span>
+                <span class="setting-name">Corners</span>
+                <span class="setting-value" id="val-corner-radius" data-i18n>Default</span>
               </div>
-              <input type="range" class="theme-brightness-slider" id="slider-theme-brightness" min="0" max="100" step="1" value="50">
-              <div class="setting-hints"><span>Dark</span><span>Default</span><span>Bright</span></div>
+              <input type="range" class="pill-range" id="slider-corner-radius" min="0" max="32" step="4" value="16">
+              <div class="setting-hints"><span>Sharp</span><span>16px</span><span>Round</span></div>
             </div>
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name">Highlight buttons</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Fill the main button of each screen with the accent color</span>
-                </div>
-                <button class="effect-switch-btn active" id="btn-highlight-buttons"><span class="thumb"></span></button>
+            <div class="setting-item" id="setting-interface-font">
+              <div class="setting-item-top">
+                <span class="setting-name">Font</span>
               </div>
+              <div class="theme-mode-toggle" id="font-toggle">
+                <button type="button" class="theme-mode-btn active" id="font-opt-google" data-font="google">Google Sans</button>
+                <button type="button" class="theme-mode-btn" id="font-opt-sf" data-font="sf">SF Pro</button>
+                <button type="button" class="theme-mode-btn" id="font-opt-system" data-font="system">System</button>
+              </div>
+              <div style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline); margin-top: 6px;">SF Pro is loaded from fonts.cdnfonts.com when selected</div>
             </div>
-                </div>
-                <div class="settings-group-title" data-i18n>Transparency</div>
-                <div class="m3-group" data-group="transparency">
             <div class="setting-item">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
-                <span class="setting-name">Interface opacity</span>
+                <span class="setting-name">See-through panels</span>
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <span class="setting-value" id="val-ui-alpha">100%</span>
                   <button class="btn-outline-pill btn-compact" id="btn-reset-ui-alpha">Reset</button>
@@ -1503,9 +1440,32 @@
               <input type="range" class="pill-range" id="slider-glass-blur" min="4" max="40" step="1" value="16">
               <div class="setting-hints"><span>4px</span><span>Default</span><span>40px</span></div>
             </div>
+            <div class="setting-item">
+              <div class="setting-item-top" style="align-items: center;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name">Highlight buttons</span>
+                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Fill the main button of each screen with the accent color</span>
                 </div>
-                <div class="settings-group-title" data-i18n>Background</div>
-                <div class="m3-group" data-group="background">
+                <button class="effect-switch-btn active" id="btn-highlight-buttons"><span class="thumb"></span></button>
+              </div>
+            </div>
+            <div class="setting-item" id="setting-follow-cover-row">
+              <div class="setting-item-top" style="align-items: center;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name" data-i18n>Accent follows the song</span>
+                  <span class="setting-hint" data-i18n>Takes the accent from each cover</span>
+                </div>
+                <button class="effect-switch-btn" id="btn-follow-cover" type="button"><span class="thumb"></span></button>
+              </div>
+            </div>
+                    </div>
+                    <div class="theme-maker-actions" id="theme-maker-actions">
+                      <button type="button" class="btn-outline-pill" id="theme-maker-duplicate" data-i18n>Duplicate</button>
+                      <button type="button" class="btn-outline-pill theme-maker-delete" id="theme-maker-delete" data-i18n>Delete</button>
+                    </div>
+                  </div>
+                  <div class="theme-maker-panel" id="theme-panel-background" role="tabpanel" aria-labelledby="theme-tab-background" hidden>
+                    <div class="m3-group" data-group="background">
             <div class="setting-item" id="setting-custom-bg-row">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
@@ -1554,28 +1514,12 @@
             <div class="setting-item">
                     <div class="setting-item-top" style="align-items: center;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <span class="setting-name">Mesh follows theme intensity</span>
-                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Low intensity makes the gradient colors grayer</span>
-                      </div>
-                      <button class="effect-switch-btn active" data-adv="mesh_follow_intensity"><span class="thumb"></span></button>
-                    </div>
-                  </div>
-            <div class="setting-item">
-                    <div class="setting-item-top" style="align-items: center;">
-                      <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <span class="setting-name">Mesh color from current cover</span>
-                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Off: uses the accent color of the theme</span>
-                      </div>
-                      <button class="effect-switch-btn" data-adv="mesh_cover_color"><span class="thumb"></span></button>
-                    </div>
-                  </div>
-            <div class="setting-item">
-                    <div class="setting-item-top" style="align-items: center;">
-                      <div style="display: flex; flex-direction: column; gap: 2px;">
                         <span class="setting-name">Lower interface opacity for backgrounds</span>
                         <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Sets interface opacity to 50% when you add a background. You can change it afterwards.</span>
                       </div>
                       <button class="effect-switch-btn active" data-adv="ui_alpha_auto"><span class="thumb"></span></button>
+                    </div>
+                  </div>
                     </div>
                   </div>
                 </div>

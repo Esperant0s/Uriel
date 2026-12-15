@@ -1,10 +1,10 @@
 // @ts-check
-// Settings → Interface: what screen readers hear for the switches and sliders, the theme mode, accent and
-// scale controls, the font, where the search box sits, and the corner and transparency sliders. Part of
+// Settings → Interface: what screen readers hear for the switches and sliders, the scale controls, where the
+// search box sits, and the font, corner and transparency controls (shown in the theme maker's Look tab). Part of
 // app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps */
-window.UrielApp.interfaceSettings = function ({ applyFont, applyScale, applySystemColors, effectiveMode, el, hslToHex, isPhoneApp, refreshCachedThemeColors, resizeCanvases, setSiteTheme, state, updateEngineWidthVar, updateThemeFromState }) {
+window.UrielApp.interfaceSettings = function ({ applyFont, applyScale, applySystemColors, el, isPhoneApp, refreshCachedThemeColors, resizeCanvases, state, updateEngineWidthVar }) {
   // Settings: the switches and sliders are named by the setting they sit in, and a switch says whether it's on
   document.querySelectorAll('.setting-item').forEach((item, i) => {
     const name = item.querySelector('.setting-name');
@@ -25,105 +25,6 @@ window.UrielApp.interfaceSettings = function ({ applyFont, applyScale, applySyst
   window.addEventListener('focus', () => { if (state.siteTheme === 'system') applySystemColors(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && state.siteTheme === 'system') applySystemColors(); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (state.siteTheme === 'system') applySystemColors(); });
-
-  if (el.themeModeBtns) {
-    el.themeModeBtns.forEach((/** @type {HTMLElement} */ btn) => {
-      btn.addEventListener('click', () => {
-        state.themeMode = btn.dataset.themeMode;
-        localStorage.setItem('uriel_theme_mode', state.themeMode);
-        // the App themes are all dark: light or auto (cover colors) leaves them; System picks its own mode
-        if (state.themeMode !== 'dark' || state.siteTheme === 'system') setSiteTheme('', false);
-        updateThemeFromState();
-      });
-    });
-  }
-
-  if (el.themeSwatches) {
-    el.themeSwatches.forEach((/** @type {HTMLElement} */ sw) => {
-      sw.addEventListener('click', () => {
-        state.themeAccent = sw.dataset.color;
-        localStorage.setItem('uriel_theme_accent', state.themeAccent);
-        setSiteTheme('', false);
-        if (state.themeMode === 'auto') {
-          const targetMode = effectiveMode() || 'dark';
-          state.themeMode = targetMode;
-          localStorage.setItem('uriel_theme_mode', targetMode);
-        }
-        updateThemeFromState();
-      });
-    });
-  }
-
-  if (el.customColorInput) {
-    // on change too, not only input: some color pickers send only change, so the color was never saved (Riff 43.1)
-    const applyCustomAccent = (/** @type {Event} */ e) => {
-      if (!/^#[0-9a-f]{6}$/i.test(/** @type {HTMLInputElement} */ (e.target).value || '')) return;
-      state.themeAccent = /** @type {HTMLInputElement} */ (e.target).value.toLowerCase();
-      localStorage.setItem('uriel_theme_accent', state.themeAccent);
-      setSiteTheme('', false);
-      if (state.themeMode === 'auto') {
-        const targetMode = effectiveMode() || 'dark';
-        state.themeMode = targetMode;
-        localStorage.setItem('uriel_theme_mode', targetMode);
-      }
-      updateThemeFromState();
-      if (el.themeSwatches) el.themeSwatches.forEach((/** @type {HTMLElement} */ sw) => sw.classList.remove('active'));
-    };
-    el.customColorInput.addEventListener('input', applyCustomAccent);
-    el.customColorInput.addEventListener('change', applyCustomAccent);
-  }
-
-  if (el.sliderHue) {
-    el.sliderHue.addEventListener('input', (/** @type {Event} */ e) => {
-      const h = parseInt(/** @type {HTMLInputElement} */ (e.target).value, 10);
-      if (el.valHue) el.valHue.textContent = h + '°';
-      if (el.themeSwatches) el.themeSwatches.forEach((/** @type {HTMLElement} */ sw) => sw.classList.remove('active'));
-    });
-    el.sliderHue.addEventListener('change', (/** @type {Event} */ e) => {
-      const h = parseInt(/** @type {HTMLInputElement} */ (e.target).value, 10);
-      if (el.valHue) el.valHue.textContent = h + '°';
-      state.themeAccent = hslToHex(h, 55, 50);
-      localStorage.setItem('uriel_theme_accent', state.themeAccent);
-      setSiteTheme('', false);
-      if (state.themeMode === 'auto') {
-        const targetMode = effectiveMode() || 'dark';
-        state.themeMode = targetMode;
-        localStorage.setItem('uriel_theme_mode', targetMode);
-      }
-      updateThemeFromState();
-      if (el.themeSwatches) el.themeSwatches.forEach((/** @type {HTMLElement} */ sw) => sw.classList.remove('active'));
-    });
-  }
-
-  if (el.sliderIntensity) {
-    el.sliderIntensity.addEventListener('input', (/** @type {Event} */ e) => {
-      const val = parseInt(/** @type {HTMLInputElement} */ (e.target).value, 10);
-      if (el.valIntensity) el.valIntensity.textContent = val + '%';
-    });
-    el.sliderIntensity.addEventListener('change', (/** @type {Event} */ e) => {
-      if (state.themeMode === 'auto') return;
-      const val = parseInt(/** @type {HTMLInputElement} */ (e.target).value, 10);
-      state.themeIntensity = val;
-      document.body.classList.toggle('intensity-zero', state.themeIntensity < 8);
-      if (el.valIntensity) el.valIntensity.textContent = val + '%';
-      localStorage.setItem('uriel_theme_intensity', val.toString());
-      updateThemeFromState();
-    });
-  }
-  if (el.sliderBrightness) {
-    el.sliderBrightness.addEventListener('input', (/** @type {Event} */ e) => {
-      const val = parseInt(/** @type {HTMLInputElement} */ (e.target).value, 10);
-      if (el.valBrightness) el.valBrightness.textContent = val + '%';
-    });
-    el.sliderBrightness.addEventListener('change', (/** @type {Event} */ e) => {
-      if (state.themeMode === 'auto') return;
-      const val = parseInt(/** @type {HTMLInputElement} */ (e.target).value, 10);
-      state.themeBrightness = val;
-      if (el.valBrightness) el.valBrightness.textContent = val + '%';
-      localStorage.setItem('uriel_theme_brightness', val.toString());
-      updateThemeFromState();
-    });
-  }
 
   if (el.sliderScale) {
     el.sliderScale.addEventListener('input', (/** @type {Event} */ e) => {

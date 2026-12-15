@@ -462,6 +462,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (fontOptSystem) fontOptSystem.classList.toggle('active', f === 'system');
   }
 
+  // the theme in use (theme-core.js); the first time, the colour settings from before themes are moved over
+  const themeStartup = (() => {
+    const Core = window.UrielThemeCore;
+    const get = (/** @type {string} */ k) => localStorage.getItem(k);
+    try { Core.migrate(get, (k, v) => localStorage.setItem(k, v)); } catch (e) {}
+    const id = get(Core.ACTIVE_KEY) || 'plain';
+    if (id === 'cover') return { siteTheme: '', themeMode: 'auto' };
+    if (id === 'system') return { siteTheme: 'system', themeMode: get('uriel_theme_mode') === 'light' ? 'light' : 'dark' };
+    return { siteTheme: id, themeMode: 'dark' };
+  })();
+
   // the app's state: many parts read and write it, and it holds songs and lists as the services sent them
   /** @type {UrielAppState} */
   const state = {
@@ -495,14 +506,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     lyricsMode: 'line',
     uiScale: savedScale,
     activePresetId: soundPersistenceEnabled ? (localStorage.getItem('uriel_active_preset') || 'p_default') : 'p_default',
-    themeMode: localStorage.getItem('uriel_theme_mode') || 'dark',
-    paletteStyle: localStorage.getItem('uriel_palette_style') || 'classic',
+    themeMode: themeStartup.themeMode,
+    // the palette's shape, intensity and brightness had settings before themes (2026-12); now fixed, as themes
+    // bring their own colours (From the cover works its own out from each cover)
+    paletteStyle: 'classic',
     meshBrightness: parseInt(localStorage.getItem('uriel_mesh_brightness') || '100', 10),
     themeAccent: localStorage.getItem('uriel_theme_accent') || '#6750A4',
-    themeIntensity: parseInt(localStorage.getItem('uriel_theme_intensity') || '0'),
-    // one of SITE_THEMES ('' = none: the palette comes from the accent alone). Never chosen yet: Halloween Glow
-    siteTheme: localStorage.getItem('uriel_site_theme') ?? 'plain',
-    themeBrightness: parseInt(localStorage.getItem('uriel_theme_brightness') || '50'),
+    themeIntensity: 100,
+    // the theme's colours by id (app/themePalette.js themeColors), 'system', or '' for From the cover
+    siteTheme: themeStartup.siteTheme,
+    themeBrightness: 50,
+    // the accent taken from the cover, for a theme with "Accent follows the song" (app/theme.js)
+    /** @type {string | null} */
+    coverAccent: null,
     trEnabled: localStorage.getItem('uriel_tr_enabled') === 'true',
     trLang: localStorage.getItem('uriel_tr_lang') || 'en',
     trAuto: localStorage.getItem('uriel_tr_auto') === 'true',
@@ -668,8 +684,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---- the theme palette and the website themes (app/themePalette.js) ----
   const themePalettePart = /** @type {UrielThemePalettePart} */ ({});
   window.UrielApp.themePalette({ getAdv, hexToRgb, hslToHex, mixHex, relLuminance, rgbToHsl, state }, themePalettePart);
-  const { activeSiteTheme, generateM3Palette } = themePalettePart;
-  const { CUSTOM_THEME_FIELDS, customTheme, hasCustomTheme, resetCustomTheme, saveCustomTheme } = themePalettePart;
+  const { activeSiteTheme, generateM3Palette, myThemes, setDraftTheme, themeColors, themeFollowsCover } = themePalettePart;
   // filled in by app/themeCards.js, which starts later; the theme repaints (and syncs the cards) before that
   const themeCardsPart = /** @type {UrielThemeCardsPart} */ ({});
   const PALETTE_STYLES = themePalettePart.PALETTE_STYLES;
@@ -983,15 +998,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                           sliderTextAlpha: /** @type {HTMLInputElement} */ (document.getElementById('slider-text-alpha')),
                           valTextAlpha: /** @type {HTMLElement} */ (document.getElementById('val-text-alpha')),
                           btnResetTextAlpha: /** @type {HTMLButtonElement} */ (document.getElementById('btn-reset-text-alpha')),
-                          themeModeBtns: /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.theme-mode-btn[data-theme-mode]')),
-                          themeSwatches: /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.theme-swatch')),
-                          customColorInput: /** @type {HTMLInputElement} */ (document.getElementById('settings-custom-color-input')),
-                          sliderHue: /** @type {HTMLInputElement} */ (document.getElementById('slider-theme-hue')),
-                          valHue: /** @type {HTMLElement} */ (document.getElementById('val-theme-hue')),
-                          sliderIntensity: /** @type {HTMLInputElement} */ (document.getElementById('slider-theme-intensity')),
-                          valIntensity: /** @type {HTMLElement} */ (document.getElementById('val-theme-intensity')),
-                          sliderBrightness: /** @type {HTMLInputElement} */ (document.getElementById('slider-theme-brightness')),
-                          valBrightness: /** @type {HTMLElement} */ (document.getElementById('val-theme-brightness')),
 
                           createPlaylistModal: /** @type {HTMLElement} */ (document.getElementById('create-playlist-modal')),
                           newPlaylistInput: /** @type {HTMLInputElement} */ (document.getElementById('new-playlist-input')),
@@ -1046,7 +1052,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ---- painting the theme: cover colours, the mesh, the cover background, light and dark (app/theme.js) ----
   const themePart = /** @type {UrielThemePart} */ ({});
-  window.UrielApp.theme({ activeSiteTheme, coverAnalysisCache, currentUiAlpha, DEFAULT_UI_ALPHA, el, generateM3Palette, getAdv, getCoverDominantColors, getTrackThumbUrl, hexToRgb, hslToHex, mixHex, refreshCachedThemeColors, relLuminance, rgbToHsl, setUiAlphaViaSlider, state, syncSiteThemeCards }, themePart);
+  window.UrielApp.theme({ activeSiteTheme, themeFollowsCover, coverAnalysisCache, currentUiAlpha, DEFAULT_UI_ALPHA, generateM3Palette, getAdv, getCoverDominantColors, getTrackThumbUrl, hexToRgb, hslToHex, mixHex, refreshCachedThemeColors, relLuminance, rgbToHsl, setUiAlphaViaSlider, state, syncSiteThemeCards }, themePart);
   const { smoothThemeSwap } = themePart;
   const { analyzeCover, setCoverBg, registerFx, applyFxClip, updateFxVisibility, refreshMeshCover, redrawMesh, updateMeshGradient, updateThemeFromState, effectiveMode } = themePart;
 
@@ -1110,13 +1116,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   applyUiOpacity();
 
   updateThemeFromState();
-
-  if (state.themeMode !== 'auto') {
-    if (el.sliderIntensity) el.sliderIntensity.value = String(state.themeIntensity);
-    if (el.valIntensity) el.valIntensity.textContent = state.themeIntensity + '%';
-    if (el.sliderBrightness) el.sliderBrightness.value = String(state.themeBrightness);
-    if (el.valBrightness) el.valBrightness.textContent = state.themeBrightness + '%';
-  }
 
   const sidebarEl = document.querySelector('.sidebar');
 
@@ -1989,24 +1988,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---- the sound settings: HQ audio, the effect sliders and the EQ (app/soundSettings.js) ----
   window.UrielApp.soundSettings({ applyAudioSettings, applyHqSettings, closeModal, el, EQ_BAND_LABELS, initAudioContext, openModal, persistSoundSettings, refreshStacks, renderPresets, setTempoValues, state, updateHqRouting });
 
-  // the active card follows the theme; applyTheme calls this before the cards' part has started
+  // the theme in use is marked on its card; applyTheme calls this before the cards' part has started
   function syncSiteThemeCards() {
-    const site = activeSiteTheme();
-    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.site-theme-card')).forEach((c) => {
-      const on = c.dataset.siteTheme === 'system' ? state.siteTheme === 'system' : !!site && c.dataset.siteTheme === site.id;
-      c.classList.toggle('active', on);
-      c.setAttribute('aria-pressed', String(on));
-    });
     if (themeCardsPart.syncCustomEditor) themeCardsPart.syncCustomEditor();
   }
 
-  // ---- the app theme cards and the System theme (app/themeCards.js) ----
-  window.UrielApp.themeCards({ activeSiteTheme, CUSTOM_THEME_FIELDS, customTheme, hasCustomTheme, relLuminance, resetCustomTheme, saveCustomTheme, SITE_THEMES, smoothThemeSwap, state, syncSiteThemeCards, updateThemeFromState }, themeCardsPart);
+  // ---- Settings → Theme: the theme cards, the theme maker and the System theme (app/themeCards.js) ----
+  window.UrielApp.themeCards({ myThemes, setDraftTheme, showToast, SITE_THEMES, smoothThemeSwap, state, themeColors, Tm, updateThemeFromState }, themeCardsPart);
   const { setSiteTheme } = themeCardsPart;
   const { applySystemColors } = themeCardsPart;
 
   // ---- Settings → Interface: switches, theme mode, font, search box and sliders (app/interfaceSettings.js) ----
-  window.UrielApp.interfaceSettings({ applyFont, applyScale, applySystemColors, effectiveMode, el, hslToHex, isPhoneApp, refreshCachedThemeColors, resizeCanvases, setSiteTheme, state, updateEngineWidthVar, updateThemeFromState });
+  window.UrielApp.interfaceSettings({ applyFont, applyScale, applySystemColors, el, isPhoneApp, refreshCachedThemeColors, resizeCanvases, state, updateEngineWidthVar });
 
   function syncBgVideoPlayback() {
     const v = /** @type {HTMLVideoElement} */ (document.querySelector('#custom-bg video'));
@@ -2068,7 +2061,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ---- the app window: media keys, the welcome's choices, compact layout, mini player (app/desktop.js) ----
   const desktopPart = /** @type {UrielDesktopPart} */ ({});
-  window.UrielApp.desktop({ handleMediaCommand, onBackgroundChanged, setSiteTheme, showToast, SITE_THEMES, state, Tf, Tm, updateCustomBg }, desktopPart);
+  window.UrielApp.desktop({ handleMediaCommand, hslToHex, onBackgroundChanged, setSiteTheme, showToast, SITE_THEMES, state, Tf, Tm, updateCustomBg, useColourTheme: themeCardsPart.useColourTheme }, desktopPart);
   const { toggleMiniWindow } = desktopPart;
 
   // ---- Settings → Interface → Language, the picker (app/language.js) ----
@@ -2724,14 +2717,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderFollowedArtists();
         if (state.currentView === 'artist') updateFollowButton();
       }
-      if (['uriel_theme_mode', 'uriel_theme_accent', 'uriel_theme_intensity', 'uriel_theme_brightness', 'uriel_palette_style', 'uriel_site_theme', 'uriel_custom_theme'].some(has)) {
-        state.siteTheme = localStorage.getItem('uriel_site_theme') ?? 'plain';
-        state.themeMode = localStorage.getItem('uriel_theme_mode') || 'dark';
+      if (['uriel_theme', 'uriel_my_themes', 'uriel_theme_mode', 'uriel_theme_accent'].some(has)) {
+        const id = localStorage.getItem('uriel_theme') || 'plain';
+        state.siteTheme = id === 'cover' ? '' : id;
+        state.themeMode = id === 'cover' ? 'auto' : id === 'system' ? (localStorage.getItem('uriel_theme_mode') === 'light' ? 'light' : 'dark') : 'dark';
         state.themeAccent = localStorage.getItem('uriel_theme_accent') || '#6750A4';
-        state.themeIntensity = parseInt(localStorage.getItem('uriel_theme_intensity') || '0', 10);
-        state.themeBrightness = parseInt(localStorage.getItem('uriel_theme_brightness') || '50', 10);
-        state.paletteStyle = localStorage.getItem('uriel_palette_style') || 'classic';
         updateThemeFromState();
+        if (themeCardsPart.syncCustomEditor) themeCardsPart.syncCustomEditor();
       }
       if (has('uriel_font')) {
         state.riffFont = localStorage.getItem('uriel_font') || 'google';

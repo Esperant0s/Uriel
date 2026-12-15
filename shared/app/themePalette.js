@@ -69,10 +69,13 @@ window.UrielApp.themePalette = function ({ getAdv, hexToRgb, hslToHex, mixHex, r
   ]);
 
   // The preset themes: Plain (the default), then the ones of Majd's website (Esperant0s.github.io, js/themes.js and
-  // style.css), with the same seven base colors, and Uriel's surfaces, text and accents are worked out from them. All of them are dark themes.
+  // style.css), with the same seven base colors, and Uriel's surfaces, text and accents are worked out from them.
+  // Light (2026-12) is the one light theme.
   const SITE_THEMES = [
     // the default (2026-12, Majd): plain grey surfaces, the colour only on the accent
     { id: 'plain', name: 'Plain', tag: 'Default', bg: '#121214', bg2: '#1E1F22', bg3: '#38393D', text: '#E6E6E8', accent: '#F5B83D', accent2: '#D9A441', pop: '#F5B83D' },
+    // light mode as a theme (2026-12): white panels on a pale grey, one blue accent
+    { id: 'light', name: 'Light', tag: 'Bright and clean', bg: '#F4F4F6', bg2: '#FFFFFF', bg3: '#E2E2E7', text: '#1C1B1F', accent: '#2F5FD0', accent2: '#5A7BC8', pop: '#C2366B' },
     { id: 'halloween', name: 'Halloween Glow', tag: 'Fall', bg: '#0A0A0A', bg2: '#1A121A', bg3: '#3D1A3D', text: '#F7EBDD', accent: '#FFB627', accent2: '#FF6700', pop: '#9B1D20' },
     { id: 'synthwave', name: 'Synthwave Night', tag: 'Neon', bg: '#240046', bg2: '#3C096C', bg3: '#7209B7', text: '#FCE7F3', accent: '#FFD60A', accent2: '#F72585', pop: '#B57BE8' },
     { id: 'luxury-gold', name: 'Luxury Gold', tag: 'Gold', bg: '#0B0B10', bg2: '#1A1A2E', bg3: '#16213E', text: '#F5E6C4', accent: '#C9A227', accent2: '#F5E6C4', pop: '#C9A227' },
@@ -87,51 +90,49 @@ window.UrielApp.themePalette = function ({ getAdv, hexToRgb, hslToHex, mixHex, r
     { id: 'cyberpunk', name: 'Cyberpunk Glow', tag: 'Neon · cyberpunk', bg: '#0D0221', bg2: '#190B34', bg3: '#3A0F6E', text: '#EAFBFF', accent: '#04FFE6', accent2: '#FB04EB', pop: '#A64DFF' },
     { id: 'noir-cinema', name: 'Noir Cinema', tag: 'Monochrome', bg: '#000000', bg2: '#1A1A1A', bg3: '#4D4D4D', text: '#F0E6D2', accent: '#F0E6D2', accent2: '#999999', pop: '#F0E6D2' }
   ];
-  // The Custom app theme: the same seven colors as a website theme, each picked by the person in Settings → Theme.
-  // Saved as JSON under uriel_custom_theme (so backups carry it); never picked yet, it starts from the Plain theme.
-  const CUSTOM_THEME_KEY = 'uriel_custom_theme';
-  /** @type {{ key: 'bg' | 'bg2' | 'bg3' | 'text' | 'accent' | 'accent2' | 'pop', label: string }[]} */
-  const CUSTOM_THEME_FIELDS = [
-    { key: 'bg', label: 'Background' },
-    { key: 'bg2', label: 'Panels' },
-    { key: 'bg3', label: 'Raised panels' },
-    { key: 'text', label: 'Text' },
-    { key: 'accent', label: 'Accent' },
-    { key: 'accent2', label: 'Second accent' },
-    { key: 'pop', label: 'Highlights' }
-  ];
-  const isHex = (/** @type {unknown} */ c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
-  function plainColors() {
-    const p = SITE_THEMES.find((t) => t.id === 'plain') || SITE_THEMES[0];
-    return { bg: p.bg, bg2: p.bg2, bg3: p.bg3, text: p.text, accent: p.accent, accent2: p.accent2, pop: p.pop };
+  // Your own themes (theme-core.js keeps them under uriel_my_themes) and the one being made in the theme maker,
+  // which paints the app while it's open without being saved yet
+  /** @type {UrielSiteTheme | null} */
+  let draft = null;
+  let draftFollows = false;
+  function setDraftTheme(/** @type {UrielSiteTheme | null} */ t, follows = false) { draft = t; draftFollows = follows; }
+  let mineRaw = '';
+  /** @type {UrielOwnTheme[]} */
+  let mineCache = [];
+  function myThemes() {
+    let raw = '';
+    try { raw = localStorage.getItem('uriel_my_themes') || ''; } catch (e) { raw = ''; }
+    if (raw !== mineRaw) {
+      mineRaw = raw;
+      mineCache = window.UrielThemeCore ? window.UrielThemeCore.readMine(() => raw) : [];
+    }
+    return mineCache;
   }
-  function hasCustomTheme() {
-    try { return !!localStorage.getItem(CUSTOM_THEME_KEY); } catch (e) { return false; }
+  // the colours of a theme by id: a ready-made one, one of yours, or the one in the maker
+  /** @returns {UrielSiteTheme | null} */
+  function themeColors(/** @type {string} */ id) {
+    if (id === '__draft') return draft;
+    const ready = SITE_THEMES.find((t) => t.id === id);
+    if (ready) return ready;
+    const mine = myThemes().find((t) => t.id === id);
+    return mine ? /** @type {UrielSiteTheme} */ ({ id: mine.id, name: mine.name, tag: '', ...mine.colors }) : null;
   }
-  /** @returns {UrielSiteTheme} */
-  function customTheme() {
-    /** @type {Record<string, unknown>} */
-    let saved = {};
-    try { saved = JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY) || '{}') || {}; } catch (e) { saved = {}; }
-    const colors = plainColors();
-    for (const { key } of CUSTOM_THEME_FIELDS) if (isHex(saved[key])) colors[key] = /** @type {string} */ (saved[key]).toUpperCase();
-    return { id: 'custom', name: 'Custom', tag: 'Your own colors', ...colors };
-  }
-  // keeps only the seven colors, and only real #rrggbb ones
-  function saveCustomTheme(/** @type {Partial<Record<string, string>>} */ colors) {
-    const cur = customTheme();
-    /** @type {Record<string, string>} */
-    const out = {};
-    for (const { key } of CUSTOM_THEME_FIELDS) out[key] = isHex(colors[key]) ? /** @type {string} */ (colors[key]).toUpperCase() : cur[key];
-    try { localStorage.setItem(CUSTOM_THEME_KEY, JSON.stringify(out)); } catch (e) {}
-  }
-  function resetCustomTheme() { saveCustomTheme(plainColors()); }
 
-  // the chosen website theme, while it applies: not in auto (cover colors) or light mode
+  // the theme in use has "Accent follows the song" on (only your own themes can)
+  function themeFollowsCover() {
+    if (state.siteTheme === '__draft') return !!draft && draftFollows;
+    const mine = myThemes().find((t) => t.id === state.siteTheme);
+    return !!mine && mine.followCover;
+  }
+
+  // the theme's colours while they apply: not for From the cover or System (both paint from one accent). A theme
+  // with "Accent follows the song" takes its accent from the cover (state.coverAccent, set by app/theme.js)
   function activeSiteTheme() {
-    if (!state.siteTheme || state.themeMode === 'auto' || state.themeMode === 'light') return null;
-    if (state.siteTheme === 'custom') return customTheme();
-    return SITE_THEMES.find((t) => t.id === state.siteTheme) || null;
+    if (!state.siteTheme || state.siteTheme === 'system' || state.themeMode === 'auto' || state.themeMode === 'light') return null;
+    const t = themeColors(state.siteTheme);
+    if (!t) return null;
+    if (state.coverAccent) return { ...t, accent: state.coverAccent, accentText: undefined };
+    return t;
   }
 
   // a website theme's colors over the generated palette: brightness 50% is the website as it is, lower is darker
@@ -326,6 +327,6 @@ window.UrielApp.themePalette = function ({ getAdv, hexToRgb, hslToHex, mixHex, r
   }
 
   /** @type {UrielThemePalettePart} */
-  const api = { PALETTE_STYLES, SITE_THEMES, CUSTOM_THEME_FIELDS, activeSiteTheme, customTheme, generateM3Palette, hasCustomTheme, resetCustomTheme, saveCustomTheme };
+  const api = { PALETTE_STYLES, SITE_THEMES, activeSiteTheme, generateM3Palette, myThemes, setDraftTheme, themeColors, themeFollowsCover };
   Object.assign(out, api);
 };

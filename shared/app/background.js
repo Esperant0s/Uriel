@@ -1,9 +1,9 @@
 // @ts-check
 // Settings → Background: your own picture or video behind the app, the song's cover as the background, the
-// mesh gradient and the palette style. Part of app.js, which calls this once as it starts.
+// mesh gradient. Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielBackgroundPart} out */
-window.UrielApp.background = function ({ applyFxClip, currentUiAlpha, getAdv, getTrackThumbUrl, PALETTE_STYLES, registerFx, setCoverBg, setUiAlphaViaSlider, showToast, state, syncBgVideoPlayback, Tm, updateThemeFromState }, out) {
+window.UrielApp.background = function ({ applyFxClip, currentUiAlpha, getAdv, getTrackThumbUrl, registerFx, setCoverBg, setUiAlphaViaSlider, showToast, state, syncBgVideoPlayback, Tm, updateThemeFromState }, out) {
   const btnChooseCustomBg = document.getElementById('btn-choose-custom-bg');
   const btnRemoveCustomBg = /** @type {HTMLButtonElement} */ (document.getElementById('btn-remove-custom-bg'));
   const sliderBgOpacity = /** @type {HTMLInputElement} */ (document.getElementById('slider-bg-opacity'));
@@ -218,42 +218,6 @@ window.UrielApp.background = function ({ applyFxClip, currentUiAlpha, getAdv, ge
   root.style.setProperty('--mesh-p2y', `${meshCfg.p2.y}%`);
   root.style.setProperty('--mesh-speed', meshCfg.speed > 0 ? `${(120 / (meshCfg.speed * 0.2 + 1)).toFixed(1)}s` : '0s');
   root.style.setProperty('--mesh-blur', `${meshCfg.blur}px`);
-
-  const paletteDropdown = document.getElementById('palette-style-dropdown');
-  const paletteTrigger = document.getElementById('palette-style-trigger');
-  const paletteLabel = document.getElementById('palette-style-trigger-label');
-  const paletteMenu = document.getElementById('palette-style-menu');
-  if (paletteDropdown && paletteTrigger && paletteMenu) {
-    const currentStyle = state.paletteStyle || 'classic';
-    const styleObj = PALETTE_STYLES[currentStyle] || PALETTE_STYLES.classic;
-    if (paletteLabel) paletteLabel.textContent = styleObj.label;
-    /** @type {NodeListOf<HTMLElement>} */ (paletteMenu.querySelectorAll('.m3-dropdown-option')).forEach((opt) => {
-      opt.classList.toggle('selected', opt.dataset.value === currentStyle);
-    });
-
-    paletteTrigger.addEventListener('click', (e) => {
-      e.stopPropagation();
-      paletteDropdown.classList.toggle('open');
-    });
-
-    /** @type {NodeListOf<HTMLElement>} */ (paletteMenu.querySelectorAll('.m3-dropdown-option')).forEach((opt) => {
-      opt.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const val = opt.dataset.value;
-        state.paletteStyle = val;
-        localStorage.setItem('uriel_palette_style', state.paletteStyle);
-        if (paletteLabel) paletteLabel.textContent = opt.textContent;
-        paletteMenu.querySelectorAll('.m3-dropdown-option').forEach(o => o.classList.remove('selected'));
-        opt.classList.add('selected');
-        paletteDropdown.classList.remove('open');
-        updateThemeFromState();
-      });
-    });
-
-    document.addEventListener('click', () => {
-      paletteDropdown.classList.remove('open');
-    });
-  }
 
   /** @type {UrielBackgroundPart} */
   const api = { updateCustomBg, onBackgroundChanged };
