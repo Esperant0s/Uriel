@@ -1,0 +1,98 @@
+/* performance mode, cover and progress options. File 31 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+body.perf .tv-karaoke .lyric-line {
+  filter: none !important;
+}
+
+.home-ambient,
+.hero-fx,
+#cover-bg,
+#bg-mesh-a,
+#bg-mesh-b {
+  transition: opacity 500ms ease;
+}
+
+.fx-hidden {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transition: opacity 500ms ease, visibility 0s linear 500ms !important;
+}
+
+@keyframes fxFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.content-view.active .hero-fx,
+.content-view.active .home-ambient,
+.content-view.active .artist-hero-backdrop,
+.content-view.active .artist-backdrop-fx {
+  animation: fxFadeIn 500ms ease both;
+}
+
+body.perf .home-ambient,
+body.perf .hero-fx,
+body.perf #cover-bg,
+body.perf #bg-mesh-a,
+body.perf #bg-mesh-b,
+body.perf .fx-hidden,
+body.perf .content-view.active .hero-fx,
+body.perf .content-view.active .home-ambient,
+body.perf .content-view.active .artist-hero-backdrop,
+body.perf .content-view.active .artist-backdrop-fx {
+  transition: none !important;
+  animation: none !important;
+}
+
+#rail-drawer {
+  opacity: 0;
+  transform: translateX(-14px) scale(.98);
+  transform-origin: left center;
+  transition: opacity 180ms ease, transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+#rail-drawer.open {
+  opacity: 1;
+  transform: none;
+}
+#rail-drawer.open .rail-drawer-section:not(.section-switching-out) > * {
+  opacity: 1;
+  transform: none;
+}
+body.perf #rail-drawer {
+  transition: none !important;
+}
+
+body.no-knob .scrubber-knob,
+body.no-knob .seek-knob,
+body.no-knob .progress-knob,
+body.no-knob .scrubber-thumb,
+body.no-knob .wavy-knob,
+body.no-knob .wavy-thumb {
+  display: none !important;
+  opacity: 0 !important;
+  width: 0 !important;
+}
+
+body.no-knob .wavy-fill,
+body.no-knob .wavy-track {
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+}
+
+body.no-progress-bg .scrubber-track,
+body.no-progress-bg .wavy-track,
+body.no-progress-bg .progress-track,
+body.no-progress-bg .scrubber-rail {
+  background: transparent !important;
+}
+
+.ct-actions { display: flex; gap: 8px; }
+.plugins-warn { color: var(--md-sys-color-error); }
+
+.m3c-wrap { position: relative; width: 72px; height: 72px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: visible !important; }
+.m3c-wrap > img { width: 100%; height: 100%; border-radius: 12px; object-fit: cover; }
+.m3c-canvas { display: none; position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; transform: translate(-50%, -50%); pointer-events: none; }
+body.m3-cover-on .m3c-wrap > img { visibility: hidden; }
+body.m3-cover-on .m3c-canvas { display: block; }
+body.m3-cover-on .artwork-wrapper { overflow: visible !important; background: transparent !important; }
+body.m3-cover-on .artwork-fallback { display: none !important; }

@@ -1,0 +1,117 @@
+/* compact rail and slide-over drawer, queue tab, logo. File 34 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+/* ---- Uriel layout: compact rail + slide-over drawer ---- */
+
+@property --np-c1 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --np-c2 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+
+/* Drawer: overlays the content instead of taking a column */
+.app-layout { position: relative; }
+#right-panel {
+  position: absolute !important;
+  top: 0; right: 16px; bottom: 0;
+  width: 380px !important;
+  min-width: 0 !important;
+  max-width: calc(100% - 120px) !important;
+  padding: 16px 20px 20px !important;
+  gap: 16px !important;
+  z-index: 60;
+  overflow: hidden !important;
+  /* over the content, so it stays solid even when the UI opacity is low */
+  background: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  transform: none;
+  opacity: 1;
+  transition: transform var(--transition-m3), opacity 250ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 0s !important;
+}
+#right-panel.hidden {
+  transform: translateX(calc(100% + 32px)) !important;
+  opacity: 0 !important;
+  visibility: hidden;
+  pointer-events: none !important;
+  transition: transform 280ms cubic-bezier(0.3, 0, 1, 1), opacity 200ms cubic-bezier(0.3, 0, 1, 1), visibility 0s linear 280ms !important;
+}
+.drawer-tabs { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.drawer-tab {
+  background: transparent; border: none; border-radius: var(--md-shape-corner-full);
+  padding: 7px 14px; color: var(--md-sys-color-on-surface-variant);
+  font-size: calc(13px * var(--font-scale, 1)); font-weight: 500;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.drawer-tab:hover { background: var(--md-sys-color-surface-container-high); }
+.drawer-tab.active { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); font-weight: 700; }
+.drawer-tabs #btn-close-right-panel { margin-left: auto; }
+.drawer-pane { display: flex; flex-direction: column; gap: 16px; min-height: 0; flex: 1; }
+.drawer-pane.hidden { display: none !important; }
+#drawer-now { overflow: hidden; }
+/* the heading and Clear stay put and only the songs under them scroll (the whole pane used to scroll, and they
+   went off the top). The list's rows reach 8px past each side (margin below); that room is the scroller's own
+   padding. Set alone, overflow-y: auto made overflow-x auto too, and those 8px became a sideways scrollbar */
+#drawer-queue { gap: 8px; }
+.drawer-queue-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-inline: 8px; margin-inline: -8px; }
+.drawer-queue-head { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.drawer-queue-title { font-weight: 700; font-size: calc(14px * var(--font-scale, 1)); }
+#drawer-queue .tracks-list { margin: 0 -8px; }
+#drawer-queue .track-row { padding: 8px 10px; gap: 12px; }
+#drawer-queue .track-row-index { display: none; }
+#drawer-queue .track-row-thumb { width: 40px; height: 40px; }
+/* songs before the one playing have already had their turn */
+#drawer-queue .track-row.queue-played { opacity: 0.5; }
+#drawer-queue .track-row.queue-played:hover, #drawer-queue .track-row.queue-played:focus-visible { opacity: 1; }
+
+/* Player bar: give the track title room */
+.playbar { grid-template-columns: minmax(280px, 1fr) minmax(320px, 600px) minmax(280px, 1fr) !important; }
+/* ...but those minimums add up to more than a narrow window (880px + padding): below 1000px the right side, the
+   volume with it, ran off the edge. The sides may shrink there, and the right side's controls draw closer. */
+@media (max-width: 1000px) and (min-width: 601px) {
+  .playbar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important; }
+  .playbar-right { gap: 4px; padding-right: 12px; min-width: 0; }
+  .playbar-right #visualizer-container { display: none; }
+  .playbar-right .volume-slider-wrapper, .playbar-right #volume-slider { width: 56px; min-width: 56px; }
+}
+#btn-toggle-queue { position: relative; }
+.playbar-left .track-meta { flex: 0 1 auto !important; max-width: 220px; }
+.playbar-badge {
+  display: none;
+  position: absolute; top: -2px; right: -2px;
+  font-size: 9px; font-weight: 700; line-height: 1.4;
+  padding: 0 5px; min-width: 15px; text-align: center;
+  background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary);
+  border-radius: var(--md-shape-corner-full);
+  pointer-events: none;
+}
+
+/* Custom background: never animate or decode while nobody can see it */
+body.perf #custom-bg { display: none !important; }
+body.hidden-window #custom-bg img { display: none !important; }
+
+/* Glass UI: frost the see-through panels. Beats the "Blur effects off" rule on purpose,
+   since this is its own opt-in; performance mode still turns it off. */
+body.glass:not(.perf) :is(.sidebar, .main-content, #right-panel, .playbar, .search-box) {
+  -webkit-backdrop-filter: blur(var(--glass-blur, 16px)) saturate(1.25) !important;
+  backdrop-filter: blur(var(--glass-blur, 16px)) saturate(1.25) !important;
+}
+body.glass:not(.perf) :is(.sidebar, .main-content, #right-panel, .playbar) {
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface-solid, #fff) 8%, transparent);
+}
+
+/* ---- Uriel logo: centred in the title bar like Riff's, the name only in the mini player ---- */
+body:not(.mini) .titlebar .app-logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+body:not(.mini) .titlebar .logo-text { display: none; }
+.logo-star path { transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes sparkleMain { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(45deg) scale(0.78); } 100% { transform: rotate(90deg) scale(1); } }
+@keyframes sparkleBlink { 0%, 100% { transform: scale(1); opacity: 1; } 45% { transform: scale(0.25); opacity: 0.35; } 62% { transform: scale(1.15); opacity: 1; } }
+.logo-star.dancing .s1 { animation: sparkleMain 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+.logo-star.dancing .s2 { animation: sparkleBlink 1.3s ease-in-out infinite -0.4s; }
+.logo-star { width: 18px; height: 18px; fill: var(--md-sys-color-primary); flex-shrink: 0; overflow: visible; }
+:is(body.perf, body.hidden-window) .logo-star path { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .logo-star path { animation: none !important; } }
+
+/* Karaoke backdrop: the cover-art fallback was blurred + 50% brightness + a 55-75% black overlay = black */
+.tv-bg.fallback { filter: blur(48px) saturate(1.5) brightness(0.9) !important; transform: scale(1.3) !important; }
+.tv-bg.fallback::after { background: linear-gradient(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.45)) !important; }
+
+/* Animated background + glass: background is blurred once instead (see updateCustomBg) */
+body.glass.glass-lite :is(.sidebar, .main-content, #right-panel, .playbar, .search-box) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}

@@ -1,0 +1,38 @@
+/* page layout and key caps. File 19 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+.app-layout {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: calc(100% - 40px - 64px - var(--playbar-space, 120px)) !important;
+  max-height: calc(100vh - 40px - 64px - var(--playbar-space, 120px)) !important;
+  margin-bottom: var(--playbar-space, 120px) !important;
+  box-sizing: border-box !important;
+}
+#main-content,
+.main-content {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  box-sizing: border-box !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding-bottom: 24px !important;
+}
+.content-view,
+#view-playlist-detail,
+#view-favorites,
+.favorites-view {
+  box-sizing: border-box !important;
+}
+/* clip, not hidden: overflow-x: hidden also turns overflow-y into auto, which made these pages scrollers inside the
+   main scroller, and a second scrollbar showed up at the end of every playlist */
+#view-playlist-detail,
+#view-favorites {
+  overflow-x: clip;
+}
+
+.keycap { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; padding: 0 12px 4px; box-sizing: border-box; border-radius: 9px; background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, var(--md-sys-color-surface-container-lowest)); color: var(--md-sys-color-on-surface); font: 600 13px/1 var(--font-family, inherit); letter-spacing: .02em; user-select: none; }
+.keycap::before { content: ''; position: absolute; z-index: -1; inset: 2px 2px 6px 2px; border-radius: 7px; background: color-mix(in srgb, var(--md-sys-color-on-surface) 16%, var(--md-sys-color-surface-container-high)); border-top: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface) 22%, transparent); transition: inset .08s ease; }
+.keycap:active::before { inset: 5px 2px 3px 2px; }
+.keycap.wide { min-width: 72px; }
+.keycap svg { width: 16px; height: 16px; }

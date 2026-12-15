@@ -1,0 +1,35 @@
+/* lyrics lines, right-panel header, dropdown search. File 26 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+.lyrics-container { position: relative; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%); scroll-behavior: auto; scrollbar-width: none; }
+.lyrics-container::-webkit-scrollbar { display: none; }
+.lyric-line { line-height: 1.45; padding-block: 8px; overflow: visible; transform-origin: left center; }
+.lyric-line .lyric-word { padding-block: 0.1em; }
+
+.lyric-line.rtl { direction: rtl; text-align: right; transform-origin: right center; }
+.lyric-line.rtl .lyric-word { margin-right: 0; margin-left: 4px; }
+.lyric-line.rtl.gradient-line .lyric-fill { --lyric-sweep: 270deg; }
+
+.lyric-line.gradient-line .lyric-fill {
+  --k: 0;
+  background-image: linear-gradient(var(--lyric-sweep, 90deg), var(--lyric-sung, var(--md-sys-color-on-surface)) calc(var(--k) * (100% + var(--lyric-fw, 2%)) - var(--lyric-fw, 2%)), var(--lyric-unsung, color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent)) calc(var(--k) * (100% + var(--lyric-fw, 2%))));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  -webkit-box-decoration-break: slice;
+  box-decoration-break: slice;
+  padding-block: 0.14em;
+}
+
+.right-panel-header { min-height: 0; padding: 4px 6px 0; margin-bottom: -4px; }
+.right-panel-header-actions { gap: 6px; }
+#btn-close-right-panel { width: 26px !important; height: 26px !important; min-width: 0 !important; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; opacity: 0.5 !important; background: color-mix(in srgb, var(--md-sys-color-surface-container-highest) 55%, transparent) !important; background-image: none !important; transition: opacity 0.2s ease, background-color 0.2s ease; }
+#btn-close-right-panel svg { width: 13px; height: 13px; }
+#btn-lyrics-mode.lyrics-mode-btn { height: 26px; padding: 0 10px; display: inline-flex; align-items: center; font-size: calc(10.5px * var(--font-scale, 1)); opacity: 0.5 !important; background: color-mix(in srgb, var(--md-sys-color-surface-container-highest) 55%, transparent) !important; background-image: none !important; transition: opacity 0.2s ease, background-color 0.2s ease; }
+#btn-close-right-panel:hover, #btn-lyrics-mode.lyrics-mode-btn:hover, #btn-close-right-panel:focus-visible, #btn-lyrics-mode.lyrics-mode-btn:focus-visible { opacity: 1 !important; }
+
+#tr-lang-menu { max-height: 280px; display: flex; flex-direction: column; overflow: hidden; }
+.m3-dropdown-search-wrap { padding: 6px 8px; position: sticky; top: 0; background: var(--md-sys-color-surface-container-high-solid, #28292C); z-index: 2; border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 30%, transparent); box-sizing: border-box; }
+.m3-dropdown-search { width: 100%; box-sizing: border-box; padding: 7px 10px; border-radius: var(--md-shape-corner-s, 8px); border: none !important; outline: none !important; box-shadow: none !important; background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); font-size: calc(12px * var(--font-scale, 1)); }
+.m3-dropdown-search:focus, .m3-dropdown-search:focus-visible { outline: none !important; border: none !important; box-shadow: none !important; background: var(--md-sys-color-surface-container-highest); }
+.m3-dropdown-list { overflow-y: auto; max-height: 230px; flex: 1; scrollbar-width: none; -ms-overflow-style: none; }
+.m3-dropdown-list::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }

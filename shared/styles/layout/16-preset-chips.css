@@ -1,0 +1,94 @@
+/* font scale, rail buttons, preset chips. File 16 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+.rail-icon-btn.active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+.rail-icon-btn.active:hover {
+  background: var(--md-sys-color-secondary-container);
+  filter: brightness(0.95);
+}
+
+.preset-chip {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  white-space: nowrap;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.preset-chip:has(.preset-actions) {
+  padding-right: 2px;
+}
+
+.preset-chip::after {
+  display: none !important;
+}
+
+.preset-name-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(11px * var(--font-scale, 1));
+}
+
+.preset-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  position: relative;
+  z-index: 2;
+}
+
+.preset-btn-action,
+.btn-rename-p,
+.btn-delete-p {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: currentColor;
+  border-radius: 50%;
+  cursor: pointer;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+  transition: background-color var(--transition-m3), transform 0.15s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.preset-btn-action::after,
+.btn-rename-p::after,
+.btn-delete-p::after {
+  display: none !important;
+}
+
+.preset-btn-action svg,
+.btn-rename-p svg,
+.btn-delete-p svg {
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+
+.preset-btn-action:hover,
+.btn-rename-p:hover,
+.btn-delete-p:hover {
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.preset-btn-action:active,
+.btn-rename-p:active,
+.btn-delete-p:active {
+  transform: scale(0.92) !important;
+}

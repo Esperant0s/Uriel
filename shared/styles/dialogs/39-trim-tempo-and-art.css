@@ -1,0 +1,60 @@
+/* download modes and trim, tempo presets, song audio, cover picker, local add. File 39 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+/* Download dialog: "Trim best part" */
+.dl-mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 999px; background: var(--md-sys-color-surface-container); margin-bottom: 14px; }
+.dl-mode-tab { height: 36px; border: none; border-radius: 999px; background: transparent; color: var(--md-sys-color-on-surface-variant); font-size: calc(13px * var(--font-scale, 1)); font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: background-color 160ms ease, color 160ms ease; }
+.dl-mode-tab.active { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.dl-mode-tab.active .uriel-beta-badge { background: var(--md-sys-color-on-primary); color: var(--md-sys-color-primary); }
+#download-modal.batch-mode .dl-mode-tabs { display: none; }
+/* the dialog card lays its parts out as a column with gaps; the download pane keeps that for its own parts */
+#dl-pane-download:not(.hidden) { display: flex; flex-direction: column; gap: 16px; }
+.download-modal-card .dl-mode-tabs { margin-bottom: 0; }
+.capcut-trim-box { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.capcut-time-readout { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cc-time-pill { display: flex; flex-direction: column; align-items: center; padding: 8px 10px; border-radius: 14px; background: var(--md-sys-color-surface-container); }
+.cc-time-pill.active { background: color-mix(in srgb, var(--md-sys-color-primary) 16%, var(--md-sys-color-surface-container)); }
+.cc-time-lbl { font-size: 11px; color: var(--md-sys-color-outline); text-transform: uppercase; letter-spacing: 0.04em; }
+.cc-time-pill strong { font-size: 15px; font-weight: 700; color: var(--md-sys-color-on-surface); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.capcut-wave-stage { position: relative; width: 100%; height: 92px; margin-top: 18px; border-radius: 16px; background: var(--md-sys-color-surface-container-lowest-solid, #111215); overflow: visible; user-select: none; touch-action: none; cursor: pointer; }
+#capcut-wave-canvas { width: 100%; height: 100%; display: block; border-radius: 16px; }
+.cc-mask { position: absolute; top: 0; bottom: 0; background: rgba(0, 0, 0, 0.62); pointer-events: none; z-index: 2; }
+.cc-mask-left { left: 0; border-radius: 16px 0 0 16px; }
+.cc-mask-right { right: 0; border-radius: 0 16px 16px 0; }
+.cc-selection-box { position: absolute; top: 0; bottom: 0; border-top: 3px solid var(--md-sys-color-primary); border-bottom: 3px solid var(--md-sys-color-primary); pointer-events: none; z-index: 3; box-sizing: border-box; }
+.cc-handle { position: absolute; top: -3px; bottom: -3px; width: 18px; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); display: flex; align-items: center; justify-content: center; cursor: ew-resize; pointer-events: auto; z-index: 4; touch-action: none; }
+.cc-handle::before { content: ''; position: absolute; inset: 0 -10px; }
+.cc-handle-left { left: -9px; border-radius: 10px 4px 4px 10px; }
+.cc-handle-right { right: -9px; border-radius: 4px 10px 10px 4px; }
+.cc-grip { width: 2px; height: 22px; border-radius: 2px; background: var(--md-sys-color-on-primary); box-shadow: 4px 0 0 var(--md-sys-color-on-primary), -4px 0 0 var(--md-sys-color-on-primary); opacity: 0.85; }
+.cc-float-time { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); padding: 3px 8px; border-radius: 8px; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 120ms ease; }
+.cc-handle.dragging .cc-float-time, .cc-handle:hover .cc-float-time { opacity: 1; }
+.cc-playhead { position: absolute; top: 4px; bottom: 4px; left: 0; width: 2px; background: #ffffff; border-radius: 2px; pointer-events: none; z-index: 3; opacity: 0.9; }
+.capcut-trim-hint { font-size: 12px; color: var(--md-sys-color-outline); line-height: 1.4; text-align: center; }
+body.perf .dl-mode-tab, body.perf .cc-float-time { transition: none !important; }
+@supports not (color: color-mix(in srgb, red 50%, transparent)) {
+  .cc-time-pill.active { background: var(--md-sys-color-surface-container-high); }
+  body[data-icon-pack="solar"] :is(.sidebar, .playbar) svg[stroke="currentColor"] { fill: none !important; }
+}
+
+/* Audio → Tempo: speed & pitch presets, per-track switches (#11) */
+.tempo-preset-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.tempo-preset-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-size: calc(13px * var(--font-scale, 1)); }
+.tempo-preset-del { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; font-size: 14px; line-height: 1; opacity: 0.7; }
+.tempo-preset-del:hover { opacity: 1; background: var(--md-sys-color-surface-container-highest); }
+.tempo-preset-save { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+.tempo-preset-name { flex: 1; min-width: 0; padding: 8px 14px; border-radius: var(--md-shape-corner-full); border: 1px solid var(--md-sys-color-outline-variant); background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); font: inherit; font-size: calc(13px * var(--font-scale, 1)); }
+.tempo-preset-save .chip-btn { flex: none; padding: 8px 14px; font-size: calc(13px * var(--font-scale, 1)); }
+.track-audio-hint { font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline); }
+.track-audio-item.is-disabled .effect-switch-btn { opacity: 0.45; cursor: default; }
+
+/* Track art: cover picker (#18) */
+.track-art-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; max-height: 240px; overflow-y: auto; }
+.track-art-picker-grid[hidden] { display: none; }
+.track-art-choice { position: relative; aspect-ratio: 1; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: var(--md-sys-color-surface-container-high); cursor: pointer; }
+.track-art-choice img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.track-art-choice.selected { border-color: var(--md-sys-color-primary); }
+.track-art-choice-src { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 4px; font-size: 10px; line-height: 1.2; color: #fff; background: linear-gradient(transparent, rgba(0, 0, 0, 0.7)); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Local: Add folder beside Add files */
+.local-add-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.local-add-actions .btn-outline-pill { display: inline-flex; align-items: center; gap: 6px; }
+.local-add-actions [hidden] { display: none !important; }

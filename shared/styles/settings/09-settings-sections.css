@@ -1,0 +1,43 @@
+/* Settings sections and the light/dark switch. File 9 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+.settings-view {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px 32px;
+  overflow: visible;
+}
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.settings-section-title {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.7;
+  text-transform: none;
+  letter-spacing: 0.5px;
+}
+
+.theme-mode-toggle {
+  display: flex;
+  background: var(--md-sys-color-surface-container);
+  border-radius: var(--md-shape-corner-full);
+  padding: 4px;
+  gap: 4px;
+}
+.theme-mode-btn, .fps-cap-btn {
+  background: transparent;
+  border: none;
+  color: var(--md-sys-color-on-surface-variant);
+  padding: 6px 16px;
+  border-radius: var(--md-shape-corner-full);
+  font-size: calc(12px * var(--font-scale, 1));
+  font-weight: 500;
+}
+.theme-mode-btn.active, .fps-cap-btn.active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-weight: 700;
+}
