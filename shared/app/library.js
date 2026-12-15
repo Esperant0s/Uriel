@@ -4,6 +4,8 @@
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielLibraryPart} out */
 window.UrielApp.library = function ({ showRecommendations, artistPlays, checkOffline, el, getTrackCanonicalId, isFavoriteSong, isPhoneApp, matchesTrackQuery, renderArtistsTab, renderPlaylistsList, renderSavedAlbums, renderTracks, saveLibrary, scheduleQueueSave, showToast, showUndoToast, offlineState, state, Tm, tokenUrl }, out) {
+  // the queue list is on screen: its tab, or under the cover in docked Now playing (panelDrawer.js)
+  const queueListShown = () => { const q = document.getElementById('drawer-queue'); return !!q && !q.classList.contains('hidden'); };
   function toggleFavoriteTrack(/** @type {UrielTrack} */ track) {
     if (!track) return;
     const exists = isFavoriteSong(track);
@@ -245,7 +247,7 @@ window.UrielApp.library = function ({ showRecommendations, artistPlays, checkOff
     if (el.queueCount) { el.queueCount.textContent = String(state.queue.length); el.queueCount.style.display = state.queue.length ? 'inline-block' : 'none'; }
     scheduleQueueSave();
     // an open queue list kept showing the old order after Play next / Add to queue
-    if (!queueRerender && (state.currentView === 'queue' || (state.isRightPanelOpen && state.drawerTab === 'queue'))) {
+    if (!queueRerender && (state.currentView === 'queue' || (state.isRightPanelOpen && queueListShown()))) {
       queueRerender = requestAnimationFrame(() => {
         queueRerender = 0;
         const list = /** @type {HTMLElement} */ (el.queueTracksList);
