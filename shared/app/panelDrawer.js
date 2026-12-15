@@ -3,31 +3,39 @@
 // edge to make it wider. Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielPanelDrawerPart} out */
-window.UrielApp.panelDrawer = function ({ el, renderQueueView, resizeCanvases, startVisualizers, state, viz }, out) {
+window.UrielApp.panelDrawer = function ({ el, isPhoneApp, renderQueueView, resizeCanvases, startVisualizers, state, viz }, out) {
   const btnToggleQueue = document.getElementById('btn-toggle-queue');
   const drawerTabs = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.drawer-tab'));
+  // Docked (wide computer windows, below) Now playing shows the cover with Up next under it; the lyrics button
+  // swaps Up next for the lyrics ('lyrics', docked only) and the queue button shows the whole queue.
   function syncDrawerUI() {
     const open = state.isRightPanelOpen;
+    const dock = docked();
+    if (!dock && state.drawerTab === 'lyrics') state.drawerTab = 'now';
+    const tab = state.drawerTab;
     if (open && !viz.animationFrameId) { viz.hasDrawnPausedFrame = false; startVisualizers(); }
-    if (el.rightPanel) el.rightPanel.classList.toggle('hidden', !open);
+    if (el.rightPanel) {
+      el.rightPanel.classList.toggle('hidden', !open);
+      ['now', 'lyrics', 'queue'].forEach((m) => /** @type {HTMLElement} */ (el.rightPanel).classList.toggle('np-mode-' + m, dock && tab === m));
+    }
     drawerTabs.forEach((t) => {
-      const on = t.dataset.drawerTab === state.drawerTab;
+      const on = t.dataset.drawerTab === (tab === 'lyrics' ? 'now' : tab);
       t.classList.toggle('active', on);
       t.setAttribute('aria-pressed', String(on));
     });
     const now = document.getElementById('drawer-now');
     const queue = document.getElementById('drawer-queue');
-    if (now) now.classList.toggle('hidden', state.drawerTab !== 'now');
-    if (queue) queue.classList.toggle('hidden', state.drawerTab !== 'queue');
-    if (el.btnToggleLyricsPanel) el.btnToggleLyricsPanel.classList.toggle('active', open && state.drawerTab === 'now');
-    if (btnToggleQueue) btnToggleQueue.classList.toggle('active', open && state.drawerTab === 'queue');
+    if (now) now.classList.toggle('hidden', dock ? tab === 'queue' : tab !== 'now');
+    if (queue) queue.classList.toggle('hidden', dock ? tab === 'lyrics' : tab !== 'queue');
+    if (el.btnToggleLyricsPanel) el.btnToggleLyricsPanel.classList.toggle('active', open && tab === (dock ? 'lyrics' : 'now'));
+    if (btnToggleQueue) btnToggleQueue.classList.toggle('active', open && tab === 'queue');
   }
   function openPanelDrawer(/** @type {string} */ tab) {
     state.drawerTab = tab || state.drawerTab;
     state.isRightPanelOpen = true;
     syncDrawerUI();
     // drawn once the pane shows: while hidden it has no height, and the list drew only its first rows
-    if (state.drawerTab === 'queue') { renderQueueView(); showPlayingInQueue(); }
+    if (state.drawerTab === 'queue' || (docked() && state.drawerTab === 'now')) { renderQueueView(); showPlayingInQueue(); }
     setTimeout(resizeCanvases, 150);
   }
   // the queue opens on the song playing (the one before it just above), not on songs that played long ago
@@ -42,15 +50,24 @@ window.UrielApp.panelDrawer = function ({ el, renderQueueView, resizeCanvases, s
     state.isRightPanelOpen = false;
     syncDrawerUI();
   }
+  // Wide computer windows keep Now playing docked beside the page (desktop.css), open unless it was closed there
+  const DOCK_KEY = 'uriel_panel_docked_open';
+  const wide = window.matchMedia('(min-width: 1280px)');
+  const docked = () => !isPhoneApp && wide.matches && !document.body.classList.contains('mini');
+  const rememberDock = () => { if (docked()) { try { localStorage.setItem(DOCK_KEY, state.isRightPanelOpen ? '1' : '0'); } catch (e) {} } };
+  if (docked()) { try { state.isRightPanelOpen = localStorage.getItem(DOCK_KEY) !== '0'; } catch (e) { state.isRightPanelOpen = true; } }
   function togglePanelDrawer(/** @type {string} */ tab) {
     if (state.isRightPanelOpen && state.drawerTab === tab) closePanelDrawer(); else openPanelDrawer(tab);
   }
-  if (el.btnToggleLyricsPanel) el.btnToggleLyricsPanel.addEventListener('click', () => togglePanelDrawer('now'));
-  if (btnToggleQueue) btnToggleQueue.addEventListener('click', () => togglePanelDrawer('queue'));
-  if (el.btnCloseRightPanel) el.btnCloseRightPanel.addEventListener('click', closePanelDrawer);
+  // docked, the panel stays open: these buttons switch it between lyrics or the queue and the cover with Up next
+  const dockToggle = (/** @type {string} */ tab) => { if (state.isRightPanelOpen && state.drawerTab === tab) openPanelDrawer('now'); else openPanelDrawer(tab); };
+  if (el.btnToggleLyricsPanel) el.btnToggleLyricsPanel.addEventListener('click', () => { if (docked()) dockToggle('lyrics'); else togglePanelDrawer('now'); rememberDock(); });
+  if (btnToggleQueue) btnToggleQueue.addEventListener('click', () => { if (docked()) dockToggle('queue'); else togglePanelDrawer('queue'); rememberDock(); });
+  wide.addEventListener('change', () => { syncDrawerUI(); if (docked() && state.isRightPanelOpen && state.drawerTab === 'now') renderQueueView(); });
+  if (el.btnCloseRightPanel) el.btnCloseRightPanel.addEventListener('click', () => { closePanelDrawer(); rememberDock(); });
   drawerTabs.forEach((t) => t.addEventListener('click', () => openPanelDrawer(t.dataset.drawerTab || '')));
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && state.isRightPanelOpen && !document.querySelector('.modal-backdrop:not(.hidden)')) closePanelDrawer();
+    if (e.key === 'Escape' && state.isRightPanelOpen && !docked() && !document.querySelector('.modal-backdrop:not(.hidden)')) closePanelDrawer();
   });
   syncDrawerUI();
 

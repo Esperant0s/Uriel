@@ -501,7 +501,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     themeAccent: localStorage.getItem('uriel_theme_accent') || '#6750A4',
     themeIntensity: parseInt(localStorage.getItem('uriel_theme_intensity') || '0'),
     // one of SITE_THEMES ('' = none: the palette comes from the accent alone). Never chosen yet: Halloween Glow
-    siteTheme: localStorage.getItem('uriel_site_theme') ?? 'halloween',
+    siteTheme: localStorage.getItem('uriel_site_theme') ?? 'plain',
     themeBrightness: parseInt(localStorage.getItem('uriel_theme_brightness') || '50'),
     trEnabled: localStorage.getItem('uriel_tr_enabled') === 'true',
     trLang: localStorage.getItem('uriel_tr_lang') || 'en',
@@ -1804,7 +1804,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   // the Library tab's part, filled in once navigation is set up (see app/libraryTab.js)
   const libraryTabPart = /** @type {UrielLibraryTabPart} */ ({});
   function likedMoves() { return libraryTabPart.likedMoves ? libraryTabPart.likedMoves() : false; }
-  function markLibraryChips(/** @type {string} */ view) { if (libraryTabPart.markChips) libraryTabPart.markChips(view); }
+  // after every page switch: the Library chips, and the sidebar's row of the page on screen
+  function markLibraryChips(/** @type {string} */ view) {
+    if (libraryTabPart.markChips) libraryTabPart.markChips(view);
+    if (playlistsPart.markSidebarPlaylist) playlistsPart.markSidebarPlaylist();
+  }
 
   // ---- playlists: the list, a playlist's page and the playlist dialogs (app/playlists.js) ----
   const playlistsPart = /** @type {UrielPlaylistsPart} */ ({});
@@ -1881,7 +1885,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---- the slide-over drawer: Now playing and Queue (app/panelDrawer.js) ----
   const panelDrawerPart = /** @type {UrielPanelDrawerPart} */ ({});
   function openPanelDrawer(/** @type {string} */ tab) { return panelDrawerPart.openPanelDrawer(tab); }
-  window.UrielApp.panelDrawer({ el, renderQueueView, resizeCanvases, startVisualizers, state, viz }, panelDrawerPart);
+  window.UrielApp.panelDrawer({ el, isPhoneApp, renderQueueView, resizeCanvases, startVisualizers, state, viz }, panelDrawerPart);
   const { showPlayingInQueue } = panelDrawerPart;
 
   if (el.searchInput) {
@@ -2718,7 +2722,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (state.currentView === 'artist') updateFollowButton();
       }
       if (['uriel_theme_mode', 'uriel_theme_accent', 'uriel_theme_intensity', 'uriel_theme_brightness', 'uriel_palette_style', 'uriel_site_theme'].some(has)) {
-        state.siteTheme = localStorage.getItem('uriel_site_theme') ?? 'halloween';
+        state.siteTheme = localStorage.getItem('uriel_site_theme') ?? 'plain';
         state.themeMode = localStorage.getItem('uriel_theme_mode') || 'dark';
         state.themeAccent = localStorage.getItem('uriel_theme_accent') || '#6750A4';
         state.themeIntensity = parseInt(localStorage.getItem('uriel_theme_intensity') || '0', 10);
