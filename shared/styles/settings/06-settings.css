@@ -40,6 +40,12 @@
   font-size: calc(11px * var(--font-scale, 1));
   color: var(--md-sys-color-outline);
 }
+/* why a colour setting is greyed out (app/theme.js syncPaletteOnlyRows) */
+.setting-why {
+  font-size: calc(12px * var(--font-scale, 1));
+  color: var(--md-sys-color-on-surface-variant);
+}
+.setting-why[hidden] { display: none; }
 
 .hq-enhancer-card {
   display: flex;

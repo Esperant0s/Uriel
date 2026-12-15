@@ -412,6 +412,26 @@ window.UrielApp.theme = function ({ activeSiteTheme, coverAnalysisCache, current
     }
   }
 
+  // Palette style and "Apply intensity to background" only shape the palette made from your own accent color.
+  // Under an app theme (Plain is the default) or at gray intensity they changed nothing, so they're greyed out
+  // there, with a line saying why.
+  function syncPaletteOnlyRows(/** @type {boolean} */ siteOn, /** @type {boolean} */ gray) {
+    /** @type {[string, boolean][]} */
+    const rows = [['setting-palette-style', siteOn || gray], ['setting-intensity-bg-row', siteOn]];
+    for (const [id, off] of rows) {
+      const row = document.getElementById(id);
+      if (!row) continue;
+      row.classList.toggle('is-disabled', off);
+      row.inert = off;
+    }
+    /** @type {[string, boolean][]} */
+    const notes = [['palette-style-why-theme', siteOn], ['palette-style-why-gray', !siteOn && gray], ['intensity-why-theme', siteOn]];
+    for (const [id, show] of notes) {
+      const note = document.getElementById(id);
+      if (note) note.hidden = !show;
+    }
+  }
+
   function applyTheme(/** @type {string} */ hexColor, /** @type {string} */ mode, intensity = state.themeIntensity, brightness = state.themeBrightness, /** @type {string | null} */ accent2 = null, isAuto = false) {
     currentEffectiveMode = mode;
     const site = !isAuto && mode === 'dark' ? activeSiteTheme() : null;
@@ -440,12 +460,14 @@ window.UrielApp.theme = function ({ activeSiteTheme, coverAnalysisCache, current
     if (el.valHue) el.valHue.textContent = hsl.h + '°';
 
     if (el.sliderIntensity) {
-      el.sliderIntensity.disabled = isAuto;
+      // an app theme brings its own colors, so Intensity has nothing to change there
+      el.sliderIntensity.disabled = isAuto || !!site;
       el.sliderIntensity.value = String(intensity);
       const parent = el.sliderIntensity.closest('.setting-item');
-      if (parent) parent.classList.toggle('is-disabled', isAuto);
+      if (parent) parent.classList.toggle('is-disabled', isAuto || !!site);
     }
     if (el.valIntensity) el.valIntensity.textContent = intensity + '%';
+    syncPaletteOnlyRows(!!site, mono);
 
     if (el.sliderBrightness) {
       el.sliderBrightness.disabled = isAuto;
