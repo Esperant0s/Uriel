@@ -561,7 +561,7 @@
             <div id="playlist-detail-desc" class="playlist-inline-desc" data-placeholder="Add a description..." role="textbox" aria-label="Playlist description"></div>
             <span class="view-subtitle" id="playlist-detail-count">0 songs</span>
             <span class="view-subtitle playlist-download-state" id="playlist-download-state" hidden></span>
-            <button type="button" class="playlist-skipped-hint" id="playlist-skipped-hint" hidden></button>
+            <div class="playlist-skipped-hint" id="playlist-skipped-hint" hidden></div>
             <span class="view-subtitle playlist-source" id="playlist-source" hidden><span id="playlist-source-text"></span><button type="button" class="playlist-source-sync" id="btn-sync-playlist" title="Add the songs that are new there" data-i18n-attr="title" data-i18n>Sync</button></span>
             <div class="action-bar playlist-actions">
               <button id="btn-play-playlist" title="Play" aria-label="Play">
@@ -1251,7 +1251,7 @@
                     <div class="setting-item-top" style="align-items: center;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
                         <span class="setting-name">Show a hint on playlists</span>
-                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">When a playlist has a few songs you often skip. You can always review them from the playlist's More menu.</span>
+                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">When a playlist has a few songs you often skip. You can dismiss it, and always review them from the playlist's More menu.</span>
                       </div>
                       <button type="button" class="effect-switch-btn" id="btn-skipped-hint" aria-pressed="true"><span class="thumb"></span></button>
                     </div>
@@ -1267,6 +1267,15 @@
                       <button class="fps-cap-btn" data-skip-level="relaxed" data-i18n>Relaxed</button>
                       <button class="fps-cap-btn" data-skip-level="balanced" data-i18n>Balanced</button>
                       <button class="fps-cap-btn" data-skip-level="strict" data-i18n>Strict</button>
+                    </div>
+                  </div>
+                  <div class="setting-item">
+                    <div class="setting-item-top" style="align-items: center;">
+                      <div style="display: flex; flex-direction: column; gap: 2px;">
+                        <span class="setting-name" data-i18n>Songs you kept</span>
+                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);" id="skipped-kept-note" data-i18n>A song you keep after a review isn't brought up again in that playlist.</span>
+                      </div>
+                      <button type="button" class="btn-outline-pill" id="btn-unkeep-skipped" data-i18n>Bring back</button>
                     </div>
                   </div>
                 </div>
@@ -3272,7 +3281,7 @@
   <div class="modal-backdrop hidden" id="skipped-songs-modal">
     <div class="dialog-card" style="width: 480px; max-width: calc(100vw - 32px); display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 64px);">
       <h3 style="margin: 0;" id="skipped-songs-title">Often skipped</h3>
-      <p class="skipped-songs-intro" data-i18n>You skipped these songs in this playlist more often than you let them play. Pick the ones to remove. Nothing is removed unless you say so, and the songs you keep start counting again.</p>
+      <p class="skipped-songs-intro" data-i18n>You skipped these songs in this playlist more often than you let them play. Tick the ones to remove. Nothing is removed unless you say so, and the songs you keep won't be brought up again.</p>
       <label style="display: flex; align-items: center; gap: 8px; font-size: calc(13px * var(--font-scale, 1)); cursor: pointer;">
         <input type="checkbox" id="skipped-songs-all" class="m3-checkbox" checked> <span id="skipped-songs-count" data-i18n>Select all</span>
       </label>

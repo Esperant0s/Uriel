@@ -1,8 +1,9 @@
 // @ts-check
 // Often skipped songs: each playlist counts how often each of its songs is skipped and how often it is let play
 // (the rules are in skipped-songs-core.js), and More → Review skipped songs lists the ones skipped more often than
-// played. They can all be removed, some of them, or kept; nothing is removed without asking. A small hint on the
-// playlist says when a few have built up, and Settings → Library sets how strict the rule is. The listening itself
+// played. They can all be removed, some of them, or kept; nothing is removed without asking, and a song kept is not
+// brought up again in that playlist. A small hint on the playlist says when a few have built up (its ✕ hides it until
+// another song is flagged), and Settings → Library sets how strict the rule is. The listening itself
 // is timed in app/smartShuffle.js, which announces every listen as 'uriel:listened'. Part of app.js, which calls
 // this once as it starts.
 window.UrielApp = window.UrielApp || {};
@@ -13,11 +14,25 @@ window.UrielApp.skippedSongs = function ({ state, T, Tf, Tm, escapeHtml, getTrac
   const LEVEL_KEY = 'uriel_skipped_level';
   const HINT_KEY = 'uriel_skipped_hint';
   const HINT_AT = 3; // "a few"
+  const DISMISSED_KEY = 'uriel_skipped_dismissed'; // playlist id → the songs flagged when its hint was dismissed
 
   const book = S.createBook((() => { try { return JSON.parse(localStorage.getItem(COUNTS_KEY) || 'null'); } catch (e) { return null; } })());
   const level = () => { try { return S.levelOf(localStorage.getItem(LEVEL_KEY)); } catch (e) { return S.DEFAULT_LEVEL; } };
   const hintOn = () => { try { return localStorage.getItem(HINT_KEY) !== '0'; } catch (e) { return true; } };
   const keyOf = (/** @type {Partial<UrielTrack> | null | undefined} */ t) => (t && t.title ? getTrackNormalizedKey(t.artist, t.title) : '');
+  /** @type {Record<string, string[]>} */
+  const dismissed = (() => {
+    /** @type {Record<string, string[]>} */
+    const out = Object.create(null);
+    try {
+      const saved = JSON.parse(localStorage.getItem(DISMISSED_KEY) || 'null');
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+        for (const [pl, keys] of Object.entries(saved)) if (Array.isArray(keys)) out[pl] = keys.filter((k) => typeof k === 'string');
+      }
+    } catch (e) {}
+    return out;
+  })();
+  const saveDismissed = () => { try { localStorage.setItem(DISMISSED_KEY, JSON.stringify(dismissed)); } catch (e) {} };
   const playlistById = (/** @type {string | null | undefined} */ id) => (id ? state.playlists.find((/** @type {UrielPlaylist} */ p) => p && p.id === id) : undefined);
 
   // counted often (every song change): written a moment later, and at once when the app is hidden
@@ -26,7 +41,11 @@ window.UrielApp.skippedSongs = function ({ state, T, Tf, Tm, escapeHtml, getTrac
   function save() {
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = null;
-    book.prune(state.playlists.map((/** @type {UrielPlaylist} */ p) => p.id));
+    const ids = state.playlists.map((/** @type {UrielPlaylist} */ p) => p.id);
+    book.prune(ids);
+    const gone = Object.keys(dismissed).filter((pl) => !ids.includes(pl));
+    gone.forEach((pl) => { delete dismissed[pl]; });
+    if (gone.length) saveDismissed();
     try { localStorage.setItem(COUNTS_KEY, JSON.stringify(book)); } catch (e) {}
   }
   const saveSoon = () => { if (!saveTimer) saveTimer = setTimeout(save, 2000); };
@@ -48,14 +67,25 @@ window.UrielApp.skippedSongs = function ({ state, T, Tf, Tm, escapeHtml, getTrac
   /** @param {UrielPlaylist} pl */
   const flagged = (pl) => book.flagged(pl.id, pl.tracks || [], keyOf, level());
 
-  // "3 songs you often skip · Review" under the playlist's title
+  // "3 songs you often skip · Review ✕" under the playlist's title once a few have built up; once dismissed it
+  // stays away until a song is flagged that wasn't when it was dismissed
   function renderHint(/** @type {UrielPlaylist | undefined} */ pl) {
-    const hint = /** @type {HTMLButtonElement | null} */ (document.getElementById('playlist-skipped-hint'));
+    const hint = document.getElementById('playlist-skipped-hint');
     if (!hint) return;
-    const n = pl && hintOn() ? flagged(pl).length : 0;
-    hint.hidden = n < HINT_AT;
+    const keys = pl && hintOn() ? flagged(pl).map((r) => r.key) : [];
+    const seen = pl && Object.prototype.hasOwnProperty.call(dismissed, pl.id) ? new Set(dismissed[pl.id]) : null;
+    hint.hidden = keys.length < HINT_AT || (!!seen && keys.every((k) => seen.has(k)));
     if (hint.hidden) return;
-    hint.innerHTML = `<span>${escapeHtml(Tf('{0} songs you often skip', n))}</span><span class="playlist-skipped-review">${escapeHtml(T('Review'))}</span>`;
+    const text = Tf('{0} songs you often skip', keys.length);
+    hint.innerHTML = `<button type="button" class="playlist-skipped-open"><span>${escapeHtml(text)}</span><span class="playlist-skipped-review">${escapeHtml(T('Review'))}</span></button>` +
+      `<button type="button" class="playlist-skipped-dismiss" title="${escapeHtml(T('Dismiss'))}" aria-label="${escapeHtml(T('Dismiss'))}">✕</button>`;
+  }
+  /** @param {UrielPlaylist | undefined} pl */
+  function dismissHint(pl) {
+    if (!pl) return;
+    dismissed[pl.id] = flagged(pl).map((r) => r.key);
+    saveDismissed();
+    renderHint(pl);
   }
 
   // ---- the review dialog ----
@@ -118,11 +148,16 @@ window.UrielApp.skippedSongs = function ({ state, T, Tf, Tm, escapeHtml, getTrac
     open = null;
     const picked = remove ? new Set(boxes().filter((b) => b.checked).map((b) => rows[Number(b.dataset.i)].key)) : new Set();
     closeModal(modal);
-    // the songs kept start counting again, so the same ones aren't brought up after every few listens
-    book.forget(pl.id, rows.map((r) => r.key));
+    // the songs not ticked are kept, and not brought up again in this playlist; the removed ones start counting
+    // again, should they be added back
+    const kept = rows.map((r) => r.key).filter((k) => !picked.has(k));
+    book.keep(pl.id, kept);
+    book.forget(pl.id, [...picked]);
+    delete dismissed[pl.id];
+    saveDismissed();
     save();
     if (!picked.size) {
-      showToast(rows.length === 1 ? Tm('Kept the song. Its skips start counting again') : Tm('Kept {0} songs. Their skips start counting again', rows.length), 'info');
+      showToast(rows.length === 1 ? Tm("Kept the song. It won't be brought up again here") : Tm("Kept {0} songs. They won't be brought up again here", rows.length), 'info');
       renderHint(pl);
       return;
     }
@@ -144,8 +179,13 @@ window.UrielApp.skippedSongs = function ({ state, T, Tf, Tm, escapeHtml, getTrac
     const cancel = document.getElementById('btn-cancel-skipped');
     if (cancel) cancel.addEventListener('click', () => { open = null; closeModal(modal); });
   }
-  const hintBtn = document.getElementById('playlist-skipped-hint');
-  if (hintBtn) hintBtn.addEventListener('click', () => review(playlistById(state.currentPlaylistId)));
+  const hintEl = document.getElementById('playlist-skipped-hint');
+  if (hintEl) hintEl.addEventListener('click', (e) => {
+    const target = /** @type {HTMLElement} */ (e.target);
+    const pl = playlistById(state.currentPlaylistId);
+    if (target.closest('.playlist-skipped-dismiss')) dismissHint(pl);
+    else if (target.closest('.playlist-skipped-open')) review(pl);
+  });
 
   // ---- Settings → Library → Often skipped songs ----
   const hintToggle = document.getElementById('btn-skipped-hint');
@@ -165,6 +205,13 @@ window.UrielApp.skippedSongs = function ({ state, T, Tf, Tm, escapeHtml, getTrac
     syncSettings();
     renderHint(playlistById(state.currentPlaylistId));
   }));
+  const unkeep = document.getElementById('btn-unkeep-skipped');
+  if (unkeep) unkeep.addEventListener('click', () => {
+    if (!book.unkeepAll()) { showToast(T("You haven't kept any songs yet"), 'info'); return; }
+    save();
+    showToast(T('Songs you kept can be brought up again'), 'info');
+    renderHint(playlistById(state.currentPlaylistId));
+  });
   syncSettings();
 
   /** @type {UrielSkippedSongsPart} */
