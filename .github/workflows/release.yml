@@ -30,6 +30,23 @@ jobs:
           if [ -f .github/release-notes.md ]; then notes=(--notes-file .github/release-notes.md); else notes=(--generate-notes); fi
           gh release create "$TAG" --target "$GITHUB_SHA" --title "Uriel ${TAG#v}" "${notes[@]}"
 
+  # the Android, iOS and Windows builds follow main and read the version from the newest release tag;
+  # rebuild them now so they carry this release's number (a tag made by this workflow wakes no other)
+  phone-and-windows-builds:
+    needs: create-release
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Rebuild the rolling Android, iOS and Windows builds
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for wf in android.yml ios.yml windows.yml; do
+            gh workflow run "$wf" --repo "$GITHUB_REPOSITORY" --ref main
+          done
+
   build:
     needs: create-release
     strategy:
