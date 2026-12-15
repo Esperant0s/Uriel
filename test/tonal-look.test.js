@@ -58,9 +58,3 @@ test('vinyl mode keeps its round cover: the 28px corners skip it', () => {
   assert.doesNotMatch(css, /html\.is-mobile \.right-panel-cover-fallback \{[^}]*border-radius/);
 });
 
-test('the desktop window gets the tint on the player bar, rail and Now Playing, and leaves the mini window alone', () => {
-  const css = read('shared/tonal.css');
-  assert.match(css, /html:not\(\.is-mobile\) body:not\(\.mini\) \.playbar \{ background: var\(--tonal-container\)/);
-  assert.match(css, /html:not\(\.is-mobile\) \.nav-active-indicator \{ background: var\(--tonal-container-strong\)/);
-  assert.match(css, /html:not\(\.is-mobile\) \.right-panel \{/);
-});
