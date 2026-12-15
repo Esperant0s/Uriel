@@ -1,0 +1,59 @@
+/* grouped corners (stacks), panel resizing, custom and video backgrounds. File 23 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+.stack-only { border-radius: var(--stack-big) !important; }
+.stack-first { border-radius: var(--stack-big) var(--stack-big) var(--stack-small) var(--stack-small) !important; }
+.stack-mid { border-radius: var(--stack-mid) !important; }
+.stack-last { border-radius: var(--stack-small) var(--stack-small) var(--stack-big) var(--stack-big) !important; }
+.stack-h.stack-first { border-radius: var(--stack-big) var(--stack-small) var(--stack-small) var(--stack-big) !important; }
+.stack-h.stack-last { border-radius: var(--stack-small) var(--stack-big) var(--stack-big) var(--stack-small) !important; }
+.stack-first, .stack-mid, .stack-last, .stack-only { transition: border-radius 0.25s cubic-bezier(0.2, 0, 0, 1); }
+.settings-nav-btn.stack-first, .settings-nav-btn.stack-mid, .settings-nav-btn.stack-last, .settings-nav-btn.stack-only { --stack-big: 20px; }
+.audio-tab.stack-first, .audio-tab.stack-mid, .audio-tab.stack-last, .audio-tab.stack-only { --stack-big: 20px; --stack-small: 4px; --stack-mid: 4px; }
+.sidebar-nav .nav-item { width: 48px; height: 48px; border-radius: 50%; margin: 0 auto; }
+
+.panel-resize-edge {
+  position: absolute;
+  left: -5px;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  cursor: col-resize;
+  z-index: 60;
+  touch-action: none;
+}
+.panel-resize-edge::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 14%;
+  bottom: 14%;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--md-sys-color-primary);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.panel-resize-edge:hover::after,
+.panel-resize-edge.dragging::after {
+  opacity: 0.7;
+}
+body.is-resizing-panel, body.is-resizing-panel * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+body.is-resizing-panel .right-panel, body.is-resizing-panel main {
+  transition: none !important;
+}
+body.no-hand-cursor .panel-resize-edge {
+  cursor: col-resize !important;
+}
+
+#custom-bg { z-index: 0; transition: opacity 0.3s ease, filter 0.3s ease; position: fixed; inset: 0; overflow: hidden; contain: layout paint; isolation: isolate; pointer-events: none; }
+#custom-bg video, #custom-bg img { display: block; object-fit: cover; backface-visibility: hidden; }
+
+body.has-video-bg :is(.lyrics-header-actions, .right-panel .lyrics-header-actions, .right-panel.lyrics-empty .lyrics-header-actions, .cache-backdrop, .tv-karaoke-close) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+body.has-video-bg :is(.lyrics-header-actions, .right-panel .lyrics-header-actions, .right-panel.lyrics-empty .lyrics-header-actions) {
+  background: var(--md-sys-color-surface-container-high) !important;
+}

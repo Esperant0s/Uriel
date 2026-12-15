@@ -1,0 +1,23 @@
+/* cover-art background and page effects. File 27 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+#cover-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; display: none; }
+body.cover-bg-on #cover-bg { display: block; }
+body.cover-bg-on #custom-bg, body.cover-bg-on .bg-mesh-layer { display: none; }
+.cover-bg-layer { position: absolute; inset: -15%; background-size: cover; background-position: center; filter: blur(90px) saturate(1.3); opacity: 0; transition: opacity 700ms ease; will-change: opacity; }
+.cover-bg-layer.on { opacity: var(--cover-bg-brightness, .45); }
+body.perf #cover-bg { display: none; }
+body.perf #artist-hero-backdrop,
+body.perf #playlist-hero-fx,
+body.perf #album-hero-fx {
+  filter: brightness(0.4) !important;
+  opacity: 0.55 !important;
+}
+
+#fx-root { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: visible; }
+.fx-free { pointer-events: none; }
+.fx-free[data-fx="ambient"] { position: fixed; inset: 0; }
+.fx-free[data-fx="hero"] { position: fixed; left: 0; right: 0; top: 0; height: 70vh; }
+body.no-clip-fx .sidebar, body.no-clip-fx .main-content { background: transparent !important; }
+body.no-clip-fx .sidebar { background: color-mix(in srgb, var(--md-sys-color-surface-container) 55%, transparent) !important; }
+.app-layout { z-index: 1; }
+.hero-fx { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0; }
+.playlist-detail-header > :not(.hero-fx), .artist-hero-card > :not(.hero-fx) { position: relative; z-index: 1; }

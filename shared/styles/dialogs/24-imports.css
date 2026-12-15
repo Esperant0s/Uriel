@@ -1,0 +1,328 @@
+/* playlist import (Spotify and other services), import errors, toast motion. File 24 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+.ct-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.ct-list { display: flex; flex-direction: column; gap: 5px; }
+.ct-card { display: grid; grid-template-columns: minmax(180px, 240px) 1fr auto auto; align-items: center; gap: 16px; padding: 12px 16px 12px 12px; background: var(--md-sys-color-surface-container-high); }
+.ct-name { font-weight: 700; font-size: calc(15px * var(--font-scale, 1)); }
+.ct-meta { margin-top: 2px; opacity: 0.75; font-size: calc(12.5px * var(--font-scale, 1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-empty { padding: 28px 16px; text-align: center; opacity: 0.75; background: var(--md-sys-color-surface-container-high); }
+
+#spotify-import-modal .dialog-card > h3 {
+  margin: 0 0 12px 0;
+  font-size: calc(18px * var(--font-scale, 1));
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+}
+
+.sp-modes {
+  display: flex;
+  background: var(--md-sys-color-surface-container);
+  border-radius: var(--md-shape-corner-full, 9999px);
+  padding: 4px;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.sp-modes button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 16px;
+  border: none;
+  outline: none;
+  border-radius: var(--md-shape-corner-full, 9999px);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font: inherit;
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--transition-short, 0.2s), color var(--transition-short, 0.2s);
+}
+
+.sp-modes button:hover:not(.active) {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  color: var(--md-sys-color-on-surface);
+}
+
+.sp-modes button.active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.sp-pane > div:first-child {
+  font-size: calc(14px * var(--font-scale, 1));
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.5;
+}
+
+#btn-sp-pick-files,
+#btn-sp-login,
+#btn-sp-logout {
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--md-sys-color-outline-variant, rgba(255, 255, 255, 0.12));
+  color: var(--md-sys-color-on-surface);
+  border-radius: var(--md-shape-corner-full, 9999px);
+  padding: 8px 18px;
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 500;
+  height: 36px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: background var(--transition-short, 0.2s), border-color var(--transition-short, 0.2s);
+}
+
+#btn-sp-pick-files:hover,
+#btn-sp-login:not(:disabled):hover,
+#btn-sp-logout:hover {
+  background: var(--md-sys-color-surface-container-highest);
+  border-color: var(--md-sys-color-outline);
+}
+
+#btn-sp-login:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+#sp-file-info,
+#sp-login-status {
+  font-size: calc(13px * var(--font-scale, 1));
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* drawn by hand: the browser's own box ticks in the accent colour, and with a white accent (dark themes) a
+   ticked box was just a white square */
+.m3-checkbox {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--md-sys-color-on-surface-variant);
+  border-radius: var(--md-shape-corner-extra-small, 4px);
+  background: transparent;
+  cursor: pointer;
+  margin: 0;
+  flex-shrink: 0;
+}
+.m3-checkbox:checked {
+  background: var(--md-sys-color-primary);
+  border-color: var(--md-sys-color-primary);
+}
+.m3-checkbox:checked::after {
+  content: '';
+  width: 4px;
+  height: 9px;
+  border: solid var(--md-sys-color-on-primary);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+
+.sp-pane label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: calc(14px * var(--font-scale, 1));
+  color: var(--md-sys-color-on-surface);
+  cursor: pointer;
+  user-select: none;
+}
+
+.sp-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--md-sys-color-surface-container-high);
+  border-radius: var(--md-shape-corner-medium, 12px);
+  font-size: calc(14px * var(--font-scale, 1));
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.5;
+  margin-top: 8px;
+  margin-bottom: 12px;
+}
+
+.sp-warning svg {
+  flex-shrink: 0;
+  color: var(--md-sys-color-primary);
+  margin-top: 2px;
+}
+
+.sp-warning span {
+  flex: 1;
+}
+
+/* "Create playlist" → "Or import one": round buttons for each service and for a playlist file */
+.cpm-import-bar {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cpm-import-label {
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  flex-shrink: 0;
+}
+.cpm-import-icons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cpm-service-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 160ms cubic-bezier(0.2, 0, 0, 1), transform 160ms cubic-bezier(0.2, 0, 0, 1), border-color 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+.cpm-service-btn:hover {
+  background: var(--md-sys-color-surface-container-high);
+  border-color: var(--md-sys-color-outline);
+  transform: scale(1.06);
+}
+.cpm-service-btn:active { transform: scale(0.96); }
+body.perf .cpm-service-btn { transition: none !important; transform: none !important; }
+
+/* YouTube / YouTube Music → Log in: the same buttons as Spotify's log in */
+#btn-google-login,
+#btn-google-logout {
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--md-sys-color-outline-variant, rgba(255, 255, 255, 0.12));
+  color: var(--md-sys-color-on-surface);
+  border-radius: var(--md-shape-corner-full, 9999px);
+  padding: 8px 18px;
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 500;
+  height: 36px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  transition: background var(--transition-short, 0.2s), border-color var(--transition-short, 0.2s);
+}
+#btn-google-login:not(:disabled):hover,
+#btn-google-logout:not(:disabled):hover {
+  background: var(--md-sys-color-surface-container-highest);
+  border-color: var(--md-sys-color-outline);
+}
+#btn-google-login:disabled,
+#btn-google-logout:disabled { opacity: 0.38; cursor: not-allowed; }
+#btn-google-logout.hidden { display: none !important; }
+
+#spotify-import-modal .dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+#spotify-import-modal #btn-cancel-spotify-import {
+  background: transparent;
+  border: none;
+  color: var(--md-sys-color-primary);
+  border-radius: var(--md-shape-corner-full, 9999px);
+  padding: 8px 16px;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 500;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background var(--transition-short, 0.2s);
+}
+
+#spotify-import-modal #btn-cancel-spotify-import:hover {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
+}
+
+#spotify-import-modal #btn-confirm-spotify-import {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  border: none;
+  border-radius: var(--md-shape-corner-full, 9999px);
+  padding: 10px 24px;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 500;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background var(--transition-short, 0.2s), opacity var(--transition-short, 0.2s);
+}
+
+#spotify-import-modal #btn-confirm-spotify-import:hover,
+#apple-import-modal #btn-confirm-apple-import:hover {
+  background: var(--btn-primary-hover, var(--md-sys-color-primary));
+  opacity: 0.9;
+}
+
+#spotify-import-modal #btn-confirm-spotify-import:disabled,
+#apple-import-modal #btn-confirm-apple-import:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.import-error-block {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+  border-radius: var(--md-shape-corner-medium, 12px);
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  box-sizing: border-box;
+}
+.import-error-block.hidden {
+  display: none;
+}
+.import-error-block .import-error-icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  margin-top: 2px;
+}
+.import-error-block .import-error-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.import-error-block .import-error-title {
+  font-weight: 700;
+  font-size: calc(14px * var(--font-scale, 1));
+  line-height: 1.3;
+}
+.import-error-block .import-error-hint {
+  font-size: calc(13px * var(--font-scale, 1));
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.3;
+}
+
+@keyframes toastIn { from { opacity: 0; transform: translateY(-14px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes toastOut { to { opacity: 0; transform: translateY(-10px) scale(.97); } }
+.uriel-toast { animation: toastIn 240ms cubic-bezier(0.2, 0, 0, 1) both; }
+.uriel-toast.leaving { animation: toastOut 180ms cubic-bezier(0.4, 0, 1, 1) forwards; }
+
+.right-panel > .panel-resize-edge { position: absolute; left: -5px; top: 0; bottom: 0; width: 12px; z-index: 60; }

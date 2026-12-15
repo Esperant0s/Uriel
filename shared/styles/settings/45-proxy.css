@@ -1,0 +1,6 @@
+/* Settings > Advanced > Proxy. File 45 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+/* ---- Settings → Advanced → Proxy (app/desktop.js) ---- */
+.proxy-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.proxy-input { flex: 1; min-width: 200px; padding: 10px 14px; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 999px; background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); font: inherit; font-family: ui-monospace, monospace; font-size: 0.9em; }
+.proxy-status { display: block; margin-top: 8px; font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-on-surface-variant); }
+.proxy-status.bad { color: var(--md-sys-color-error); }

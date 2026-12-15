@@ -1,0 +1,59 @@
+/* search chips, letter scroller, top result, recent searches, blocked artists. File 40 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+/* Search: All / Songs / Artists / Albums */
+.search-filter-chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 16px; }
+.search-filter-chips .chip-btn { padding: 6px 14px; font-size: calc(13px * var(--font-scale, 1)); transition: background .15s, color .15s; }
+#search-results-container[data-filter="songs"] #search-artist-card-container,
+#search-results-container[data-filter="songs"] #search-albums-container,
+#search-results-container[data-filter="artists"] #search-albums-container,
+#search-results-container[data-filter="artists"] #search-tracks-list,
+#search-results-container[data-filter="artists"] #search-songs-header,
+#search-results-container[data-filter="albums"] #search-songs-header,
+#search-results-container[data-filter="albums"] #search-artist-card-container,
+#search-results-container[data-filter="albums"] #search-tracks-list { display: none !important; }
+
+/* A to Z down the side of a long sorted list (trackRows.js) */
+.letter-scroller { position: fixed; z-index: 5; width: 22px; display: flex; flex-direction: column; justify-content: center; align-items: center; touch-action: none; user-select: none; cursor: pointer; }
+.letter-scroller span { flex: 0 1 18px; min-height: 0; display: flex; align-items: center; font-size: 10px; font-weight: 600; line-height: 1; color: var(--md-sys-color-on-surface-variant); }
+.letter-scroller:hover span, .letter-scroller.dragging span { color: var(--md-sys-color-on-surface); }
+.letter-scroller span.on { color: var(--md-sys-color-primary); transform: scale(1.4); }
+.letter-scroller[hidden] { display: none; }
+
+/* phones: a song row swiped right far enough to play next (touch.js); sideways moves are left to the page */
+html.is-mobile .track-row { touch-action: pan-y; }
+.track-row.swipe-ready { box-shadow: inset 4px 0 0 var(--md-sys-color-primary); }
+
+/* an empty list with what to do about it (trackRows.js) */
+.empty-hint-action { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+
+/* Search: the top result and More results */
+.search-top-result { display: flex; align-items: center; gap: 16px; max-width: 520px; margin-bottom: 20px; padding: 16px; border-radius: 24px; background: var(--md-sys-color-surface-container); cursor: pointer; transition: background .15s; }
+.search-top-result:hover, .search-top-result:focus-visible { background: var(--md-sys-color-surface-container-high); }
+.search-top-cover { width: 88px; height: 88px; flex-shrink: 0; border-radius: 16px; object-fit: cover; background: var(--md-sys-color-surface-container-highest); }
+.search-top-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.search-top-title { font-size: calc(22px * var(--font-scale, 1)); font-weight: 600; color: var(--md-sys-color-on-surface); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-top-sub { font-size: 14px; color: var(--md-sys-color-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-top-play { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.search-more-btn { display: block; margin: 16px auto 8px; }
+#search-results-container:not([data-filter="all"]) #search-top-result,
+#search-results-container[data-filter="artists"] .search-more-btn,
+#search-results-container[data-filter="albums"] .search-more-btn { display: none !important; }
+
+/* Search: recent searches under the empty box */
+.search-recents { position: absolute; top: calc(100% + 6px); left: 0; right: 0; padding: 6px; border-radius: 20px; background: var(--md-sys-color-surface-container-highest-solid); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); }
+.search-recents[hidden] { display: none; }
+.search-recents-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 10px 6px; font-size: 12px; color: var(--md-sys-color-on-surface-variant); }
+.search-recents-clear { background: none; border: none; color: var(--md-sys-color-primary); font: inherit; font-weight: 600; cursor: pointer; }
+.search-recent { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px; border: none; border-radius: 14px; background: none; color: var(--md-sys-color-on-surface); font-size: 14px; text-align: left; cursor: pointer; }
+.search-recent svg { flex-shrink: 0; color: var(--md-sys-color-on-surface-variant); }
+.search-recent span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-recent:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent); }
+
+/* Blocked artists and songs (Settings > Tracks, artist page) */
+.blocked-items-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.blocked-empty { font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline); }
+.blocked-item-pill { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 10px; border: none; border-radius: var(--md-shape-corner-full, 999px); background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); font: inherit; font-size: calc(12px * var(--font-scale, 1)); cursor: pointer; transition: background .15s; }
+.blocked-item-pill:hover { background: var(--md-sys-color-surface-container-highest); }
+.blocked-item-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.blocked-item-kind { color: var(--md-sys-color-outline); font-size: calc(11px * var(--font-scale, 1)); }
+.blocked-item-pill svg { flex: none; opacity: .7; }
+.artist-block-btn.blocked { color: var(--md-sys-color-error); border-color: color-mix(in srgb, var(--md-sys-color-error) 55%, transparent); }

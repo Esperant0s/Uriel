@@ -1,0 +1,37 @@
+/* song radio label and smart shuffle marks. File 41 of 46: the files load in the order of their numbers (index.html), so a later file wins a tie. */
+/* song radio (#28) */
+body.no-song-radio #btn-playbar-radio, body.no-song-radio #multi-select-radio { display: none !important; }
+body.mini #btn-playbar-radio { display: none !important; }
+.queue-radio-label {
+  display: flex; width: fit-content; align-items: center; gap: 6px;
+  margin: 0 0 8px; padding: 5px 11px 5px 9px; border-radius: 999px;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 14%, transparent);
+  color: var(--md-sys-color-primary);
+  font-size: calc(12px * var(--font-scale, 1)); font-weight: 600; letter-spacing: .01em;
+  max-width: 100%; flex-shrink: 0;
+}
+.queue-radio-label[hidden] { display: none; }
+.queue-radio-label svg { flex-shrink: 0; }
+.queue-radio-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+/* smart shuffle (app/smartShuffle.js): a sparkle on the shuffle button, on suggested songs and above the queue */
+#btn-shuffle, #btn-tvk-shuffle { position: relative; }
+.smart-shuffle-mark { display: none; position: absolute; top: -3px; right: -6px; line-height: 0; pointer-events: none; }
+.smart-shuffle-mark svg { width: 10px; height: 10px; }
+.smart .smart-shuffle-mark { display: block; }
+html.is-mobile .smart-shuffle-mark { top: 3px; right: 2px; }
+.queue-smart-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.smart-badge {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 16px; height: 16px; min-width: 16px; margin-right: 6px; border-radius: 999px; vertical-align: middle;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent); color: var(--md-sys-color-primary);
+}
+
+/* Controls that belong to some builds only (index.html): phones get .is-mobile plus .is-ios or .is-android
+   (mobile/bridge.ts), computers .platform-win32 / -darwin / -linux (preload.js). A control that would do nothing
+   here isn't shown at all. */
+html.is-mobile .desktop-only,
+html:not(.is-mobile) .phone-only,
+html:not(.is-android) .android-only,
+html:not(.is-ios) .ios-only,
+html:not(.platform-win32) .windows-only { display: none !important; }
