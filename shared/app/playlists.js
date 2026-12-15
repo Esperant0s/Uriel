@@ -232,6 +232,8 @@ window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRe
     const cover = /** @type {HTMLElement} */ (liked.querySelector('.sb-pl-cover'));
     cover.classList.add('liked-cover');
     cover.innerHTML = heart;
+    // pinned to the top of the list, as in the Library
+    liked.insertAdjacentHTML('beforeend', '<svg class="sb-pl-pin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3-1-7z"/></svg>');
     sidebarList.appendChild(liked);
     sortedLibrary('playlists', state.playlists || []).forEach((/** @type {UrielPlaylist} */ pl) => {
       const k = (pl.tracks || []).length;

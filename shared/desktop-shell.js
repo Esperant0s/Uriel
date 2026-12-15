@@ -99,7 +99,23 @@
     group.insertBefore(b, group.firstChild);
   }
 
-  function start() { sourceChip(); panelHeart(); settingsButton(); }
+  // Home starts with a greeting for the time of day, over the quick tiles
+  function greeting() {
+    const quick = document.getElementById('sp-quick-sec');
+    if (!quick || !quick.parentElement || document.getElementById('sp-greeting')) return;
+    const h = document.createElement('h1');
+    h.id = 'sp-greeting';
+    h.className = 'sp-greeting';
+    const set = () => {
+      const hour = new Date().getHours();
+      h.textContent = T(hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening');
+    };
+    set();
+    setInterval(set, 10 * 60 * 1000);
+    quick.parentElement.insertBefore(h, quick);
+  }
+
+  function start() { sourceChip(); panelHeart(); settingsButton(); greeting(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 })();
