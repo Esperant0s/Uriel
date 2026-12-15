@@ -620,8 +620,13 @@ declare global {
   interface UrielThemePalettePart {
     PALETTE_STYLES: Record<string, { label: string; secHueShift: number; tertHueShift: number; priSatScale: number; surfSatScale: number; contSatScale: number }>;
     SITE_THEMES: UrielSiteTheme[];
+    CUSTOM_THEME_FIELDS: { key: 'bg' | 'bg2' | 'bg3' | 'text' | 'accent' | 'accent2' | 'pop'; label: string }[];
     activeSiteTheme(): UrielSiteTheme | null;
+    customTheme(): UrielSiteTheme;
     generateM3Palette(hexColor: string, mode: string, intensity: number, brightness: number): void;
+    hasCustomTheme(): boolean;
+    resetCustomTheme(): void;
+    saveCustomTheme(colors: Partial<Record<string, string>>): void;
   }
   interface UrielBlocks { rawA: string | null; rawS: string | null; artists: string[]; songs: UrielTrack[] }
   interface UrielBlocksPart {
@@ -697,6 +702,7 @@ declare global {
   interface UrielThemeCardsPart {
     setSiteTheme(id: string, apply?: boolean): void;
     applySystemColors(): Promise<void>;
+    syncCustomEditor(): void;
   }
   interface UrielNowPlayingPart {
     shownThumbs: Set<string | null>;
