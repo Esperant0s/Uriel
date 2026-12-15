@@ -669,6 +669,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const themePalettePart = /** @type {UrielThemePalettePart} */ ({});
   window.UrielApp.themePalette({ getAdv, hexToRgb, hslToHex, mixHex, relLuminance, rgbToHsl, state }, themePalettePart);
   const { activeSiteTheme, generateM3Palette } = themePalettePart;
+  const { CUSTOM_THEME_FIELDS, customTheme, hasCustomTheme, resetCustomTheme, saveCustomTheme } = themePalettePart;
+  // filled in by app/themeCards.js, which starts later; the theme repaints (and syncs the cards) before that
+  const themeCardsPart = /** @type {UrielThemeCardsPart} */ ({});
   const PALETTE_STYLES = themePalettePart.PALETTE_STYLES;
   const SITE_THEMES = themePalettePart.SITE_THEMES;
 
@@ -1994,11 +1997,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       c.classList.toggle('active', on);
       c.setAttribute('aria-pressed', String(on));
     });
+    if (themeCardsPart.syncCustomEditor) themeCardsPart.syncCustomEditor();
   }
 
   // ---- the app theme cards and the System theme (app/themeCards.js) ----
-  const themeCardsPart = /** @type {UrielThemeCardsPart} */ ({});
-  window.UrielApp.themeCards({ activeSiteTheme, SITE_THEMES, smoothThemeSwap, state, syncSiteThemeCards, updateThemeFromState }, themeCardsPart);
+  window.UrielApp.themeCards({ activeSiteTheme, CUSTOM_THEME_FIELDS, customTheme, hasCustomTheme, relLuminance, resetCustomTheme, saveCustomTheme, SITE_THEMES, smoothThemeSwap, state, syncSiteThemeCards, updateThemeFromState }, themeCardsPart);
   const { setSiteTheme } = themeCardsPart;
   const { applySystemColors } = themeCardsPart;
 
@@ -2721,7 +2724,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderFollowedArtists();
         if (state.currentView === 'artist') updateFollowButton();
       }
-      if (['uriel_theme_mode', 'uriel_theme_accent', 'uriel_theme_intensity', 'uriel_theme_brightness', 'uriel_palette_style', 'uriel_site_theme'].some(has)) {
+      if (['uriel_theme_mode', 'uriel_theme_accent', 'uriel_theme_intensity', 'uriel_theme_brightness', 'uriel_palette_style', 'uriel_site_theme', 'uriel_custom_theme'].some(has)) {
         state.siteTheme = localStorage.getItem('uriel_site_theme') ?? 'plain';
         state.themeMode = localStorage.getItem('uriel_theme_mode') || 'dark';
         state.themeAccent = localStorage.getItem('uriel_theme_accent') || '#6750A4';

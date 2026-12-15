@@ -177,6 +177,74 @@
   color: var(--md-sys-color-on-surface-variant);
 }
 
+/* Settings → Theme → App theme → Custom: one color picker per color (app/themeCards.js renderCustomEditor) */
+.custom-theme-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.custom-theme-editor[hidden] { display: none; }
+.custom-theme-colors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.custom-theme-color {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  padding: 8px 12px 8px 8px;
+  border-radius: var(--md-shape-corner-m, 16px);
+  background: var(--md-sys-color-surface-container-high);
+  cursor: pointer;
+}
+.custom-theme-color:hover { background: var(--md-sys-color-surface-container-highest); }
+.custom-theme-color input[type="color"] {
+  grid-row: 1 / 3;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  overflow: hidden;
+}
+.custom-theme-color input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.custom-theme-color input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
+.custom-theme-color input[type="color"]::-moz-color-swatch { border: none; border-radius: 50%; }
+.custom-theme-color input[type="color"]:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.custom-theme-color-name {
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+}
+.custom-theme-color-value {
+  font-size: calc(11px * var(--font-scale, 1));
+  font-variant-numeric: tabular-nums;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.custom-theme-warn {
+  font-size: calc(12px * var(--font-scale, 1));
+  color: var(--md-sys-color-error, #f2b8b5);
+}
+.custom-theme-warn[hidden] { display: none; }
+.custom-theme-reset {
+  align-self: flex-start;
+  padding: 8px 14px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 999px;
+  background: none;
+  color: var(--md-sys-color-primary);
+  font: inherit;
+  font-size: calc(13px * var(--font-scale, 1));
+  cursor: pointer;
+}
+.custom-theme-reset:hover { background: var(--md-sys-color-surface-container-high); }
+
 .theme-palette-picker {
   display: flex;
   flex-wrap: wrap;

@@ -421,8 +421,10 @@ window.UrielApp.theme = function ({ activeSiteTheme, coverAnalysisCache, current
     // a website theme is never the gray one, whatever the intensity slider says
     const mono = !site && intensity < 8;
     applyButtonAccent(themeAccent, mode, mono);
-    document.body.classList.toggle('theme-light', mode === 'light');
-    document.body.classList.toggle('theme-dark', mode === 'dark');
+    // a Custom theme can have a light background: the styles made for light mode fit it better
+    const lightSite = !!site && relLuminance(site.bg) > 0.4;
+    document.body.classList.toggle('theme-light', mode === 'light' || lightSite);
+    document.body.classList.toggle('theme-dark', mode === 'dark' && !lightSite);
     document.body.classList.toggle('intensity-zero', mono);
     syncSiteThemeCards();
     onEffectiveModeChanged(mode);
