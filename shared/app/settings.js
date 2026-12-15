@@ -65,7 +65,7 @@ window.UrielApp.settings = function ({ el, refreshStacks, reloadPluginsList }, o
   const CAT_HINTS = /** @type {Record<string, string>} */ ({
     interface: 'Language, size, tabs, Home page',
     library: 'Liked songs, skipped songs, chips, where Library opens',
-    theme: 'Colours, transparency, background',
+    theme: 'Ready-made themes and your own',
     tracks: 'Playback, lyrics',
     integrations: 'Listening activity, imports',
     profiles: 'Who is listening',
@@ -103,6 +103,7 @@ window.UrielApp.settings = function ({ el, refreshStacks, reloadPluginsList }, o
   // Android back: leave the search, then the open category, before leaving Settings. true = handled
   window.UrielSettingsBack = function () {
     if (!settingsView || !settingsView.classList.contains('active')) return false;
+    if (window.UrielThemeMakerBack && window.UrielThemeMakerBack()) return true;
     if (settingsSearchInput && settingsSearchInput.value) { clearSettingsSearch(); return true; }
     if (settingsNarrow.matches && !settingsView.classList.contains('settings-at-list')) { showSettingsList(); return true; }
     return false;
@@ -134,7 +135,8 @@ window.UrielApp.settings = function ({ el, refreshStacks, reloadPluginsList }, o
     document.querySelectorAll('#view-settings .ss-miss').forEach((n) => n.classList.remove('ss-miss'));
     document.querySelectorAll('#view-settings .settings-search-cat').forEach((n) => n.remove());
   }
-  const rowShown = (/** @type {HTMLElement} */ r) => !r.classList.contains('gs-retired') && !r.classList.contains('hidden') && r.style.display !== 'none';
+  // rows inside something closed (the theme maker's tabs) aren't found
+  const rowShown = (/** @type {HTMLElement} */ r) => !r.classList.contains('gs-retired') && !r.classList.contains('hidden') && r.style.display !== 'none' && !r.closest('[hidden]');
   function runSettingsSearch() {
     const q = searchNorm(settingsSearchInput.value).trim();
     if (settingsSearchClear) settingsSearchClear.classList.toggle('hidden', !q);

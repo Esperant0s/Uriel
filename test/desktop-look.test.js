@@ -70,7 +70,9 @@ test('Plain is the default theme and the first one offered; the others stay', ()
   const pal = read('shared/app/themePalette.js');
   const list = pal.slice(pal.indexOf('const SITE_THEMES'));
   assert.ok(list.indexOf("id: 'plain'") > 0 && list.indexOf("id: 'plain'") < list.indexOf("id: 'halloween'"));
-  assert.equal((read('shared/app.js').match(/getItem\('uriel_site_theme'\) \?\? 'plain'/g) || []).length, 2);
+  // never chosen: Plain (theme-core.js migrate, app.js themeStartup)
+  assert.match(read('shared/theme-core.js'), /get\('uriel_site_theme'\) \?\? 'plain'/);
+  assert.match(read('shared/app.js'), /get\(Core\.ACTIVE_KEY\) \|\| 'plain'/);
 });
 
 test('docked Now playing shows Up next under the cover, and the queue list refreshes wherever it shows', () => {

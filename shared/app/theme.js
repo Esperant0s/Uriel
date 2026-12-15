@@ -4,7 +4,7 @@
 // for the next start (theme-boot.js). Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielThemePart} out */
-window.UrielApp.theme = function ({ activeSiteTheme, coverAnalysisCache, currentUiAlpha, DEFAULT_UI_ALPHA, el, generateM3Palette, getAdv, getCoverDominantColors, getTrackThumbUrl, hexToRgb, hslToHex, mixHex, refreshCachedThemeColors, relLuminance, rgbToHsl, setUiAlphaViaSlider, state, syncSiteThemeCards }, out) {
+window.UrielApp.theme = function ({ activeSiteTheme, themeFollowsCover, coverAnalysisCache, currentUiAlpha, DEFAULT_UI_ALPHA, generateM3Palette, getAdv, getCoverDominantColors, getTrackThumbUrl, hexToRgb, hslToHex, mixHex, refreshCachedThemeColors, relLuminance, rgbToHsl, setUiAlphaViaSlider, state, syncSiteThemeCards }, out) {
   function analyzeCover(/** @type {string} */ imgSrc) {
     return new Promise((resolve) => {
       if (!imgSrc) {
@@ -428,32 +428,8 @@ window.UrielApp.theme = function ({ activeSiteTheme, coverAnalysisCache, current
     document.body.classList.toggle('intensity-zero', mono);
     syncSiteThemeCards();
     onEffectiveModeChanged(mode);
-    if (el.themeSwatches) {
-      el.themeSwatches.forEach((/** @type {HTMLElement} */ sw) => sw.classList.toggle('active', !site && !!(state.themeAccent && sw.dataset.color && sw.dataset.color.toLowerCase() === state.themeAccent.toLowerCase())));
-    }
-    // not while the picker is open: that reset the picker under the pointer
-    if (el.customColorInput && document.activeElement !== el.customColorInput) el.customColorInput.value = hexColor;
-
     const rgb = hexToRgb(hexColor);
     const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
-    if (el.sliderHue) el.sliderHue.value = String(hsl.h);
-    if (el.valHue) el.valHue.textContent = hsl.h + '°';
-
-    if (el.sliderIntensity) {
-      el.sliderIntensity.disabled = isAuto;
-      el.sliderIntensity.value = String(intensity);
-      const parent = el.sliderIntensity.closest('.setting-item');
-      if (parent) parent.classList.toggle('is-disabled', isAuto);
-    }
-    if (el.valIntensity) el.valIntensity.textContent = intensity + '%';
-
-    if (el.sliderBrightness) {
-      el.sliderBrightness.disabled = isAuto;
-      el.sliderBrightness.value = String(brightness);
-      const parent = el.sliderBrightness.closest('.setting-item');
-      if (parent) parent.classList.toggle('is-disabled', isAuto);
-    }
-    if (el.valBrightness) el.valBrightness.textContent = brightness + '%';
 
     let resolvedAccent2 = accent2;
     if (!resolvedAccent2) {
@@ -500,6 +476,17 @@ window.UrielApp.theme = function ({ activeSiteTheme, coverAnalysisCache, current
     vt.finished.finally(() => root.classList.remove('theme-vt'));
   }
 
+  const coverThumbUrl = () => (state.currentTrack && (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : state.currentTrack.thumbnail)) || '';
+  // a cover's main colour as an accent that reads on the theme: as bright as a dark theme's accent should be, or
+  // as dark as a light one's, keeping its hue
+  function readableAccent(/** @type {string} */ hex) {
+    const site = activeSiteTheme();
+    const lightBg = !!site && relLuminance(site.bg) > 0.4;
+    const rgb = hexToRgb(hex);
+    const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+    return /** @type {string} */ (hslToHex(hsl.h, Math.max(45, hsl.s), lightBg ? 36 : 70));
+  }
+
   function updateThemeFromState() {
     if (state.themeMode === 'auto') {
       const coverThumb = (state.currentTrack && (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : state.currentTrack.thumbnail)) || '';
@@ -525,12 +512,17 @@ window.UrielApp.theme = function ({ activeSiteTheme, coverAnalysisCache, current
       } else {
         applyTheme(state.themeAccent, 'dark', state.themeIntensity, state.themeBrightness, null, true);
       }
+    } else if (themeFollowsCover() && coverThumbUrl()) {
+      // a theme whose accent follows the song: its own colours, the accent from the cover
+      const coverThumb = coverThumbUrl();
+      analyzeCover(coverThumb).then((analysis) => {
+        if (!themeFollowsCover() || coverThumbUrl() !== coverThumb) return;
+        state.coverAccent = readableAccent(analysis.accent);
+        smoothThemeSwap(() => applyTheme(state.themeAccent, state.themeMode, state.themeIntensity, state.themeBrightness, null, false));
+      });
     } else {
+      state.coverAccent = null;
       applyTheme(state.themeAccent, state.themeMode, state.themeIntensity, state.themeBrightness, null, false);
-    }
-
-    if (el.themeModeBtns) {
-      el.themeModeBtns.forEach((/** @type {HTMLElement} */ btn) => btn.classList.toggle('active', btn.dataset.themeMode === state.themeMode));
     }
   }
 
