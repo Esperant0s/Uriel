@@ -67,6 +67,7 @@
   <!-- first: the open profile's storage, then its theme before anything is drawn (theme-boot.js) -->
   <script src="img-fallback.js"></script>
   <script src="a11y-labels.js"></script>
+  <script src="setting-nesting.js"></script>
   <script src="storage-migrate.js"></script>
   <script src="library-store.js"></script>
   <script src="profiles-core.js"></script>
@@ -999,22 +1000,22 @@
                 </div>
               </div>
             </div>
-            <div class="setting-item">
-              <div class="setting-item-top" style="align-items: center;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name">Compact engine buttons</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Show only icons for YouTube, YouTube Music, and SoundCloud in the top bar</span>
-                </div>
-                <button class="effect-switch-btn" id="btn-compact-engine-btns"><span class="thumb"></span></button>
-              </div>
-            </div>
-            <div class="setting-item">
+            <div class="setting-item" id="setting-hide-engine-row">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name">Hide engine buttons</span>
                   <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Hide search engine buttons from the top bar</span>
                 </div>
                 <button class="effect-switch-btn" id="btn-hide-engine-btns"><span class="thumb"></span></button>
+              </div>
+            </div>
+            <div class="setting-item" data-sub-of="setting-hide-engine-row" data-needs="#btn-hide-engine-btns:not(.active)">
+              <div class="setting-item-top" style="align-items: center;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name">Compact engine buttons</span>
+                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Show only icons for YouTube, YouTube Music, and SoundCloud in the top bar</span>
+                </div>
+                <button class="effect-switch-btn" id="btn-compact-engine-btns"><span class="thumb"></span></button>
               </div>
             </div>
             <div class="setting-item">
@@ -1126,13 +1127,13 @@
                 <button class="effect-switch-btn active" id="btn-progress-bg"><span class="thumb"></span></button>
               </div>
             </div>
-            <div class="setting-item desktop-only">
+            <div class="setting-item desktop-only" id="setting-bar-wave-row">
               <div class="setting-item-top" style="align-items: center;">
                 <span class="setting-name">Show wave visualizer in bottom bar</span>
                 <button class="effect-switch-btn active" id="btn-bar-wave"><span class="thumb"></span></button>
               </div>
             </div>
-            <div class="setting-item" id="setting-bar-viz-pos">
+            <div class="setting-item" id="setting-bar-viz-pos" data-sub-of="setting-bar-wave-row" data-needs="#btn-bar-wave.active">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name" data-i18n>Playbar visualizer position</span>
@@ -1144,7 +1145,7 @@
                 </div>
               </div>
             </div>
-            <div class="setting-item" id="setting-bar-viz-opacity">
+            <div class="setting-item" id="setting-bar-viz-opacity" data-sub-of="setting-bar-viz-pos" data-needs="#bar-viz-pos-group [data-bar-viz-pos='behind'].active">
               <div class="setting-item-top">
                 <span class="setting-name" data-i18n>Playbar visualizer opacity</span>
                 <span class="setting-val" id="val-bar-viz-opacity">22%</span>
@@ -1223,7 +1224,7 @@
                 </div>
                 <div class="settings-group-title" data-i18n>Performance</div>
                 <div class="m3-group" data-group="performance">
-            <div class="setting-item">
+            <div class="setting-item" id="setting-perf-mode-row">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name">Performance mode</span>
@@ -1232,7 +1233,7 @@
                 <button class="effect-switch-btn" id="btn-perf-mode"><span class="thumb"></span></button>
               </div>
             </div>
-            <div class="setting-item" id="setting-battery-saver">
+            <div class="setting-item" id="setting-battery-saver" data-sub-of="setting-perf-mode-row" data-needs="#btn-perf-mode:not(.active)">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name">Battery saver</span>
@@ -1485,7 +1486,7 @@
               <input type="range" class="pill-range" id="slider-text-alpha" min="1" max="100" step="1" value="100">
               <div class="setting-hints"><span>1%</span><span>Default</span><span>100%</span></div>
             </div>
-            <div class="setting-item">
+            <div class="setting-item" id="setting-glass-row">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name">Glass blur</span>
@@ -1494,7 +1495,7 @@
                 <button class="effect-switch-btn" data-adv="glass_blur"><span class="thumb"></span></button>
               </div>
             </div>
-            <div class="setting-item" id="setting-glass-strength">
+            <div class="setting-item" id="setting-glass-strength" data-sub-of="setting-glass-row" data-needs="#setting-glass-row .effect-switch-btn.active">
               <div class="setting-item-top">
                 <span class="setting-name">Glass blur strength</span>
                 <span class="setting-value" id="val-glass-blur">16px</span>
@@ -1505,7 +1506,7 @@
                 </div>
                 <div class="settings-group-title" data-i18n>Background</div>
                 <div class="m3-group" data-group="background">
-            <div class="setting-item">
+            <div class="setting-item" id="setting-custom-bg-row">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name">Background</span>
@@ -1517,7 +1518,7 @@
                 </div>
               </div>
             </div>
-            <div class="setting-item">
+            <div class="setting-item" data-sub-of="setting-custom-bg-row" data-needs="#btn-remove-custom-bg:not(:disabled)">
               <div class="setting-item-top">
                 <span class="setting-name">Opacity</span>
                 <span class="setting-value" id="val-bg-opacity">100%</span>
@@ -1525,7 +1526,7 @@
               <input type="range" class="pill-range" id="slider-bg-opacity" min="5" max="100" step="5" value="100">
               <div class="setting-hints"><span>5%</span><span>50%</span><span>100%</span></div>
             </div>
-            <div class="setting-item">
+            <div class="setting-item" data-sub-of="setting-custom-bg-row" data-needs="#btn-remove-custom-bg:not(:disabled)">
               <div class="setting-item-top">
                 <span class="setting-name">Blur</span>
                 <span class="setting-value" id="val-bg-blur">0px</span>
@@ -1533,7 +1534,7 @@
               <input type="range" class="pill-range" id="slider-bg-blur" min="0" max="40" step="1" value="0">
               <div class="setting-hints"><span>0px</span><span>20px</span><span>40px</span></div>
             </div>
-            <div class="setting-item">
+            <div class="setting-item" id="setting-cover-bg-row">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name">Cover background</span>
@@ -1542,7 +1543,7 @@
                 <button class="effect-switch-btn active" data-adv="cover_bg"><span class="thumb"></span></button>
               </div>
             </div>
-            <div class="setting-item">
+            <div class="setting-item" data-sub-of="setting-cover-bg-row" data-needs="#setting-cover-bg-row .effect-switch-btn.active">
               <div class="setting-item-top">
                 <span class="setting-name">Cover background brightness</span>
                 <span class="setting-value" id="val-cover-bg-brightness">45%</span>
@@ -1667,7 +1668,16 @@
                 </div>
                 <div class="settings-group-title" data-i18n>Lyrics</div>
                 <div class="m3-group" data-group="lyrics">
-            <div class="setting-item" id="setting-lyrics-source-row">
+            <div class="setting-item" id="setting-online-lyrics-row">
+                    <div class="setting-item-top" style="align-items: center;">
+                      <div style="display: flex; flex-direction: column; gap: 2px;">
+                        <span class="setting-name">Online lyrics lookup</span>
+                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Fetch synced and plain lyrics from network providers</span>
+                      </div>
+                      <button class="effect-switch-btn active" data-adv="online_lyrics"><span class="thumb"></span></button>
+                    </div>
+                  </div>
+            <div class="setting-item" id="setting-lyrics-source-row" data-sub-of="setting-online-lyrics-row" data-needs="#setting-online-lyrics-row .effect-switch-btn.active">
               <div class="setting-item-top">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name">Lyrics source</span>
@@ -1685,41 +1695,13 @@
                 </div>
               </div>
             </div>
-            <div class="setting-item" id="setting-word-source-row">
-              <div class="setting-item-top">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
-                  <span class="setting-name">Word-by-word source</span>
-                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Source for karaoke word timings</span>
-                </div>
-              </div>
-              <div class="m3-dropdown" id="word-source-dropdown">
-                <button class="m3-dropdown-trigger" id="word-source-trigger" type="button">
-                  <span id="word-source-label">Auto</span>
-                  <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </button>
-                <div class="m3-dropdown-menu" id="word-source-menu">
-                  <button class="m3-dropdown-option selected" data-value="auto" type="button">Auto</button>
-                  <button class="m3-dropdown-option" data-value="netease" type="button">NetEase</button>
-                  <button class="m3-dropdown-option" data-value="estimate" type="button">Estimate only</button>
-                </div>
-              </div>
-            </div>
-            <div class="setting-item">
-                    <div class="setting-item-top" style="align-items: center;">
-                      <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <span class="setting-name">Online lyrics lookup</span>
-                        <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Fetch synced and plain lyrics from network providers</span>
-                      </div>
-                      <button class="effect-switch-btn active" data-adv="online_lyrics"><span class="thumb"></span></button>
-                    </div>
-                  </div>
-            <div class="setting-item">
+            <div class="setting-item" id="setting-tr-row">
               <div class="setting-item-top" style="align-items: center;">
                 <span class="setting-name">Lyrics translation</span>
                 <button class="effect-switch-btn" id="btn-tr-enabled"><span class="thumb"></span></button>
               </div>
             </div>
-            <div class="setting-item" id="setting-tr-lang-row">
+            <div class="setting-item" id="setting-tr-lang-row" data-sub-of="setting-tr-row" data-needs="#btn-tr-enabled.active">
               <div class="setting-item-top">
                 <span class="setting-name">Translation language</span>
               </div>
@@ -1747,7 +1729,7 @@
                 </div>
               </div>
             </div>
-            <div class="setting-item" id="setting-tr-auto-row">
+            <div class="setting-item" id="setting-tr-auto-row" data-sub-of="setting-tr-row" data-needs="#btn-tr-enabled.active">
               <div class="setting-item-top" style="align-items: center;">
                 <span class="setting-name">Auto-translate</span>
                 <button class="effect-switch-btn" id="btn-tr-auto"><span class="thumb"></span></button>
@@ -1787,7 +1769,7 @@
               <input type="range" class="pill-range" id="slider-lyrics-speed" min="5" max="25" step="1" value="10">
               <div class="setting-hints"><span>0.5x (Slow)</span><span>1.0x (Normal)</span><span>2.5x (Fast)</span></div>
             </div>
-            <div class="setting-item">
+            <div class="setting-item" id="setting-karaoke-words-row">
                     <div class="setting-item-top" style="align-items: center;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
                         <span class="setting-name">Karaoke word highlighting</span>
@@ -1796,7 +1778,26 @@
                       <button class="effect-switch-btn active" data-adv="karaoke_words"><span class="thumb"></span></button>
                     </div>
                   </div>
-            <div class="setting-item" id="setting-lyrics-wordstyle-row">
+            <div class="setting-item" id="setting-word-source-row" data-sub-of="setting-karaoke-words-row" data-needs="#setting-karaoke-words-row .effect-switch-btn.active">
+              <div class="setting-item-top">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name">Word-by-word source</span>
+                  <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Source for karaoke word timings</span>
+                </div>
+              </div>
+              <div class="m3-dropdown" id="word-source-dropdown">
+                <button class="m3-dropdown-trigger" id="word-source-trigger" type="button">
+                  <span id="word-source-label">Auto</span>
+                  <svg class="m3-dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="m3-dropdown-menu" id="word-source-menu">
+                  <button class="m3-dropdown-option selected" data-value="auto" type="button">Auto</button>
+                  <button class="m3-dropdown-option" data-value="netease" type="button">NetEase</button>
+                  <button class="m3-dropdown-option" data-value="estimate" type="button">Estimate only</button>
+                </div>
+              </div>
+            </div>
+            <div class="setting-item" id="setting-lyrics-wordstyle-row" data-sub-of="setting-karaoke-words-row" data-needs="#setting-karaoke-words-row .effect-switch-btn.active">
               <div class="setting-item-top">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
                   <span class="setting-name">Word mode style</span>
@@ -1814,7 +1815,7 @@
                 </div>
               </div>
             </div>
-            <div class="setting-item" id="setting-lyrics-tightness-row">
+            <div class="setting-item" id="setting-lyrics-tightness-row" data-sub-of="setting-lyrics-wordstyle-row" data-needs="#lyrics-wordstyle-menu [data-value='gradient'].selected">
               <div class="setting-item-top">
                 <span class="setting-name">Gradient tightness</span>
                 <span class="setting-value" id="val-lyrics-tightness">2%</span>
