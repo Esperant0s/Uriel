@@ -144,6 +144,17 @@ test('Settings → Theme: the cards, the maker with its tabs, and the look contr
   assert.match(read('shared/sync.js'), /'uriel_theme', 'uriel_my_themes'/);
 });
 
+// On a phone, opening the maker slid the whole app up: the header went off the top, the tab bar and mini player rose
+// and a blank strip was left under them. scrollIntoView scrolled <body>, which holds every fixed bar (its `contain`).
+test('opening the theme maker scrolls only its own pane, and <body> can never be scrolled', () => {
+  const cards = read('shared/app/themeCards.js');
+  assert.doesNotMatch(cards, /maker\.scrollIntoView\(/);
+  assert.match(cards, /function scrollMakerToTop\(\)[\s\S]*?while \(n && n !== document\.body\)/);
+  const reset = read('shared/styles/base/01-tokens-and-reset.css');
+  const body = reset.slice(reset.indexOf('\nbody {'), reset.indexOf('}', reset.indexOf('\nbody {')));
+  assert.match(body, /contain: strict;/);
+  assert.match(body, /overflow: hidden;[\s\S]*overflow: clip;/, 'clip after hidden, so clip wins where it is known');
+
 test("a song's cover colours stay inside the theme's: hue pulled to the accent, as dark or light as the background", () => {
   const dark = { bg: '#0E0B10', accent: '#F5A623' };
   const light = { bg: '#F7EFF2', accent: '#C2185B' };
