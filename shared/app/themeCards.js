@@ -282,7 +282,23 @@ window.UrielApp.themeCards = function ({ myThemes, setDraftTheme, showToast, SIT
     maker.hidden = false;
     showTab('colours');
     paintDraft();
-    maker.scrollIntoView({ block: 'start' });
+    scrollMakerToTop();
+  }
+
+  // the maker's top at the top of the pane it scrolls in, and nothing else moved: scrollIntoView also scrolled
+  // every box above that pane, <body> included, which slid the whole app up on phones (the header gone, the tab
+  // bar and mini player raised, a blank strip under them)
+  function scrollMakerToTop() {
+    if (!maker) return;
+    let n = maker.parentElement;
+    while (n && n !== document.body) {
+      const y = getComputedStyle(n).overflowY;
+      if ((y === 'auto' || y === 'scroll') && n.scrollHeight > n.clientHeight) {
+        n.scrollTop += maker.getBoundingClientRect().top - n.getBoundingClientRect().top;
+        return;
+      }
+      n = n.parentElement;
+    }
   }
 
   function closeMaker() {
