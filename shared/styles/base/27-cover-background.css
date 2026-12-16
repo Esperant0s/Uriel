@@ -4,6 +4,10 @@ body.cover-bg-on #cover-bg { display: block; }
 body.cover-bg-on #custom-bg, body.cover-bg-on .bg-mesh-layer { display: none; }
 .cover-bg-layer { position: absolute; inset: -15%; background-size: cover; background-position: center; filter: blur(90px) saturate(1.3); opacity: 0; transition: opacity 700ms ease; will-change: opacity; }
 .cover-bg-layer.on { opacity: var(--cover-bg-brightness, .45); }
+/* with a theme on, the layer is a glow already blended into the theme's colours (theme-core.js coverGlow): no blur or
+   extra saturation, and stronger, since it can't get brighter or more vivid than the theme */
+.cover-bg-layer.glow { filter: none; }
+.cover-bg-layer.glow.on { opacity: min(1, calc(var(--cover-bg-brightness, .45) * 1.6)); }
 body.perf #cover-bg { display: none; }
 body.perf #artist-hero-backdrop,
 body.perf #playlist-hero-fx,

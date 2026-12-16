@@ -214,12 +214,14 @@ window.UrielApp.theme = function ({ activeSiteTheme, themeFollowsCover, coverAna
 
   let coverBgIdx = 0;
   let activeCoverBgUrl = '';
+  let lastCoverPaint = '';
 
   function setCoverBg(/** @type {string} */ url) {
     const enabled = getAdv('cover_bg', true);
     const layers = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#cover-bg .cover-bg-layer'));
     if (!enabled || !url) {
       activeCoverBgUrl = '';
+      lastCoverPaint = '';
       document.body.classList.remove('cover-bg-on');
       layers.forEach(l => l.classList.remove('on'));
       return;
@@ -227,20 +229,47 @@ window.UrielApp.theme = function ({ activeSiteTheme, themeFollowsCover, coverAna
 
     activeCoverBgUrl = url;
     document.body.classList.add('cover-bg-on');
+    paintCoverBg();
+  }
 
+  // crossfade to the next of the two layers
+  function showCoverLayer(/** @type {string} */ paint, /** @type {boolean} */ glow) {
+    if (paint === lastCoverPaint) return;
+    const layers = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#cover-bg .cover-bg-layer'));
+    if (layers.length < 2) return;
+    lastCoverPaint = paint;
+    const nextIdx = 1 - coverBgIdx;
+    const nextLayer = /** @type {HTMLElement} */ (layers[nextIdx]);
+    const prevLayer = layers[coverBgIdx];
+
+    nextLayer.style.backgroundImage = paint;
+    nextLayer.classList.toggle('glow', glow);
+    nextLayer.classList.add('on');
+    prevLayer.classList.remove('on');
+    coverBgIdx = nextIdx;
+  }
+
+  // With a theme on (a ready-made one or your own), the background is the cover's colours blended into the theme
+  // (UrielThemeCore.coverGlow), so the song changes the mood without painting over the theme. From the cover and
+  // System take their colours from the cover anyway: they keep the blurred cover itself.
+  function paintCoverBg() {
+    const url = activeCoverBgUrl;
+    if (!url) return;
+    const Core = window.UrielThemeCore;
+    if (activeSiteTheme() && Core) {
+      analyzeCover(url).then((a) => {
+        const site = activeSiteTheme();
+        // the song or the theme changed while the cover was read: whatever changed paints again
+        if (activeCoverBgUrl !== url || !site) return;
+        showCoverLayer(Core.coverGlow(a.accent, a.accent2, site), true);
+      });
+      return;
+    }
     const img = new Image();
     img.crossOrigin = 'Anonymous';
     img.onload = () => {
-      if (activeCoverBgUrl !== url) return;
-      if (layers.length < 2) return;
-      const nextIdx = 1 - coverBgIdx;
-      const nextLayer = /** @type {HTMLElement} */ (layers[nextIdx]);
-      const prevLayer = layers[coverBgIdx];
-
-      nextLayer.style.backgroundImage = `url(${JSON.stringify(url)})`;
-      nextLayer.classList.add('on');
-      prevLayer.classList.remove('on');
-      coverBgIdx = nextIdx;
+      if (activeCoverBgUrl !== url || activeSiteTheme()) return;
+      showCoverLayer(`url(${JSON.stringify(url)})`, false);
     };
     img.src = url;
   }
@@ -438,6 +467,8 @@ window.UrielApp.theme = function ({ activeSiteTheme, themeFollowsCover, coverAna
     }
 
     updateMeshGradient(mono ? '#9E9E9E' : hexColor, mono ? '#757575' : resolvedAccent2, mode);
+    // the cover background follows the theme's colours (a glow inside a theme, the cover itself otherwise)
+    paintCoverBg();
     refreshCachedThemeColors();
     saveThemeBootSoon();
   }

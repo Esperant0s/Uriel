@@ -1,8 +1,8 @@
 // @ts-check
 // Themes, without the page: what a theme is, the person's own themes in storage, colours worked out from one
 // colour, and moving the old colour settings (Theme mode, accent, Custom app theme) over to themes once.
-// Read by app/themeCards.js (the Theme page and the theme maker) and app/themePalette.js (painting), and by the
-// tests in node.
+// Read by app/themeCards.js (the Theme page and the theme maker) and app/themePalette.js (painting), app/theme.js (the song's colours
+// inside a theme), and by the tests in node.
 //
 // A theme is the whole look: seven colours plus a `look` (corners, font, see-through panels, glass, background).
 // Ready-made themes come with the app (SITE_THEMES in app/themePalette.js, plus From the cover and System); your
@@ -112,6 +112,38 @@
     };
   }
 
+  // ---- the song's colours inside a theme ----
+  // With a theme on, the cover background isn't the cover itself (its colours would paint over the theme's): it is
+  // a glow in the cover's colours pulled toward the theme's accent, no more vivid than the theme allows and as
+  // dark (or as light) as the theme's background, so each song still changes the mood inside the theme's colours.
+  function mix(/** @type {string} */ a, /** @type {string} */ b, /** @type {number} */ k) {
+    const x = hexToRgb(a), y = hexToRgb(b);
+    return '#' + x.map((v, i) => Math.round(v * (1 - k) + y[i] * k).toString(16).padStart(2, '0')).join('').toUpperCase();
+  }
+  /** a cover colour moved into the theme @param {string} cover @param {{ bg: string, accent: string }} theme @param {number} [pull] how far a near hue moves to the theme's, 0 to 1 */
+  function blendCoverColor(cover, theme, pull = 0.5) {
+    const accent = isHex(theme.accent) ? theme.accent : '#7AA7FF';
+    const bg = isHex(theme.bg) ? theme.bg : '#121214';
+    const C = rgbToHsl(hexToRgb(isHex(cover) ? cover : accent));
+    const A = rgbToHsl(hexToRgb(accent)), B = rgbToHsl(hexToRgb(bg));
+    // a gray cover has no hue of its own: a faint tint of the theme's
+    const gray = C.s < 10;
+    const d = ((A.h - C.h + 540) % 360) - 180;
+    // near hues meet halfway; far ones barely move and go softer instead, since halfway between blue and gold is
+    // green, a colour neither the song nor the theme has
+    const far = Math.abs(d) / 180;
+    const h = gray ? A.h : C.h + d * pull * (1 - far);
+    const s = gray ? Math.min(20, A.s * 0.3) : Math.min(C.s, Math.max(30, A.s * 0.7)) * (1 - 0.4 * far);
+    const l = luminance(bg) > 0.4 ? Math.max(84, B.l - 6) : Math.min(26, B.l + 14);
+    return hsl(h, s, l);
+  }
+  /** the cover background's paint with a theme on: the cover's two main colours as glows @param {string} c1 @param {string | null | undefined} c2 @param {{ bg: string, accent: string }} theme */
+  function coverGlow(c1, c2, theme) {
+    const g1 = blendCoverColor(c1, theme), g2 = blendCoverColor(c2 || c1, theme);
+    const base = mix(isHex(theme.bg) ? theme.bg : '#121214', mix(g1, g2, 0.5), 0.3);
+    return `radial-gradient(circle at 15% 12%, ${g1} 0%, transparent 62%), radial-gradient(circle at 90% 75%, ${g2} 0%, transparent 60%), ${base}`;
+  }
+
   // ---- your themes ----
   /** a saved theme, or null if it can't be one @param {unknown} t */
   function cleanTheme(t) {
@@ -184,7 +216,7 @@
     set(ACTIVE_KEY, active);
   }
 
-  const api = { ACTIVE_KEY, MINE_KEY, COLOR_KEYS, COLOR_LABELS, LOOK_KEYS, defaultLook, lookFromStorage, cleanLook, generateColors, contrast, readable, isHex, cleanTheme, readMine, newId, freeName, migrate };
+  const api = { ACTIVE_KEY, MINE_KEY, COLOR_KEYS, COLOR_LABELS, LOOK_KEYS, defaultLook, lookFromStorage, cleanLook, generateColors, contrast, readable, blendCoverColor, coverGlow, isHex, cleanTheme, readMine, newId, freeName, migrate };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.UrielThemeCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

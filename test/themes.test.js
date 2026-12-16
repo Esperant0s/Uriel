@@ -155,3 +155,50 @@ test('opening the theme maker scrolls only its own pane, and <body> can never be
   assert.match(body, /contain: strict;/);
   assert.match(body, /overflow: hidden;[\s\S]*overflow: clip;/, 'clip after hidden, so clip wins where it is known');
 });
+
+test("a song's cover colours stay inside the theme's: hue pulled to the accent, as dark or light as the background", () => {
+  const dark = { bg: '#0E0B10', accent: '#F5A623' };
+  const light = { bg: '#F7EFF2', accent: '#C2185B' };
+  const hsl = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+    if (!d) return { h: 0, s: 0, l: l * 100 };
+    const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: h * 60, s: (l > 0.5 ? d / (2 - max - min) : d / (max + min)) * 100, l: l * 100 };
+  };
+  const hueGap = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+  for (const cover of ['#E01818', '#1E6FD9', '#3FA34D', '#8E2DE2', '#FFFFFF', '#000000', '#808080']) {
+    const g = Core.blendCoverColor(cover, dark);
+    assert.match(g, /^#[0-9A-F]{6}$/);
+    assert.ok(hsl(g).l <= 27, `${cover} on a dark theme stays dark: ${g}`);
+    // text on the theme's background stays readable over the glow
+    assert.ok(Core.contrast('#F2ECE6', g) >= 4.5, `${cover}: text readable over ${g}`);
+    const gl = Core.blendCoverColor(cover, light);
+    assert.ok(hsl(gl).l >= 83, `${cover} on a light theme stays light: ${gl}`);
+    assert.ok(Core.contrast('#2A1B21', gl) >= 4.5, `${cover}: dark text readable over ${gl}`);
+  }
+  // a red cover on a gold theme lands between the two
+  const red = hsl('#E01818').h, gold = hsl('#F5A623').h, got = hsl(Core.blendCoverColor('#E01818', dark)).h;
+  assert.ok(hueGap(got, gold) < hueGap(red, gold) && hueGap(got, red) < hueGap(red, gold), `hue ${got} between ${red} and ${gold}`);
+  // a blue cover on a gold theme stays blue, only softer, and never turns into green on the way
+  const blue = hsl('#1E6FD9'), onGold = hsl(Core.blendCoverColor('#1E6FD9', dark));
+  assert.ok(hueGap(onGold.h, blue.h) < 15, `blue stays blue: ${onGold.h}`);
+  // different songs still look different
+  assert.notEqual(Core.blendCoverColor('#E01818', dark), Core.blendCoverColor('#1E6FD9', dark));
+  // a gray cover takes a faint tint of the theme's hue
+  const grayGlow = hsl(Core.blendCoverColor('#808080', dark));
+  assert.ok(grayGlow.s > 0 && hueGap(grayGlow.h, gold) < 8, `gray cover tinted gold: ${JSON.stringify(grayGlow)}`);
+  const paint = Core.coverGlow('#E01818', '#2A3F8F', dark);
+  assert.match(paint, /^radial-gradient\(.*\), #[0-9A-F]{6}$/);
+  assert.ok(!paint.includes('url('));
+  assert.equal(Core.coverGlow('#E01818', null, dark), Core.coverGlow('#E01818', '#E01818', dark));
+});
+
+test('with a theme on, the cover background is the blended glow, not the cover itself', () => {
+  const src = read('shared/app/theme.js');
+  assert.match(src, /activeSiteTheme\(\) && Core[\s\S]*Core\.coverGlow\(/);
+  // a change of theme (or a colour in the theme maker) repaints it
+  assert.match(src, /updateMeshGradient\([^\n]*\n[^\n]*\n\s*paintCoverBg\(\);/);
+  const css = read('shared/styles/base/27-cover-background.css');
+  assert.match(css, /\.cover-bg-layer\.glow \{ filter: none; \}/);
+});
