@@ -3,7 +3,7 @@
 // small window, and the mini player window. Part of app.js, which calls this once as it starts.
 window.UrielApp = window.UrielApp || {};
 /** @param {UrielAppDeps} deps @param {UrielDesktopPart} out */
-window.UrielApp.desktop = function ({ handleMediaCommand, onBackgroundChanged, setSiteTheme, showToast, SITE_THEMES, state, Tf, Tm, updateCustomBg }, out) {
+window.UrielApp.desktop = function ({ handleMediaCommand, onBackgroundChanged, hslToHex, setSiteTheme, showToast, SITE_THEMES, state, Tf, Tm, updateCustomBg, useColourTheme }, out) {
   const settingWinMediaKeys = document.getElementById('setting-win-media-keys');
   const btnWinMediaKeys = document.getElementById('btn-win-media-keys');
   const isWindows = (window.electronAPI && typeof window.electronAPI.isWindows === 'boolean')
@@ -40,18 +40,9 @@ window.UrielApp.desktop = function ({ handleMediaCommand, onBackgroundChanged, s
     const preset = d.theme ? d.theme.preset : '';
     if (d.theme && preset && SITE_THEMES.some((/** @type {UrielSiteTheme} */ t) => t.id === preset)) {
       setSiteTheme(preset);
-    } else if (d.theme) {
-      const modeBtn = /** @type {HTMLElement} */ (document.querySelector(`.theme-mode-btn[data-theme-mode="${d.theme.b !== undefined && d.theme.b < 50 ? 'dark' : 'light'}"]`));
-      if (modeBtn) modeBtn.click();
-      const sH = /** @type {HTMLInputElement} */ (document.getElementById('slider-theme-hue'));
-      // the sliders apply and save on 'change'; firing only 'input' moved the knob and kept the default theme
-      const fire = (/** @type {HTMLInputElement} */ sl) => { sl.dispatchEvent(new Event('input', { bubbles: true })); sl.dispatchEvent(new Event('change', { bubbles: true })); };
-      if (sH && d.theme.h !== undefined) { sH.value = d.theme.h; fire(sH); }
-      const sB = /** @type {HTMLInputElement} */ (document.getElementById('slider-theme-brightness'));
-      if (sB && d.theme.b !== undefined) {
-        sB.value = String(Math.min(Math.max(d.theme.b, Number(sB.min) || 0), Number(sB.max) || 100));
-        fire(sB);
-      }
+    } else if (d.theme && d.theme.h !== undefined) {
+      // a colour picked by hue and brightness: one of your own themes from it, dark below half brightness
+      useColourTheme(hslToHex(Number(d.theme.h), 60, 55), d.theme.b === undefined || d.theme.b < 50);
     }
     if (d.toggles) {
       setSwitch(document.getElementById('btn-show-local'), d.toggles.uriel_show_local);

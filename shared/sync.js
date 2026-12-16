@@ -94,7 +94,7 @@
     history: { key: 'devsize_history', cat: 'history', id: (t) => (trackKey(t) ? `${trackKey(t)}@${t.playedAt || 0}` : ''), sort: (a, b) => (b.playedAt || 0) - (a.playedAt || 0), cap: 100 },
   };
   // the look of the app; sizes, volume, folders and anything else that belongs to one device stay local
-  const SETTINGS = ['uriel_theme_mode', 'uriel_theme_accent', 'uriel_theme_intensity', 'uriel_theme_brightness', 'uriel_palette_style',
+  const SETTINGS = ['uriel_theme', 'uriel_my_themes', 'uriel_theme_mode', 'uriel_theme_accent',
     'uriel_mesh_brightness', 'uriel_mesh_cfg', 'uriel_font', 'uriel_corner_radius', 'uriel_glass_blur', 'uriel_ui_alpha', 'uriel_text_alpha',
     'uriel_cover_bg_brightness', 'devsize_vfx', 'uriel_lyrics_word_style', 'uriel_lyrics_ease', 'uriel_lyrics_speed',
     'uriel_lyrics_gradient_tightness', 'uriel_gradient_tight', 'uriel_wavy_progress', 'uriel_progress_knob', 'uriel_progress_bg',
