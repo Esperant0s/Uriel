@@ -154,6 +154,7 @@ test('opening the theme maker scrolls only its own pane, and <body> can never be
   const body = reset.slice(reset.indexOf('\nbody {'), reset.indexOf('}', reset.indexOf('\nbody {')));
   assert.match(body, /contain: strict;/);
   assert.match(body, /overflow: hidden;[\s\S]*overflow: clip;/, 'clip after hidden, so clip wins where it is known');
+});
 
 test("a song's cover colours stay inside the theme's: hue pulled to the accent, as dark or light as the background", () => {
   const dark = { bg: '#0E0B10', accent: '#F5A623' };
