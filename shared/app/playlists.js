@@ -135,7 +135,7 @@ window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRe
     const shuffleBtn = document.getElementById('btn-shuffle-playlist');
     if (shuffleBtn) {
       shuffleBtn.classList.toggle('active', !!state.isShuffle);
-      shuffleBtn.classList.toggle('smart', isSmartShuffleOn());
+      shuffleBtn.classList.toggle('smart', !!(state.isShuffle && state.smartShuffle));
       shuffleBtn.setAttribute('aria-pressed', String(!!state.isShuffle));
     }
   }
@@ -618,7 +618,8 @@ window.UrielApp.playlists = function ({ goBack, likedMoves, rememberView, showRe
   });
   // the shuffle button is the player's: off, shuffle, smart shuffle, off. It plays nothing by itself; Play does.
   const btnShufflePlaylist = document.getElementById('btn-shuffle-playlist');
-  if (btnShufflePlaylist) btnShufflePlaylist.addEventListener('click', () => cycleShuffle());
+  // the setting itself: a Home row playing in order stays in order (the player's button shuffles that)
+  if (btnShufflePlaylist) btnShufflePlaylist.addEventListener('click', () => cycleShuffle(true));
 
   // puts the songs that aren't favourites yet at the top, in their order. One index of the favourites for all
   // of them: asking isFavoriteSong after each add built it again per song.

@@ -119,37 +119,60 @@ window.UrielApp.playerBar = function ({ applyAudioSettings, el, performSearch, p
   function setShuffle(/** @type {boolean} */ on) {
     state.isShuffle = !!on;
     localStorage.setItem('uriel_shuffle', state.isShuffle ? '1' : '0');
-    if (state.isShuffle) shuffleQueue();
+    // a queue played in order (state.queueInOrder) keeps its order: only the player's button mixes it (cycleShuffle)
+    if (state.isShuffle) { if (!state.queueInOrder) shuffleQueue(); }
     else { smartShuffle.removeSuggestions(); unshuffleQueue(); }
     // same array, new order: the queue list has to be drawn again
     if (el.queueTracksList) el.queueTracksList._renderedQueue = null;
     updateQueueBadge();
     // drawn now rather than on the next frame, so the list is in its new order before it scrolls to the song
     if (state.isRightPanelOpen && queueListShown()) { renderQueueView(); showPlayingInQueue(); }
-    if (el.btnShuffle) el.btnShuffle.classList.toggle('active', state.isShuffle);
-    if (el.btnTvkShuffle) {
-      el.btnTvkShuffle.classList.toggle('active', state.isShuffle);
-      el.btnTvkShuffle.setAttribute('aria-pressed', String(state.isShuffle));
-    }
-    smartShuffle.syncButtons();
+    syncShuffleButtons();
     window.dispatchEvent(new Event('uriel:modes')); // the phone's lock-screen / Dynamic Island buttons follow
   }
-  // the shuffle button goes off, shuffle, smart shuffle (songs like the queue's mixed in, app/smartShuffle.js), off
-  function cycleShuffle() {
+  // the player's and TV mode's buttons show whether the queue playing is shuffled: off for a Home row, search or
+  // History played in order while shuffle is on (Settings > Tracks > Shuffle applies to)
+  function syncShuffleButtons() {
+    const on = !!(state.isShuffle && !state.queueInOrder);
+    if (el.btnShuffle) el.btnShuffle.classList.toggle('active', on);
+    if (el.btnTvkShuffle) {
+      el.btnTvkShuffle.classList.toggle('active', on);
+      el.btnTvkShuffle.setAttribute('aria-pressed', String(on));
+    }
+    smartShuffle.syncButtons();
+  }
+  // the shuffle button goes off, shuffle, smart shuffle (songs like the queue's mixed in, app/smartShuffle.js), off.
+  // On the player, a queue played in order shows off, so a tap shuffles that queue (and turns shuffle on);
+  // setting = true (a playlist page's button) goes through the setting alone.
+  function cycleShuffle(/** @type {boolean} */ setting = false) {
+    if (state.queueInOrder && !setting) { state.queueInOrder = false; smartShuffle.setSmart(false); setShuffle(true); return; }
     if (!state.isShuffle) { smartShuffle.setSmart(false); setShuffle(true); }
     else if (!state.smartShuffle) smartShuffle.setSmart(true);
     else { smartShuffle.setSmart(false); setShuffle(false); }
   }
-  if (el.btnShuffle) {
-    el.btnShuffle.classList.toggle('active', state.isShuffle);
-    el.btnShuffle.addEventListener('click', cycleShuffle);
+  if (el.btnShuffle) el.btnShuffle.addEventListener('click', () => cycleShuffle());
+  if (el.btnTvkShuffle) el.btnTvkShuffle.addEventListener('click', () => cycleShuffle());
+  syncShuffleButtons();
+  // a new queue may be one played in order, or the other way round (app/playback.js)
+  window.addEventListener('uriel:modes', syncShuffleButtons);
+
+  // Settings > Tracks > Shuffle applies to: everything, or playlists, albums & Liked songs. It counts from the next
+  // list started; the queue playing keeps how it was started.
+  const scopeToggle = document.getElementById('shuffle-scope-toggle');
+  if (scopeToggle) {
+    const scopeButtons = /** @type {NodeListOf<HTMLElement>} */ (scopeToggle.querySelectorAll('.theme-mode-btn'));
+    const showScope = () => scopeButtons.forEach((b) => {
+      const on = b.dataset.scope === state.shuffleScope;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    scopeButtons.forEach((b) => b.addEventListener('click', () => {
+      state.shuffleScope = b.dataset.scope === 'all' ? 'all' : 'collections';
+      try { localStorage.setItem('uriel_shuffle_scope', state.shuffleScope); } catch (e) {}
+      showScope();
+    }));
+    showScope();
   }
-  if (el.btnTvkShuffle) {
-    el.btnTvkShuffle.classList.toggle('active', state.isShuffle);
-    el.btnTvkShuffle.setAttribute('aria-pressed', String(state.isShuffle));
-    el.btnTvkShuffle.addEventListener('click', cycleShuffle);
-  }
-  smartShuffle.syncButtons();
 
   // one tap repeats the playlist, the next one the song (the icon gets a 1), the third turns repeat off
   /** @type {Record<string, string>} */

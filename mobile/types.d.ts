@@ -27,6 +27,7 @@ declare global {
     queueIndex: number;
     isPlaying: boolean;
     isShuffle: boolean;
+    queueInOrder?: boolean;
     isRepeat?: boolean;
     repeatMode?: RepeatMode;
     trackLoading?: boolean;

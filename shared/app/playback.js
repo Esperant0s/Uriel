@@ -90,6 +90,9 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
   // A song that can't be played used to stop a whole playlist. When playing through a list (or after Next)
   // it is skipped instead; several failures in a row (offline, say) still stop.
   const SKIP_CONTEXTS = new Set(['playlist', 'favorites', 'album', 'queue', 'history', 'local', 'artist']);
+  // the lists that shuffle mixes when Settings > Tracks > Shuffle applies to is "Playlists, albums & Liked songs":
+  // the ones you made or chose (Daily Mixes open as albums). Home rows, search, History and the rest play in order.
+  const SHUFFLE_CONTEXTS = new Set(['playlist', 'favorites', 'album', 'artist', 'local']);
   let advancing = false; // true while playNext starts the next song
   let skipOnFailToken = -1; // loadToken of the song that gets skipped if it fails
   let failStreak = 0;
@@ -226,8 +229,12 @@ window.UrielApp.playback = function ({ applyAudioSettings, applyM3Cover, audioEn
         state.queueLiked = context === 'favorites';
         // the playlist (or Liked songs) shows that it is the one playing (app/playlists.js)
         window.dispatchEvent(new Event('uriel:queue-source'));
+        // a list shuffle leaves alone plays in order from the song tapped, and the shuffle buttons show off for it
+        const wasInOrder = !!state.queueInOrder;
+        state.queueInOrder = context !== 'wave' && state.shuffleScope !== 'all' && !SHUFFLE_CONTEXTS.has(context || '');
         // My Wave is topped up as it plays; mixing only the first few songs of it means nothing
-        if (state.isShuffle && context !== 'wave') shuffleQueue();
+        if (state.isShuffle && context !== 'wave' && !state.queueInOrder) shuffleQueue();
+        if (wasInOrder !== state.queueInOrder) window.dispatchEvent(new Event('uriel:modes'));
       }
     } else {
       const existingIndex = state.queue.findIndex((/** @type {UrielTrack} */ t) => isSameTrack(t, track));
