@@ -27,7 +27,8 @@ window.UrielApp.smartShuffle = function ({ state, el, T, Tm, I18N, showToast, ge
   const skips = S.createSkipBook(read(SKIPS_KEY));
 
   const keyOf = (/** @type {Partial<UrielTrack> | null | undefined} */ t) => (t ? getTrackNormalizedKey(t.artist, t.title) : '');
-  const isOn = () => !!(state.isShuffle && state.smartShuffle);
+  // a queue that shuffle leaves in order (Home rows, search: state.queueInOrder) gets no suggestions either
+  const isOn = () => !!(state.isShuffle && state.smartShuffle && !state.queueInOrder);
   // My Wave and song radio are recommendations already
   const applies = () => !state.myWaveActive && !state.queue.some((/** @type {UrielTrack} */ t) => t && t._radio);
 
@@ -192,13 +193,16 @@ window.UrielApp.smartShuffle = function ({ state, el, T, Tm, I18N, showToast, ge
 
   const SPARKLE = '<svg class="smart-sparkle" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>';
 
-  // the shuffle buttons: lit for shuffle, with a sparkle for smart shuffle (the player's, TV mode's, a playlist page's)
+  // the shuffle buttons: lit for shuffle, with a sparkle for smart shuffle (the player's, TV mode's, a playlist page's).
+  // The player's show the queue playing (off for a Home row played in order); a playlist page's shows the setting.
   function syncButtons() {
+    const setting = !!(state.isShuffle && state.smartShuffle);
     for (const b of [el.btnShuffle, el.btnTvkShuffle, document.getElementById('btn-shuffle-playlist')]) {
       if (!b) continue;
       if (!b.querySelector('.smart-shuffle-mark')) b.insertAdjacentHTML('beforeend', `<span class="smart-shuffle-mark" aria-hidden="true">${SPARKLE}</span>`);
-      b.classList.toggle('smart', isOn());
-      const title = isOn() ? 'Smart shuffle' : 'Shuffle';
+      const smart = b.id === 'btn-shuffle-playlist' ? setting : isOn();
+      b.classList.toggle('smart', smart);
+      const title = smart ? 'Smart shuffle' : 'Shuffle';
       b.title = T(title);
       b.setAttribute('aria-label', b.title);
     }

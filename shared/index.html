@@ -1552,6 +1552,18 @@
               <input type="range" class="pill-range" id="slider-crossfade" min="0" max="12" step="1" value="0">
               <div class="setting-hints"><span>Off</span><span>6s</span><span>12s</span></div>
             </div>
+            <div class="setting-item" id="setting-shuffle-scope">
+              <div class="setting-item-top">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name">Shuffle applies to</span>
+                  <span class="setting-hint">With "Playlists, albums &amp; Liked songs", Home rows, search and History play in order from the song you tap</span>
+                </div>
+              </div>
+              <div class="theme-mode-toggle" id="shuffle-scope-toggle">
+                <button type="button" class="theme-mode-btn" data-scope="all" aria-pressed="false">Everything</button>
+                <button type="button" class="theme-mode-btn active" data-scope="collections" aria-pressed="true">Playlists, albums &amp; Liked songs</button>
+              </div>
+            </div>
             <div class="setting-item desktop-only" id="setting-audio-output-row" hidden>
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
