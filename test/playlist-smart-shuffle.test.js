@@ -24,7 +24,7 @@ test('the playlist page has one shuffle icon button right after Play', () => {
 
 test('the shuffle button cycles the player\'s setting and Play starts the playlist that way', () => {
   const src = read('shared/app/playlists.js');
-  assert.match(src, /btnShufflePlaylist\.addEventListener\('click', \(\) => cycleShuffle\(\)\)/);
+  assert.match(src, /btnShufflePlaylist\.addEventListener\('click', \(\) => cycleShuffle\(true\)\)/);
   const fn = src.slice(src.indexOf('  function playOpenPlaylist('), src.indexOf('  // Share: the playlist goes inside a link'));
   /** @type {any[]} */ const calls = [];
   const state = { playlists: [{ id: 'p', tracks: [{ title: 'a' }, { title: 'b' }, { title: 'c' }] }], currentPlaylistId: 'p', isShuffle: false };
@@ -43,7 +43,7 @@ test('the shuffle button cycles the player\'s setting and Play starts the playli
 test('the button shows the setting: lit when on, with the smart shuffle sparkle', () => {
   const src = read('shared/app/playlists.js');
   assert.match(src, /shuffleBtn\.classList\.toggle\('active', !!state\.isShuffle\)/);
-  assert.match(src, /shuffleBtn\.classList\.toggle\('smart', isSmartShuffleOn\(\)\)/);
+  assert.match(src, /shuffleBtn\.classList\.toggle\('smart', !!\(state\.isShuffle && state\.smartShuffle\)\)/);
   assert.match(src, /addEventListener\('uriel:modes', markPlayingPlaylist\)/);
   const smart = read('shared/app/smartShuffle.js');
   assert.match(smart, /\[el\.btnShuffle, el\.btnTvkShuffle, document\.getElementById\('btn-shuffle-playlist'\)\]/);

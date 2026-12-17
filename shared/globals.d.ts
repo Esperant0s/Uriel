@@ -752,7 +752,7 @@ declare global {
     setPlatform(platform: string, triggerSearch?: boolean): void;
     updateEngineWidthVar(): void;
     setShuffle(on: boolean): void;
-    cycleShuffle(): void;
+    cycleShuffle(setting?: boolean): void;
     persistVolumeState(): void;
     syncVolumeControls(): void;
   }
@@ -980,6 +980,8 @@ declare global {
     repeatMode: string;
     isRepeat: boolean;
     isShuffle: boolean;
+    shuffleScope: 'all' | 'collections';
+    queueInOrder: boolean;
     favorites: UrielTrack[];
     history: UrielTrack[];
     playlists: UrielPlaylist[];

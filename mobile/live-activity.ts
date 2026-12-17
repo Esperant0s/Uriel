@@ -51,7 +51,7 @@ function liveActivity(): void {
     lastSync = Date.now();
     const t = core().state.currentTrack;
     const duration = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : Number(t && t.duration) || 0;
-    const playback = { playing: !a.paused && !a.ended, position: a.currentTime || 0, rate: a.playbackRate || 1, duration, shuffle: !!core().state.isShuffle };
+    const playback = { playing: !a.paused && !a.ended, position: a.currentTime || 0, rate: a.playbackRate || 1, duration, shuffle: !!(core().state.isShuffle && !core().state.queueInOrder) };
     send(() => plugin.setPlayback(playback));
   }
 

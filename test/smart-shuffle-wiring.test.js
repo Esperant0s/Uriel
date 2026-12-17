@@ -28,9 +28,9 @@ test('shuffling the queue tells smart shuffle, and turning shuffle off takes the
 
 test('the shuffle button goes off, shuffle, smart shuffle, off', () => {
   const bar = read('shared/app/playerBar.js');
-  const cycle = bar.slice(bar.indexOf('  function cycleShuffle() {'), bar.indexOf('  if (el.btnShuffle) {', bar.indexOf('  function cycleShuffle() {')));
+  const cycle = bar.slice(bar.indexOf('  function cycleShuffle('), bar.indexOf('  if (el.btnShuffle) el.btnShuffle.addEventListener', bar.indexOf('  function cycleShuffle(')));
   const setSmart = [];
-  const state = { isShuffle: false, smartShuffle: false };
+  const state = { isShuffle: false, smartShuffle: false, queueInOrder: false };
   const run = new Function('state', 'smartShuffle', 'setShuffle', `${cycle}; return cycleShuffle;`)(
     state,
     { setSmart: (on) => { state.smartShuffle = on; setSmart.push(on); } },
