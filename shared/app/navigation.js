@@ -102,7 +102,7 @@ window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, ex
     // the page changes in this frame (it used to wait for the next one); the page being left fades out on top
     const main = /** @type {HTMLElement | null} */ (document.querySelector('.main-content'));
     const old = /** @type {HTMLElement | null} */ (document.querySelector('.content-view.active'));
-    const oldBox = old && main ? { top: old.offsetTop - main.scrollTop, left: old.offsetLeft, width: old.offsetWidth } : null;
+    const oldBox = old && main ? { top: old.offsetTop - main.scrollTop, left: old.offsetLeft, width: old.offsetWidth, height: old.offsetHeight } : null;
     document.querySelectorAll('.content-view.leaving').forEach((v) => endLeaving(/** @type {HTMLElement} */ (v)));
     {
       document.querySelectorAll('.no-enter-anim').forEach(c => c.classList.remove('no-enter-anim'));
@@ -171,6 +171,22 @@ window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, ex
           if (navLibrary && LIBRARY_VIEWS.includes(viewName)) navLibrary.classList.add('active');
           if (typeof markLibraryChips === 'function') markLibraryChips(viewName);
 
+          // the page being left stays exactly where and how big it was, on top, and fades out there (before the
+          // glow and fx checks below, so they can tell Discover is still on screen)
+          const leaving = !!(old && oldBox && main && !old.classList.contains('active') && !document.documentElement.classList.contains('force-reduced-motion'));
+          if (leaving && old && oldBox && main) {
+            old.classList.add('leaving');
+            old.style.top = `${oldBox.top + main.scrollTop}px`;
+            old.style.left = `${oldBox.left}px`;
+            old.style.width = `${oldBox.width}px`;
+            old.style.height = `${oldBox.height}px`;
+            // gone when its fade has played to the end (a timer cut it off part-way when the tap's frame was slow)
+            const done = () => endLeaving(old);
+            old._leaveEnd = (/** @type {AnimationEvent} */ e) => { if (e.target === old) done(); };
+            old.addEventListener('animationend', old._leaveEnd);
+            old._leaveTimer = window.setTimeout(done, 400);
+          }
+
           // next frame: the new view gets laid out once, then the indicator reads where the item is
           requestAnimationFrame(() => updateNavIndicator(true));
 
@@ -178,19 +194,15 @@ window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, ex
           if (typeof syncHomeAmbientVisibility === 'function') syncHomeAmbientVisibility();
           updateFxVisibility();
     }
-    if (old && oldBox && main && !old.classList.contains('active') && !document.documentElement.classList.contains('force-reduced-motion')) {
-      old.classList.add('leaving');
-      old.style.top = `${oldBox.top + main.scrollTop}px`;
-      old.style.left = `${oldBox.left}px`;
-      old.style.width = `${oldBox.width}px`;
-      old._leaveTimer = window.setTimeout(() => endLeaving(old), 160);
-    }
   }
 
   function endLeaving(/** @type {HTMLElement} */ v) {
     clearTimeout(v._leaveTimer);
+    if (v._leaveEnd) { v.removeEventListener('animationend', v._leaveEnd); v._leaveEnd = undefined; }
     v.classList.remove('leaving');
-    v.style.top = v.style.left = v.style.width = '';
+    v.style.top = v.style.left = v.style.width = v.style.height = '';
+    // Discover's glow stayed while the page faded out; now it can go
+    if (v === el.viewDiscover && typeof syncHomeAmbientVisibility === 'function') syncHomeAmbientVisibility();
   }
 
   function applyStackedRadius(/** @type {Element | Element[] | null} */ container, /** @type {string | null} */ itemSelector, /** @type {boolean} */ horizontal) {
@@ -238,8 +250,23 @@ window.UrielApp.navigation = function ({ checkToolsStatus, el, enterSettings, ex
   }
 
   let stackRaf = 0;
-  const stackObserver = new MutationObserver(() => { if (stackRaf) return; stackRaf = requestAnimationFrame(() => { stackRaf = 0; refreshStacks(); }); });
-  ['.sidebar-nav', '.settings-nav', '#audio-tabs'].forEach((s) => { const n = document.querySelector(s); if (n) stackObserver.observe(n, { attributes: true, attributeFilter: ['class', 'style'], childList: true, subtree: true }); });
+  // Marking the current item (active), a press (pressed, ripple), the sliding indicator or refreshStacks' own corner
+  // classes don't change which items are shown, so those don't measure the nav again: they did on every page switch,
+  // which laid out the whole page again in the frame after the tap.
+  const IGNORED_CLASSES = /^(active|pressed|stack-(only|first|mid|last|h))$/;
+  const classKey = (/** @type {string | null} */ c) => (c || '').split(/\s+/).filter((x) => x && !IGNORED_CLASSES.test(x)).sort().join(' ');
+  const isRipple = (/** @type {Node} */ n) => n instanceof Element && (n.classList.contains('ripple') || n.classList.contains('ripple-host'));
+  const matters = (/** @type {MutationRecord} */ r) => {
+    if (r.type === 'childList') return ![...r.addedNodes, ...r.removedNodes].every(isRipple);
+    if (isRipple(r.target) || r.target === el.navActiveIndicator) return false;
+    if (r.attributeName !== 'class') return true;
+    return classKey(r.oldValue) !== classKey(/** @type {Element} */ (r.target).getAttribute('class'));
+  };
+  const stackObserver = new MutationObserver((records) => {
+    if (!records.some(matters) || stackRaf) return;
+    stackRaf = requestAnimationFrame(() => { stackRaf = 0; refreshStacks(); });
+  });
+  ['.sidebar-nav', '.settings-nav', '#audio-tabs'].forEach((s) => { const n = document.querySelector(s); if (n) stackObserver.observe(n, { attributes: true, attributeFilter: ['class', 'style'], attributeOldValue: true, childList: true, subtree: true }); });
 
   let navIndicatorTimer = 0;
   let navIndicatorReady = false;

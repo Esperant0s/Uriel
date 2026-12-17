@@ -368,7 +368,8 @@ window.UrielApp.wave = function ({ capMap, el, escapeHtml, getAdv, getBlocks, ge
   function syncHomeAmbientVisibility() {
     const ambient = document.getElementById('home-ambient');
     if (!ambient) return;
-    const isDiscoverActive = state.currentView === 'discover' && el.viewDiscover && el.viewDiscover.classList.contains('active');
+    // a Discover that is fading out keeps its glow until it's gone (navigation.js asks again then)
+    const isDiscoverActive = el.viewDiscover && ((state.currentView === 'discover' && el.viewDiscover.classList.contains('active')) || el.viewDiscover.classList.contains('leaving'));
     const isSearchShowing = el.searchResultsContainer && !el.searchResultsContainer.classList.contains('hidden');
     const isDiscoverEmptyShowing = el.discoverEmpty && !el.discoverEmpty.classList.contains('hidden');
     const hasModes = typeof availableModes === 'function' ? availableModes().length > 0 : true;
