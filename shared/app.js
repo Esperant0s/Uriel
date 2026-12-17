@@ -497,6 +497,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     repeatMode: /** @type {Record<string, string>} */ ({ '1': 'one', all: 'all' })[localStorage.getItem('uriel_repeat') || ''] || 'off',
     isRepeat: localStorage.getItem('uriel_repeat') === '1',
     isShuffle: localStorage.getItem('uriel_shuffle') === '1',
+    // what shuffle mixes (Settings > Tracks > Shuffle applies to): 'collections' = playlists, albums, Liked songs,
+    // an artist's songs and My files; Home rows, search and History then play in order. 'all' = every list.
+    shuffleScope: localStorage.getItem('uriel_shuffle_scope') === 'all' ? 'all' : 'collections',
+    // true while the queue is a list that shuffle leaves in order (see shuffleScope): the shuffle buttons show off
+    queueInOrder: false,
     isAutoRemix: false,
     myWaveActive: false,
     _isNaturalEnding: false,
@@ -1979,7 +1984,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const playerBarPart = /** @type {UrielPlayerBarPart} */ ({});
   function setShuffle(/** @type {boolean} */ on) { return playerBarPart.setShuffle(on); }
   // for the playlist page's shuffle button (app/playlists.js, which starts before these parts)
-  function cycleShuffle() { return playerBarPart.cycleShuffle(); }
+  function cycleShuffle(/** @type {boolean} */ setting = false) { return playerBarPart.cycleShuffle(setting); }
   function isSmartShuffleOn() { return !!(smartShufflePart.isOn && smartShufflePart.isOn()); }
   window.UrielApp.playerBar({ applyAudioSettings, el, performSearch, persistSoundSettings, playNext, playPrev, renderHistoryView, renderQueueView, showPlayingInQueue, showUndoToast, shuffleQueue, smartShuffle: smartShufflePart, state, T, Tm, toggleFavoriteTrack, togglePlayPause, unshuffleQueue, updateQueueBadge }, playerBarPart);
   const { setPlatform } = playerBarPart;
@@ -2398,7 +2403,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           currentTrack: state.currentTrack,
           unshuffled,
           playlistId: state.queuePlaylistId || null,
-          liked: !!state.queueLiked
+          liked: !!state.queueLiked,
+          inOrder: !!state.queueInOrder
         }));
         queueDirty = false;
       }
@@ -2431,6 +2437,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     state.queuePlaylistId = typeof saved.playlistId === 'string' ? saved.playlistId : null;
     state.queueLiked = saved.liked === true;
     window.dispatchEvent(new Event('uriel:queue-source'));
+    state.queueInOrder = saved.inOrder === true;
+    window.dispatchEvent(new Event('uriel:modes')); // the shuffle buttons show whether this queue is shuffled
     if (Array.isArray(saved.unshuffled)) state.unshuffledQueue = saved.unshuffled.map((/** @type {number} */ i) => state.queue[i]).filter(Boolean);
     state.currentTrack = track || null;
     if (state.currentTrack) updateNowPlayingUI(state.currentTrack);
@@ -2642,7 +2650,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     next: () => playNext(),
     prev: () => playPrev(),
     seek: (/** @type {number} */ sec) => { if (isFinite(sec)) el.nativeAudio.currentTime = Math.max(0, sec); },
-    toggleShuffle: () => { if (el.btnShuffle) el.btnShuffle.click(); return state.isShuffle; },
+    toggleShuffle: () => { if (el.btnShuffle) el.btnShuffle.click(); return state.isShuffle && !state.queueInOrder; },
     toggleRepeat: () => { if (el.btnRepeat) el.btnRepeat.click(); return state.repeatMode; },
     isFavorite: (/** @type {UrielTrack} */ t) => isFavoriteSong(t),
     toggleFavorite: (/** @type {UrielTrack} */ t) => { toggleFavoriteTrack(t); window.dispatchEvent(new Event('uriel:library')); return isFavoriteSong(t); },

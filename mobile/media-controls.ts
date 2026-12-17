@@ -77,7 +77,7 @@ function mediaControls(): void {
     // place for earbuds and staying awake while the next song loads
     const native = nativeOf(a);
     const external = !!native && native.backend === 'native';
-    if (native) native.player.setModes({ shuffle: !!c.state.isShuffle, repeat: repeatOf(c.state) }).catch(() => {});
+    if (native) native.player.setModes({ shuffle: !!(c.state.isShuffle && !c.state.queueInOrder), repeat: repeatOf(c.state) }).catch(() => {});
     plugin.update({
       ...earbuds,
       external,
@@ -91,7 +91,7 @@ function mediaControls(): void {
       // between two songs nothing plays, but Uriel still has to stay in the foreground (see MediaControlsPlugin)
       loading: !c.state.isPlaying && !!c.state.trackLoading,
       rate: a.playbackRate || 1,
-      shuffle: !!c.state.isShuffle,
+      shuffle: !!(c.state.isShuffle && !c.state.queueInOrder),
       repeat: repeatOf(c.state),
       island: islandMode(),
     }).catch(() => {});

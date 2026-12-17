@@ -208,7 +208,7 @@ window.UrielApp.albums = function ({ el, escapeHtml, getTrackNormalizedKey, isSa
       }
     }
     // the album's songs come in after the first one starts: mix them in now
-    if (state.isShuffle) { state.unshuffledQueue = null; shuffleQueue(); }
+    if (state.isShuffle && !state.queueInOrder) { state.unshuffledQueue = null; shuffleQueue(); }
     updateQueueBadge();
     if (state.currentView === 'queue') renderQueueView();
 
