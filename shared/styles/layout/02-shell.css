@@ -631,6 +631,8 @@ body:not(.mini) #nav-local:not(.nav-collapsed) { overflow: visible; }
 .content-view.leaving {
   display: block;
   position: absolute;
+  /* it fades out where it was, at full size: the hidden-page transform above made it jump smaller and down first */
+  transform: none;
   pointer-events: none;
   animation: m3ContainerClose 150ms linear both;
 }
