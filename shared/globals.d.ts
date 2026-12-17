@@ -219,6 +219,7 @@ declare global {
     _closeTimer?: ReturnType<typeof setTimeout> | null;
     _returnFocus?: HTMLElement | null;
     _leaveTimer?: number;
+    _leaveEnd?: (e: AnimationEvent) => void;
     _glideRaf?: number;
     _glideTo?: number;
     _hasInitialRendered?: boolean;

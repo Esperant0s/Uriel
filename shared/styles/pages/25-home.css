@@ -113,6 +113,8 @@ body.perf .home-hero-track { transition: none; }
 }
 
 #view-discover { position: relative; isolation: isolate; border-radius: inherit; min-height: 100%; height: auto; overflow: clip; }
+/* the id rule above outranked .content-view.leaving, so a fading Discover stayed in the page and pushed the next one off screen */
+#view-discover.leaving { position: absolute; }
 #view-discover > *:not(.home-ambient) { position: relative; z-index: 1; }
 .home-ambient { position: absolute; inset: -60px; z-index: 0; overflow: hidden; pointer-events: none; }
 .home-ambient-layer { position: absolute; inset: -25%; filter: blur(80px) saturate(1.8); opacity: 0; transition: opacity 700ms ease; will-change: opacity; pointer-events: none; }
@@ -126,7 +128,7 @@ body.perf .home-ambient-layer { filter: none; opacity: 0.3; }
 #view-discover:has(#discover-empty.hidden) .home-ambient,
 #view-discover:has(.discover-content.hidden) .home-ambient,
 #view-discover:has(#home-hero[style*="display: none"]) .home-ambient,
-#view-discover:not(.active) .home-ambient,
+#view-discover:not(.active):not(.leaving) .home-ambient,
 .home-ambient.ambient-hidden {
   display: none !important;
 }

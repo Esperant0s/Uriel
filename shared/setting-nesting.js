@@ -71,7 +71,10 @@
 
   function start() {
     const view = document.getElementById('view-settings') || document.body;
-    new MutationObserver(queue).observe(view, { subtree: true, attributes: true, attributeFilter: ['class', 'disabled', 'hidden', 'style'] });
+    // the page itself being shown, hidden or faded out (its own class and style) changes no row: reacting to it
+    // measured every row in the frames right after a page switch
+    new MutationObserver((records) => { if (records.some((r) => r.target !== view)) queue(); })
+      .observe(view, { subtree: true, attributes: true, attributeFilter: ['class', 'disabled', 'hidden', 'style'] });
     refresh();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
