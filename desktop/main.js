@@ -31,7 +31,7 @@ async function systemColors() {
 }
 const crypto = require('crypto');
 const { LIBRARY_DIR, DATA_DIR, resolveBinary, tutorialDone, markTutorialDone, readStartupConfig, writeStartupConfig } = require('./platform');
-const { getLauncherInfo, installLauncher } = require('./launcher');
+const { APP_ID, getLauncherInfo, installLauncher, repairWindowsShortcuts, pointPinsAtRunningApp, pointPinsAtInstall } = require('./launcher');
 const { getSystemAudioOutputInfo } = require('./audio-output');
 const { log, tail, LOG_DIR } = require('./logger');
 const logger = { log, tail, LOG_DIR, error: (/** @type {string} */ msg, /** @type {unknown} */ err) => log('ERROR', `${msg}: ${err instanceof Error && err.message ? err.message : err}`) };
@@ -41,7 +41,10 @@ const logger = { log, tail, LOG_DIR, error: (/** @type {string} */ msg, /** @typ
 // are, then quits. Ported from Riff (4554145).
 let mainWindowEverCreated = false;
 let fatalStartupHandled = false;
-/** @param {string} context @param {unknown} err */
+/**
+ * @param {string} context
+ * @param {unknown} err
+ */
 function handleFatalStartupError(context, err) {
   const errorObj = err instanceof Error ? err : new Error(String(err));
   try { logger.error(context, errorObj); } catch (_) {}
@@ -155,7 +158,7 @@ function runGUI() {
   /** @type {Electron.BrowserWindow | null} */
 let mainWindow = null;
   // Must match build.appId so the NSIS shortcut, pinned icons and the running window share one taskbar identity.
-  if (process.platform === 'win32') app.setAppUserModelId('io.github.esperant0s.uriel');
+  if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
   const gotLock = app.requestSingleInstanceLock();
   if (!gotLock) { app.quit(); return; }
   app.on('second-instance', () => {
@@ -360,16 +363,21 @@ function clampBoundsToDisplay(bounds) {
       }
     });
 
+    // Hidden in the tray, the window has no taskbar button, so a click on the pin starts the pin's target. While
+    // hidden, Uriel's pins point at the running executable, so that start only hands focus back instead of
+    // unpacking the portable build again; showing the window puts the stable target back (riff-muriel #23).
     mainWindow.on('hide', () => {
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('window-visibility', false);
       }
+      if (process.platform === 'win32') { try { pointPinsAtRunningApp(); } catch (e) {} }
     });
 
     mainWindow.on('show', () => {
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('window-visibility', true);
       }
+      if (process.platform === 'win32') { try { pointPinsAtInstall(); } catch (e) {} }
     });
     mainWindow.on('resize', persistWindowState);
     mainWindow.on('move', persistWindowState);
@@ -903,12 +911,15 @@ async function audioFilesIn(dir, out, depth = 0) {
 
       app.on('before-quit', () => {
         isQuitting = true;
+        // never leave a pin on the extracted copy: the portable launcher deletes it when Uriel exits
+        if (process.platform === 'win32') { try { pointPinsAtInstall(); } catch (e) {} }
       });
       app.on('will-quit', () => {
         try { require('../shared/server').stopChildren(); } catch (e) {}
       });
 
       app.whenReady().then(() => {
+        try { repairWindowsShortcuts(); } catch (err) { logger.error('Shortcut repair failed', err); }
         try { setupTray(); } catch (err) { logger.error('Tray setup failed', err); }
         createWindow().catch((err) => handleFatalStartupError('Failed to create the main window', err));
         app.on('activate', () => {
