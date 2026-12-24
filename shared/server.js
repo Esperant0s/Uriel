@@ -921,7 +921,7 @@ function stopServer() {
 // types come from this file, and spelling them out here would make that a loop.
 /** @returns {Record<string, any>} */
 function testHooks() {
-  return { routePaths: () => routes.paths(), withYtDlpCookies, youtubeExtractTarget, fetchKugouLyrics, ytdlpTimeoutFor, retagDownload, parseYtDlpProgress, downloadErrorText, pickByLength, downloadBase, rememberDownload, isDownloaded };
+  return { routePaths: () => routes.paths(), isStreamBlock, streamHealth, withYtDlpCookies, youtubeExtractTarget, fetchKugouLyrics, ytdlpTimeoutFor, retagDownload, parseYtDlpProgress, downloadErrorText, pickByLength, downloadBase, rememberDownload, isDownloaded };
 }
 
 module.exports = { startServer, stopServer, stopChildren: () => childProcs.stopAll(), PORT, getServerToken, setDeviceSongs, rescanDeviceMusic, setYtDlpCookies, setOutProxy, streamHealthStats, _test: testHooks() };

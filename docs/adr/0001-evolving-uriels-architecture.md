@@ -113,13 +113,25 @@ tests in the repo). C would fix the same things at many times the cost and risk.
    `server.js` comes in `deps`, so it never requires `desktop/` itself and the phone build's shim swap keeps working
    unchanged. The library and the offline songs' state (library.json, device-music.json, metadata.json, the cache
    limit) has one owner, `shared/library-state.js`, which `server.js` and the route modules change only through its
-   functions. Still in `server.js`: search and recommendations, the yt-dlp queue, the device-folder scan and the
-   server's own checks.
-4. [ ] **Extract `app.js` by feature**, leaf features first (settings sections, imports, Encore, karaoke), each
+   functions. Search (`routes/search.js`), recommendations (`routes/recommendations.js`), artist pages
+   (`routes/artists.js`) and caching songs ahead of playing (`routes/song-cache.js`) followed, with yt-dlp's queue,
+   sign-in cookies and proxy in `ytdlp-runner.js` and the device-folder scan in `device-library.js`
+   (`createDeviceScan`). `server.js` (3,120 lines before that step, about 930 after) holds only the HTTP server and
+   its own checks (origin, host, token), the helpers the route modules share (fetching, files, stream URLs and their
+   headers) and the wiring. A module that needs parts of modules set up before it (the song cache, the artist pages)
+   is set up after them, and the earlier ones reach it through small forwarding functions in `server.js`.
+4. [x] **Extract `app.js` by feature**, leaf features first (settings sections, imports, Encore, karaoke), each
    as a module with an `init(core)` entry point and its own tests. New features go in modules from now on.
+   Done: `app.js` is down to 2,747 lines, and 67 features live in `shared/app/`, each started as
+   `window.UrielApp.<feature>(core)`. Their tests are what item 5 still has to change.
 5. [ ] **Replace source-text tests** with behaviour tests as each area moves; add one end-to-end smoke test that
    starts the desktop app, opens every page and checks for page errors (scripts for this exist from the
-   performance work).
+   performance work). The smoke test is done (`tools/smoke.mjs`, run by `test.yml` on every push). The server's
+   moved parts are tested by what they do, with their outside world faked (`ytdlp-runner`, `song-cache`,
+   `search-route`, `recommendations-route`, `artists-route`, `track-checks` and the device scan in
+   `device-library`), in place of the checks that read `server.js` for them. Still to do: the test files that only
+   read the text of `app.js` and `shared/app/` (each feature's logic has to be callable on its own first, like
+   `library-pages.js`), and the few checks on how `routes/stream.js` is wired.
 6. [ ] **Sync reachability**: document that devices behind strict NATs can't link (no TURN relay since
    PeerJS's shut down), or add a self-hosted TURN option in Settings → Sync.
 7. [ ] **Code signing** for Windows and macOS when there's budget for certificates.
