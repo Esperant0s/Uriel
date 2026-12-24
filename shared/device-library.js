@@ -87,4 +87,43 @@ function watchFolders(folders, onChange, settleMs = 2000) {
   return () => { clearTimeout(timer); for (const w of watchers) { try { w.close(); } catch (e) {} } };
 }
 
-module.exports = { AUDIO_EXTS, idFor, titleFromName, songFromFile, scanFolders, watchFolders };
+// The folders a computer looks in: its Music folder (with subfolders) and the folder Uriel downloads into (that
+// folder alone), unless they are the same folder.
+/** @param {string} music @param {string} downloads @returns {Folder[]} */
+function computerFolders(music, downloads) {
+  const folders = [{ dir: music, deep: true, source: 'music' }];
+  if (path.resolve(downloads) !== path.resolve(music)) folders.push({ dir: downloads, deep: false, source: 'downloads' });
+  return folders;
+}
+
+// Keeps the list of the device's songs up to date (server.js on computers): scans the folders, hands the songs to
+// `setSongs` and watches the folders for changes, which start another scan. With the setting off the list is emptied.
+// Only the newest scan installs its watchers: a change during a scan starts another one, and when the older scan
+// finished last it used to put a second set of watchers next to the newer one's, never closed.
+/**
+ * @param {{ folders: () => Folder[], enabled: () => boolean, setSongs: (songs: FoundSong[]) => void,
+ *   scan?: (folders: Folder[]) => Promise<FoundSong[]>, watch?: (folders: Folder[], onChange: () => void) => () => void }} o
+ */
+function createDeviceScan(o) {
+  const scan = o.scan || ((folders) => scanFolders(folders));
+  const watch = o.watch || ((folders, onChange) => watchFolders(folders, onChange));
+  /** @type {(() => void) | null} */
+  let stopWatching = null;
+  let gen = 0;
+  function stop() {
+    if (stopWatching) { stopWatching(); stopWatching = null; }
+  }
+  async function rescan() {
+    const mine = ++gen;
+    stop();
+    if (!o.enabled()) { o.setSongs([]); return; }
+    const folders = o.folders();
+    const songs = await scan(folders);
+    if (mine !== gen) return;
+    o.setSongs(songs);
+    stopWatching = watch(folders, () => { rescan().catch(() => {}); });
+  }
+  return { rescan, stop };
+}
+
+module.exports = { AUDIO_EXTS, idFor, titleFromName, songFromFile, scanFolders, watchFolders, computerFolders, createDeviceScan };
