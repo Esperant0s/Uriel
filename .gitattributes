@@ -1,0 +1,2 @@
+# shell scripts run by the Windows build jobs too: keep LF there, or bash reads a stray \r at each line end
+*.sh text eol=lf
