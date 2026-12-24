@@ -44,6 +44,10 @@
 .sync-join input { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, .14); background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface); font: 600 calc(15px * var(--font-scale, 1)) ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; }
 .sync-join input::placeholder { font-family: var(--font-family); letter-spacing: 0; text-transform: none; font-weight: 400; }
 .sync-continue .update-banner-star { fill: #7BE495; }
+/* Settings → Sync → Relay server */
+.sync-relay-form { display: flex; flex-direction: column; gap: 8px; max-width: 460px; }
+.sync-relay-form input { height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, .14); background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface); font: 400 calc(14px * var(--font-scale, 1)) var(--font-family); }
+.sync-relay-urls { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; word-break: break-all; }
 
 /* Profiles (profiles.js): the avatar in the top bar, its menu, Settings → Profiles */
 .profile-avatar { width: 24px; height: 24px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 12px; font-weight: 700; line-height: 1; user-select: none; }
