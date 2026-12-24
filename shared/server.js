@@ -3074,26 +3074,33 @@ function startServer(port = PORT) {
     return Promise.resolve(address && typeof address === 'object' ? address.port : port);
   }
   return new Promise((resolve, reject) => {
-    server.listen(port, '127.0.0.1', () => {
+    // The usual port can be taken (EADDRINUSE) or, on Windows, inside a range the system reserves (EACCES, common
+    // with Hyper-V or WSL): either way the server moves to a free port. Before, EACCES rejected and a packaged
+    // Windows build sat with no window. Ported from Riff (4554145).
+    // listen() is given the callback (not a 'listening' handler) because the phones' stand-in server only calls that
+    let retriedFallback = false;
+    const onListening = () => {
+      server.removeListener('error', onError);
       const address = server.address();
       const bound = address && typeof address === 'object' ? address.port : port;
-      console.log(`devsize internal server running on http://127.0.0.1:${bound}`);
+      console.log(`devsize internal server running on ${retriedFallback ? 'fallback port ' : ''}http://127.0.0.1:${bound}`);
       require('../desktop/tools').updateYtDlpIfManaged().catch(() => {});
       if (!process.env.NODE_TEST_CONTEXT) rescanDeviceMusic().catch(() => {});
       resolve(bound);
-    }).on('error', (/** @type {NodeJS.ErrnoException} */ err) => {
-      if (err.code === 'EADDRINUSE') {
-        server.listen(0, '127.0.0.1', () => {
-          const p = /** @type {import('net').AddressInfo} */ (server.address()).port;
-          console.log(`devsize internal server running on fallback port http://127.0.0.1:${p}`);
-          require('../desktop/tools').updateYtDlpIfManaged().catch(() => {});
-          if (!process.env.NODE_TEST_CONTEXT) rescanDeviceMusic().catch(() => {});
-          resolve(p);
-        });
-      } else {
-        reject(err);
+    };
+    const onError = (/** @type {NodeJS.ErrnoException} */ err) => {
+      if (!retriedFallback && (err.code === 'EADDRINUSE' || err.code === 'EACCES')) {
+        retriedFallback = true;
+        server.removeListener('listening', onListening);
+        server.listen(0, '127.0.0.1', onListening);
+        return;
       }
-    });
+      server.removeListener('listening', onListening);
+      server.removeListener('error', onError);
+      reject(err);
+    };
+    server.on('error', onError);
+    server.listen(port, '127.0.0.1', onListening);
   });
 }
 

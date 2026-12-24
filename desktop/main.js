@@ -36,8 +36,24 @@ const { getSystemAudioOutputInfo } = require('./audio-output');
 const { log, tail, LOG_DIR } = require('./logger');
 const logger = { log, tail, LOG_DIR, error: (/** @type {string} */ msg, /** @type {unknown} */ err) => log('ERROR', `${msg}: ${err instanceof Error && err.message ? err.message : err}`) };
 
+// A crash before the first window exists left Uriel running with no window and no word (a Windows build hung like
+// this when the server couldn't start). Until a window is up, a fatal error says what went wrong and where the logs
+// are, then quits. Ported from Riff (4554145).
+let mainWindowEverCreated = false;
+let fatalStartupHandled = false;
+/** @param {string} context @param {unknown} err */
+function handleFatalStartupError(context, err) {
+  const errorObj = err instanceof Error ? err : new Error(String(err));
+  try { logger.error(context, errorObj); } catch (_) {}
+  if (mainWindowEverCreated || fatalStartupHandled) return;
+  fatalStartupHandled = true;
+  try { dialog.showErrorBox('Uriel failed to start', `${context}: ${errorObj.message || String(errorObj)}\n\nLogs: ${LOG_DIR}`); } catch (_) {}
+  try { app.exit(1); } catch (_) { process.exit(1); }
+}
+
 process.on('uncaughtException', (err) => {
   try { logger.error('Uncaught exception in main', err); } catch (_) {}
+  if (!mainWindowEverCreated) handleFatalStartupError('Uncaught exception during startup', err);
 });
 process.on('unhandledRejection', (reason) => {
   try {
@@ -126,7 +142,11 @@ if (process.argv.includes('lyrics') || process.argv.includes('--lyrics')) {
   const child = spawn(process.execPath, [cliPath, 'lyrics'], { stdio: 'inherit', env: Object.assign({}, process.env, { ELECTRON_RUN_AS_NODE: '1' }) });
   child.on('exit', (code) => process.exit(code || 0));
 } else {
-  runGUI();
+  try {
+    runGUI();
+  } catch (err) {
+    handleFatalStartupError('Failed to initialize Uriel', err);
+  }
 }
 
 function runGUI() {
@@ -282,10 +302,15 @@ function clampBoundsToDisplay(bounds) {
       mainWindow.maximize();
     }
 
-    mainWindow.once('ready-to-show', () => {
-      if (!mainWindow || mainWindow.isDestroyed()) return;
+    mainWindowEverCreated = true;
+    // ready-to-show doesn't always fire (seen with packaged builds on Windows), which left a running Uriel with no
+    // window: show it after 4 seconds anyway. Ported from Riff (22fc58b).
+    const showMainWindow = () => {
+      if (!mainWindow || mainWindow.isDestroyed() || mainWindow.isVisible()) return;
       mainWindow.show();
-    });
+    };
+    mainWindow.once('ready-to-show', showMainWindow);
+    setTimeout(showMainWindow, 4000).unref();
 
     mainWindow.loadFile(firstRun ? path.join(__dirname, 'welcome.html') : path.join(__dirname, '..', 'shared', 'index.html'));
     if (firstRun) {
@@ -884,8 +909,8 @@ async function audioFilesIn(dir, out, depth = 0) {
       });
 
       app.whenReady().then(() => {
-        setupTray();
-        createWindow();
+        try { setupTray(); } catch (err) { logger.error('Tray setup failed', err); }
+        createWindow().catch((err) => handleFatalStartupError('Failed to create the main window', err));
         app.on('activate', () => {
           // the Dock icon brings back a window that was closed to the tray
           if (mainWindow && !mainWindow.isDestroyed()) {
@@ -893,9 +918,9 @@ async function audioFilesIn(dir, out, depth = 0) {
             mainWindow.focus();
             return;
           }
-          if (BrowserWindow.getAllWindows().length === 0) createWindow();
+          if (BrowserWindow.getAllWindows().length === 0) createWindow().catch((err) => logger.error('Failed to recreate the main window', err));
         });
-      });
+      }).catch((err) => handleFatalStartupError('Starting Electron failed', err));
 
       app.on('window-all-closed', () => {
         if (process.platform !== 'darwin') app.quit();
