@@ -87,6 +87,21 @@ npm run typecheck
 
 A change in `desktop/` or `mobile/` affects only that version. A change in `shared/` reaches both. `shared/server.js` loads four PC files from `desktop/` (`platform`, `tools`, `logger`, `audio-output`), and `mobile/build.mjs` swaps them for the versions in `mobile/shims/` when building for phones. A new browser script in `shared/` also needs adding to the file list in `mobile/build.mjs`.
 
+## Sync
+
+Settings → Sync links your devices with a code or a QR code, and keeps playlists, favorites, history, Encore stats, the theme and what you're listening to the same on all of them. There's no Uriel server and no account: every device keeps its own data, and linked devices talk to each other directly (WebRTC, encrypted) while they're open. A public PeerJS server only introduces them to each other.
+
+Some networks block direct connections between devices: mobile data, guest Wi-Fi, office and school networks. Two devices on networks like that find each other but can't connect. For them, add a **relay server** in Settings → Sync → Relay server: a [TURN](https://datatracker.ietf.org/doc/html/rfc8656) server that passes the encrypted traffic on when there's no direct route. It never sees your data. Set it on one device and your linked devices get it too; set it on the device that shows the code, and the new device can link through it.
+
+Uriel doesn't come with a relay. You can rent one from a TURN service or run your own, for example [coturn](https://github.com/coturn/coturn) on a small server with a public IP address:
+
+```bash
+turnserver --lt-cred-mech --user uriel:choose-a-password --realm uriel \
+  --listening-port 3478 --min-port 49160 --max-port 49200 --external-ip <the server's public IP>
+```
+
+Open UDP and TCP port 3478 and UDP ports 49160–49200 on the server, then enter `turn:<the server's address>:3478`, the username `uriel` and the password in Settings → Sync. **Test** checks that this device can reach it.
+
 ## Data
 
 - Windows: `%LOCALAPPDATA%\Uriel`

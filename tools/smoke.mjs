@@ -113,6 +113,47 @@ try {
     if (v) failed.push(`no screen-reader name or state: ${v}`);
   }
 
+  // Settings → Sync → Relay server (shared/sync.js): a relay typed into the form is saved and handed to the
+  // connections the app opens from then on; a wrong one is turned away with a message; Remove takes it out again
+  const relayCheck = `(async () => {
+    const wait = () => new Promise((r) => setTimeout(r, 150));
+    const box = document.querySelector('.sync-section');
+    if (!box) return 'Settings → Sync is missing';
+    const click = (act) => { const b = box.querySelector('[data-act="' + act + '"]'); if (!b) return false; b.click(); return true; };
+    const fill = (server, user, pass) => {
+      const f = box.querySelector('.sync-relay-form');
+      if (!f) return false;
+      f.querySelector('.sync-relay-server').value = server;
+      f.querySelector('.sync-relay-user').value = user;
+      f.querySelector('.sync-relay-pass').value = pass;
+      f.requestSubmit();
+      return true;
+    };
+    const relayIn = () => window.UrielSync.iceServers().some((s) => [].concat(s.urls).includes('turn:relay.example.com:3478'));
+    if (relayIn()) return 'a relay is set before anyone added one';
+    if (!click('relay-edit')) return 'no "Add a relay server" button';
+    await wait();
+    if (!fill('stun:wrong.example.com', 'me', 'pw')) return 'the relay form did not open';
+    await wait();
+    if (!box.querySelector('.sync-relay .sync-error')) return 'a wrong relay address was not turned away';
+    if (relayIn()) return 'a wrong relay address was saved';
+    fill('relay.example.com:3478', 'me', 'pw');
+    await wait();
+    if (!relayIn()) return 'the relay was not used after saving it';
+    if (!box.querySelector('.sync-relay-urls')) return 'the saved relay is not shown';
+    const confirm0 = window.confirm;
+    window.confirm = () => true;
+    try { click('relay-remove'); } finally { window.confirm = confirm0; }
+    await wait();
+    if (relayIn()) return 'Remove left the relay in use';
+    return '';
+  })()`;
+  if (state.ready) {
+    const r = await call('Runtime.evaluate', { expression: relayCheck, awaitPromise: true, returnByValue: true });
+    const v = r && r.result ? r.result.value : 'could not run';
+    if (v) failed.push(`sync relay: ${v}`);
+  }
+
   if (!state.ready) failed.push("app.js didn't finish starting (window.UrielCore is missing)");
   if (state.missing.length) failed.push(`not set up: ${state.missing.join(', ')}`);
   for (const t of thrown) failed.push(`a script threw: ${t}`);
@@ -129,4 +170,4 @@ if (failed.length) {
   console.error(`smoke test failed:\n  ${failed.join('\n  ')}`);
   process.exit(1);
 }
-console.log('smoke test passed: the app starts, nothing throws, every part is set up, a long menu scrolls without closing, switches and sliders have names');
+console.log('smoke test passed: the app starts, nothing throws, every part is set up, a long menu scrolls without closing, switches and sliders have names, a sync relay can be set and removed');

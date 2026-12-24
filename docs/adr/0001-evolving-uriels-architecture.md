@@ -17,7 +17,7 @@ runs everywhere; a local HTTP server does the work the page can't (finding strea
 | Phones | the same `server.js`, run in the WebView through Node shims (`mobile/shims/*`) | 16 shims |
 | Library data | `localStorage` (playlists, favorites, history, queue, Encore), per profile | browser cap ≈ 5 MB |
 | Streams | desktop: yt-fast (one innertube request) → yt-dlp → other uploads → SoundCloud; phones: `mobile/extract.ts` | two pipelines |
-| Sync | PeerJS (public broker `0.peerjs.com`, STUN only) | |
+| Sync | PeerJS (public broker `0.peerjs.com`), STUN, plus an optional TURN relay set in Settings → Sync | |
 | Releases | GitHub Actions: rolling `*-latest` builds per push, versioned releases per tag; unsigned | |
 | Tests | `node --test`, 343 tests | many assert on source text, few on behaviour |
 
@@ -132,6 +132,8 @@ tests in the repo). C would fix the same things at many times the cost and risk.
    `device-library`), in place of the checks that read `server.js` for them. Still to do: the test files that only
    read the text of `app.js` and `shared/app/` (each feature's logic has to be callable on its own first, like
    `library-pages.js`), and the few checks on how `routes/stream.js` is wired.
-6. [ ] **Sync reachability**: document that devices behind strict NATs can't link (no TURN relay since
-   PeerJS's shut down), or add a self-hosted TURN option in Settings → Sync.
+6. [x] **Sync reachability**: document that devices behind strict NATs can't link (no TURN relay since
+   PeerJS's shut down), or add a self-hosted TURN option in Settings → Sync. Done: Settings → Sync → Relay
+   server takes any TURN server (shared with linked devices, with a Test button), and the README's Sync section
+   explains when it's needed and how to run one with coturn.
 7. [ ] **Code signing** for Windows and macOS when there's budget for certificates.
