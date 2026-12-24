@@ -129,9 +129,13 @@ tests in the repo). C would fix the same things at many times the cost and risk.
    performance work). The smoke test is done (`tools/smoke.mjs`, run by `test.yml` on every push). The server's
    moved parts are tested by what they do, with their outside world faked (`ytdlp-runner`, `song-cache`,
    `search-route`, `recommendations-route`, `artists-route`, `track-checks` and the device scan in
-   `device-library`), in place of the checks that read `server.js` for them. Still to do: the test files that only
-   read the text of `app.js` and `shared/app/` (each feature's logic has to be callable on its own first, like
-   `library-pages.js`), and the few checks on how `routes/stream.js` is wired.
+   `device-library`), in place of the checks that read `server.js` for them. The app's features are tested the same
+   way: `tools/app-part.js` starts one `shared/app/` feature on its own, the way `app.js` starts it, on a stand-in
+   page, so the shuffle, playlist and play-error tests call playback, the player bar, smart shuffle and the
+   playlists and check what they do, with no app code moved. Still reading the app's code: `controls-and-caching`,
+   `github-tickets`, `performance-fixes` and `plugin-warning` (the last needs a page that builds elements from HTML),
+   and the few checks on how `routes/stream.js` is wired. Checks on markup, styles, settings files and the phones'
+   native code read those files, which is what they are for.
 6. [x] **Sync reachability**: document that devices behind strict NATs can't link (no TURN relay since
    PeerJS's shut down), or add a self-hosted TURN option in Settings → Sync. Done: Settings → Sync → Relay
    server takes any TURN server (shared with linked devices, with a Test button), and the README's Sync section
