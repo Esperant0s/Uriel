@@ -1,12 +1,14 @@
-# Riff on Nix
+# Uriel on Nix
 
-The `flake.nix` exposes three things:
+`flake.nix` builds the desktop app for Linux and macOS. It gives you:
 
-- `packages.riff` (also `packages.default`) — the installable app
-- `overlays.default` — an overlay for nixpkgs
-- `devShells.default` — a shell for hacking on Riff
+- `packages.uriel` (also `packages.default`): the installable app
+- `overlays.default`: an overlay that adds `pkgs.uriel`
+- `devShells.default`: a shell for working on Uriel
 
-## Install into your system config (Flakes)
+The package's version is read from `package.json`.
+
+## Install into your system config (flakes)
 
 Add the input:
 
@@ -14,15 +16,15 @@ Add the input:
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    riff.url = "github:rootscripts/riff";
+    uriel.url = "github:Esperant0s/Uriel";
   };
 
-  outputs = { self, nixpkgs, riff, ... }: {
+  outputs = { self, nixpkgs, uriel, ... }: {
     nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       modules = [
         ({ pkgs, ... }: {
-          environment.systemPackages = [ riff.packages.x86_64-linux.default ];
+          environment.systemPackages = [ uriel.packages.x86_64-linux.default ];
         })
       ];
     };
@@ -34,14 +36,14 @@ For home-manager, inside your home config:
 
 ```nix
 {
-  inputs.riff.url = "github:rootscripts/riff";
+  inputs.uriel.url = "github:Esperant0s/Uriel";
 
-  outputs = { nixpkgs, home-manager, riff, ... }: {
+  outputs = { nixpkgs, home-manager, uriel, ... }: {
     homeConfigurations.you = home-manager.lib.homeManagerConfiguration {
       pkgs = nixpkgs.legacyPackages.x86_64-linux;
       modules = [
         ({ pkgs, ... }: {
-          home.packages = [ riff.packages.x86_64-linux.default ];
+          home.packages = [ uriel.packages.x86_64-linux.default ];
         })
       ];
     };
@@ -49,51 +51,50 @@ For home-manager, inside your home config:
 }
 ```
 
-## Install via an overlay
+## Install with the overlay
 
-Useful when you want `pkgs.riff` available everywhere rather than referencing `riff.packages...` directly:
+Use this when you want `pkgs.uriel` everywhere instead of writing `uriel.packages...`:
 
 ```nix
 {
-  inputs.riff.url = "github:rootscripts/riff";
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    uriel.url = "github:Esperant0s/Uriel";
+  };
 
-  outputs = { nixpkgs, riff, ... }:
-    let
+  outputs = { nixpkgs, uriel, ... }: {
+    nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
-      pkgs = import nixpkgs {
-        inherit system;
-        overlays = [ riff.overlays.default ];
-      };
-    in {
-      nixosConfigurations.myhost = pkgs.lib.nixosSystem {
-        inherit system;
-        modules = [{ environment.systemPackages = [ pkgs.riff ]; }];
-      };
+      modules = [
+        { nixpkgs.overlays = [ uriel.overlays.default ]; }
+        ({ pkgs, ... }: { environment.systemPackages = [ pkgs.uriel ]; })
+      ];
     };
+  };
 }
 ```
 
-## One-off / user installs (no config change)
+## Install for one user, without changing your config
 
 ```bash
 # install into your profile
-nix profile install github:rootscripts/riff
+nix profile install github:Esperant0s/Uriel
 
-# or just run it once
-nix run github:rootscripts/riff
+# or run it once
+nix run github:Esperant0s/Uriel
 
 # from a local checkout
 nix profile install .
 nix run .
 ```
 
-After installing, `riff` is on your `PATH` and a `Riff` desktop entry + icon are registered.
+After installing, `uriel` is on your `PATH`, and a Uriel desktop entry and icon are added.
 
 ## Development shell
 
 ```bash
-git clone https://github.com/rootscripts/riff
-cd riff
+git clone https://github.com/Esperant0s/Uriel
+cd Uriel
 nix develop          # nodejs, python3, yt-dlp, ffmpeg
 npm install
 npm start
@@ -101,5 +102,7 @@ npm start
 
 ## Notes
 
-- The package wraps the nixpkgs `electron` with the app directory and puts `yt-dlp` and `ffmpeg` on `PATH`, so Riff finds them instead of self-downloading.
-- `npmDepsHash` in `flake.nix` must be updated whenever `package.json`/`package-lock.json` change. Rebuild with a wrong/placeholder hash and copy the reported `got:` value, or regenerate it with `nix-prefetch-npm-deps` / `prefetch-npm-deps`.
+- The package runs nixpkgs' `electron` with the app folder and puts nixpkgs' `yt-dlp` and `ffmpeg` on `PATH`, so Uriel uses those instead of downloading its own.
+- Uriel's in-app updater is meant for the installers and the portable build. With Nix, update by updating the flake input (`nix flake update uriel`) or running `nix profile upgrade`.
+- `npmDepsHash` in `flake.nix` has to change whenever `package.json` or `package-lock.json` change. Build once with the old hash and copy the `got:` value from the error, or work it out with `prefetch-npm-deps package-lock.json`.
+- The phone apps aren't built with Nix; see the README for building them.
