@@ -3,7 +3,9 @@
 // favorites, history, Encore stats, the look of the app and what you're listening to stay the same on all of
 // them. There is no Uriel server and no account: every device keeps its own data, and linked devices talk to
 // each other directly (WebRTC, encrypted) whenever they're open at the same time. A public PeerJS server only
-// introduces them to each other; it never sees the data. Merging (who wins when both changed) is in sync-core.js.
+// introduces them to each other; it never sees the data. Where a network blocks direct connections, a relay
+// server (TURN) set in Settings → Sync carries the encrypted traffic instead. Merging (who wins when both
+// changed) is in sync-core.js.
 (() => {
   if (!window.UrielSyncCore || !window.localStorage) return;
   const Core = window.UrielSyncCore;
@@ -19,7 +21,7 @@
   const K = {
     device: 'uriel_sync_device', group: 'uriel_sync_group', members: 'uriel_sync_members', meta: 'uriel_sync_meta',
     listens: 'uriel_sync_listens', np: 'uriel_sync_np', cats: 'uriel_sync_cats', seen: 'uriel_sync_seen',
-    dismissed: 'uriel_sync_np_dismissed', invite: 'uriel_sync_invite',
+    dismissed: 'uriel_sync_np_dismissed', invite: 'uriel_sync_invite', relay: 'uriel_sync_relay',
   };
 
   // ---------- what is kept and sent ----------
@@ -29,9 +31,11 @@
   /** @typedef {[number, string] | [number, string, number]} SyncMeta */
   // a playlist, song, album or artist in one of the synced lists
   /** @typedef {{ id?: string | number, name?: string, title?: string, artist?: string, platform?: string, url?: string, playedAt?: number }} SyncItem */
-  /** @typedef {{ members?: Record<string, SyncMember>, lists?: Record<string, { items?: SyncItem[], meta?: Record<string, SyncMeta> }>, settings?: { values?: Record<string, unknown>, meta?: Record<string, SyncMeta> }, listens?: Record<string, SyncListens>, np?: Record<string, SyncNowPlaying> }} SyncState */
+  /** @typedef {{ members?: Record<string, SyncMember>, lists?: Record<string, { items?: SyncItem[], meta?: Record<string, SyncMeta> }>, settings?: { values?: Record<string, unknown>, meta?: Record<string, SyncMeta> }, listens?: Record<string, SyncListens>, np?: Record<string, SyncNowPlaying>, relay?: SyncRelay }} SyncState */
+  // the relay server from Settings → Sync (sync-core.js cleanRelay); { urls: [] } is a removed one
+  /** @typedef {{ urls: string[], username: string, credential: string, t: number }} SyncRelay */
   // what linked devices send each other (t says which kind)
-  /** @typedef {{ t?: string, id?: string, name?: string, kind?: string, nonce?: string, mac?: string, s?: SyncState, np?: Record<string, SyncNowPlaying>, group?: { id: string, secret: string }, members?: Record<string, SyncMember>, from?: { id?: string, name?: string } }} SyncMsg */
+  /** @typedef {{ t?: string, id?: string, name?: string, kind?: string, nonce?: string, mac?: string, s?: SyncState, np?: Record<string, SyncNowPlaying>, group?: { id: string, secret: string }, members?: Record<string, SyncMember>, relay?: unknown, from?: { id?: string, name?: string } }} SyncMsg */
 
   // ---------- storage ----------
   let applying = false; // writes made by sync itself (not the user) don't count as local changes
@@ -141,6 +145,8 @@
     if (cats.look && want('settings')) { stamp('settings'); s.settings = { values: settingValues(), meta: meta.settings }; }
     if (cats.history && want('listens')) { const mine = ownListens(); s.listens = { ...listens, ...(mine ? { [device.id]: mine } : {}) }; }
     if (cats.continue && want('np')) s.np = np;
+    // the relay isn't one of the switches: it's how the devices reach each other at all
+    if (want('relay')) { const r = Core.cleanRelay(read(K.relay)); if (r) s.relay = r; }
     saveMeta();
     return s;
   }
@@ -198,6 +204,10 @@
       const res = Core.mergeById(np, r.np, device.id);
       if (res.changed) { np = res.value; write(K.np, np); any = true; updateContinue(); }
     }
+    if (r.relay) {
+      const res = Core.mergeRelay(read(K.relay), r.relay);
+      if (res.changed && res.value) { write(K.relay, res.value); useRelay(); relayNote = null; any = true; }
+    }
     saveMeta();
     if (changedKeys.length) {
       any = true;
@@ -243,9 +253,12 @@
   const peerId = (/** @type {string} */ id) => `uriel-${id}`;
   // PeerJS's built-in TURN relays (eu-0 / us-0.turn.peerjs.com) no longer exist: their names don't resolve, and every
   // connection logged a burst of "Failed to resolve address" errors trying them. Google's STUN servers find the
-  // route between two devices; a sync server set in uriel_sync_server (with its own config) still wins.
-  const ICE_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
-  const serverOpts = () => ({ debug: 0, config: { iceServers: ICE_SERVERS }, ...(read('uriel_sync_server') || {}) });
+  // route between two devices, and the relay server from Settings → Sync (uriel_sync_relay) carries the traffic
+  // where there is none. A sync server set in uriel_sync_server (with its own config) still wins over both.
+  const STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+  const iceConfig = () => ({ iceServers: Core.iceServers(read(K.relay), STUN) });
+  const serverOpts = () => ({ debug: 0, config: iceConfig(), ...(read('uriel_sync_server') || {}) });
+  const hasRelay = () => { const r = Core.cleanRelay(read(K.relay)); return !!(r && r.urls.length); };
   /** @type {UrielPeer | null} */
   let peer = null;
   /** @type {ReturnType<typeof setTimeout> | undefined} */
@@ -313,6 +326,16 @@
       const p = peer;
       try { accept(p.connect(peerId(id), { reliable: true }), true, id); } catch (e) {}
     }
+  }
+
+  // a new or removed relay counts from the next connection on; the ones already open keep going as they are
+  function useRelay() {
+    if (read('uriel_sync_server')) return;
+    for (const p of [peer, linking && linking.peer]) {
+      const o = p && /** @type {{ options?: { config?: object } }} */ (/** @type {unknown} */ (p)).options;
+      if (o) o.config = iceConfig();
+    }
+    if (active()) dialAll();
   }
 
   // Both sides prove they hold the group secret before anything else is exchanged.
@@ -395,9 +418,11 @@
   /** @typedef {{ code: string, peer: UrielPeer, until: number, timer: ReturnType<typeof setTimeout>, error: string, knock?: boolean }} SyncLinking */
   /** @type {SyncLinking | null} */
   let linking = null;
-  // the devices found each other through the link service but couldn't open a direct connection: there is no
-  // relay, so that needs both on the same network, and some networks (mobile data, guest Wi-Fi) still block it (#39)
-  const NO_DIRECT = "Found your other device but couldn't connect to it. Put both on the same Wi-Fi (not mobile data or a guest network) and try again.";
+  // the devices found each other through the link service but couldn't open a connection: without a relay that
+  // needs both on the same network, and some networks (mobile data, guest Wi-Fi) still block it (#39)
+  const noDirect = () => (hasRelay()
+    ? "Found your other device but couldn't connect to it, even through your relay server. Check the relay server in Settings → Sync and try again."
+    : "Found your other device but couldn't connect to it. Put both on the same Wi-Fi (not mobile data or a guest network), or add a relay server in Settings → Sync, and try again.");
 
   function ensureGroup() {
     if (group) return;
@@ -428,14 +453,15 @@
       link.knock = true;
       link.error = '';
       render();
-      const failed = setTimeout(() => { if (linking && linking.peer === lp) { linking.knock = false; linking.error = NO_DIRECT; render(); } }, 20000);
+      const failed = setTimeout(() => { if (linking && linking.peer === lp) { linking.knock = false; linking.error = noDirect(); render(); } }, 20000);
       conn.on('data', (data) => {
         const msg = /** @type {SyncMsg | null} */ (data);
         if (!msg || msg.t !== 'join' || !msg.id || msg.id === device.id) return;
         clearTimeout(failed);
         members = { ...members, [msg.id]: { name: String(msg.name || 'Device').slice(0, 40), kind: msg.kind === 'phone' ? 'phone' : 'computer', t: Date.now() } };
         write(K.members, members);
-        conn.send({ t: 'welcome', group, members, from: { id: device.id, name: device.name } });
+        const relay = Core.cleanRelay(read(K.relay));
+        conn.send({ t: 'welcome', group, members, ...(relay ? { relay } : {}), from: { id: device.id, name: device.name } });
         toast(I18n.Tm('Linked with {0}', members[msg.id].name));
         setTimeout(() => { stopLinking(); broadcast({ members }); }, 1500);
         [2000, 5000, 9000].forEach((ms) => setTimeout(dialAll, ms)); // the new device needs a moment to come online
@@ -464,11 +490,11 @@
     const tp = new Peer(`uriel-j-${hex(12)}`, serverOpts());
     const done = (/** @type {string} */ error) => { clearTimeout(timer); try { tp.destroy(); } catch (e) {} joining = error ? { code, error } : null; render(); };
     // a wrong code fails at once (peer-unavailable), so still waiting here means the device was found
-    const timer = setTimeout(() => done(NO_DIRECT), 20000);
+    const timer = setTimeout(() => done(noDirect()), 20000);
     tp.on('error', (err) => done(err && err.type === 'peer-unavailable' ? 'No device is showing that code right now.' : "Couldn't reach the link service. Check your internet connection."));
     tp.on('open', () => {
       const conn = tp.connect(`uriel-link-${code.toLowerCase()}`, { reliable: true });
-      conn.on('iceStateChanged', (st) => { if (st === 'failed') done(NO_DIRECT); });
+      conn.on('iceStateChanged', (st) => { if (st === 'failed') done(noDirect()); });
       conn.on('open', () => conn.send({ t: 'join', id: device.id, name: device.name, kind, v: 1 }));
       conn.on('data', (data) => {
         const msg = /** @type {SyncMsg | null} */ (data);
@@ -479,6 +505,8 @@
         // this device takes on the look of the devices it joins (if the theme syncs), so linking never
         // swaps someone's theme at random: dated before everything there, its own look loses the first merge
         if (!meta.settings) { meta.settings = Core.stampMap(null, settingValues(), Date.now(), 0); saveMeta(); }
+        // the relay that got this device through is the one the group uses from now on (if it's newer)
+        if (msg.relay) { const res = Core.mergeRelay(read(K.relay), msg.relay); if (res.changed && res.value) write(K.relay, res.value); }
         write(K.group, group);
         write(K.members, members);
         toast(msg.from && msg.from.name ? I18n.Tm('Linked with {0}', msg.from.name) : I18n.Tm('Linked with your device'));
@@ -656,6 +684,74 @@
   }
   let wantCode = false; // "I have a code" was tapped
 
+  // ---------- Settings → Sync → Relay server ----------
+  let relayEditing = false;
+  /** @type {{ text: string, error?: boolean } | null} */
+  let relayNote = null;
+  let relayTesting = false;
+  // Can this device reach the relay with that username and password? Asks the relay for an address of its own
+  // (a "relay" ICE candidate) the way a real connection would, and nothing else: no other device is involved.
+  /** @param {SyncRelay} relay @returns {Promise<{ ok: boolean, text: string }>} */
+  async function testRelay(relay) {
+    if (typeof RTCPeerConnection !== 'function') return { ok: false, text: "This device can't test a relay server." };
+    /** @type {RTCPeerConnection} */
+    let pc;
+    try { pc = new RTCPeerConnection({ iceServers: Core.iceServers(relay, []), iceTransportPolicy: 'relay' }); } catch (e) { return { ok: false, text: "That relay address can't be used." }; }
+    let refused = false;
+    try {
+      pc.addEventListener('icecandidateerror', (e) => { if (/** @type {RTCPeerConnectionIceErrorEvent} */ (e).errorCode === 401) refused = true; });
+      const found = new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(false), 12000);
+        pc.addEventListener('icecandidate', (e) => {
+          if (e.candidate && / typ relay /.test(e.candidate.candidate)) { clearTimeout(timer); resolve(true); }
+          else if (!e.candidate) { clearTimeout(timer); resolve(false); }
+        });
+      });
+      pc.createDataChannel('uriel-relay-test');
+      await pc.setLocalDescription(await pc.createOffer());
+      if (await found) return { ok: true, text: 'The relay server works.' };
+      return { ok: false, text: refused ? "The relay server didn't accept that username or password." : "Couldn't reach the relay server. Check the address, and that the server is running." };
+    } catch (e) {
+      return { ok: false, text: "Couldn't reach the relay server. Check the address, and that the server is running." };
+    } finally { try { pc.close(); } catch (e) {} }
+  }
+  async function runRelayTest() {
+    const r = Core.cleanRelay(read(K.relay));
+    if (!r || !r.urls.length || relayTesting) return;
+    relayTesting = true; relayNote = { text: 'Testing the relay server…' }; render();
+    const res = await testRelay(r);
+    relayTesting = false; relayNote = { text: res.text, error: !res.ok }; render();
+  }
+  /** @param {SyncRelay} relay */
+  function saveRelay(relay) {
+    write(K.relay, relay);
+    useRelay();
+    broadcast(snapshot(['relay']));
+  }
+  function relayBlock() {
+    const r = Core.cleanRelay(read(K.relay));
+    const on = !!(r && r.urls.length);
+    const note = relayNote ? `<span class="sync-note${relayNote.error ? ' sync-error' : ''}" data-i18n>${esc(relayNote.text)}</span>` : '';
+    let body;
+    if (relayEditing) {
+      body = `<form class="sync-relay-form">
+        <input class="m3-input sync-relay-server" placeholder="turn:relay.example.com:3478" data-no-i18n autocomplete="off" autocapitalize="off" spellcheck="false" value="${on && r ? esc(r.urls.join(' ')) : ''}">
+        <input class="m3-input sync-relay-user" placeholder="Username" data-i18n-attr="placeholder" autocomplete="off" autocapitalize="off" spellcheck="false" value="${on && r ? esc(r.username) : ''}">
+        <input class="m3-input sync-relay-pass" type="password" placeholder="Password" data-i18n-attr="placeholder" autocomplete="new-password" value="${on && r ? esc(r.credential) : ''}">
+        <div class="sync-row"><button class="btn-pill-primary" type="submit" data-i18n>Save</button><button class="btn-outline-pill" type="button" data-act="relay-cancel" data-i18n>Cancel</button></div>
+      </form>`;
+    } else if (on && r) {
+      body = `<span class="sync-note sync-relay-urls" data-no-i18n>${esc(r.urls.join(', '))}</span>
+        <div class="sync-row"><button class="btn-outline-pill" data-act="relay-test"${relayTesting ? ' disabled' : ''} data-i18n>Test</button><button class="btn-outline-pill" data-act="relay-edit" data-i18n>Change</button><button class="btn-outline-pill" data-act="relay-remove" data-i18n>Remove</button></div>`;
+    } else {
+      body = '<div class="sync-row"><button class="btn-outline-pill" data-act="relay-edit" data-i18n>Add a relay server</button></div>';
+    }
+    return `<div class="m3-group"><div class="setting-item sync-block sync-relay">
+      <span class="setting-name" data-i18n>Relay server</span>
+      <span class="sync-note" data-i18n>For networks that block direct connections, like mobile data or office Wi-Fi: your devices connect through a TURN server you run or rent. It only passes on the encrypted traffic, and your linked devices use it too.</span>
+      ${body}${note}</div></div>`;
+  }
+
   function render() {
     renderInvite();
     if (!section) return;
@@ -687,15 +783,22 @@
       ${sw('look', 'Theme', 'Same colors, font and lyrics style on every device')}
       ${sw('continue', 'Continue listening', 'Pick up where another device left off')}
     </div>`);
+    parts.push(relayBlock());
     if (group) parts.push(`<div class="m3-group"><div class="setting-item sync-block"><div class="sync-row"><button class="btn-outline-pill" data-act="leave" data-i18n>Stop syncing this device</button></div></div></div>`);
     paint(section, parts.join(''));
   }
 
-  // re-renders keep a half-typed code
+  // re-renders (a device connecting, the countdown) keep a half-typed code or relay, and the field being typed in
+  const FIELDS = ['sync-code-input', 'sync-relay-server', 'sync-relay-user', 'sync-relay-pass'];
   function paint(/** @type {HTMLElement} */ el, /** @type {string} */ html) {
-    const typing = document.activeElement && document.activeElement.classList.contains('sync-code-input') && el.contains(document.activeElement) ? /** @type {HTMLInputElement} */ (document.activeElement).value : null;
+    /** @type {Record<string, string>} */
+    const typed = {};
+    for (const c of FIELDS) { const i = /** @type {HTMLInputElement | null} */ (el.querySelector(`.${c}`)); if (i) typed[c] = i.value; }
+    const a = document.activeElement;
+    const focused = a && el.contains(a) ? FIELDS.find((c) => a.classList.contains(c)) : undefined;
     el.innerHTML = html;
-    if (typing !== null) { const i = /** @type {HTMLInputElement | null} */ (el.querySelector('.sync-code-input')); if (i) { i.value = typing; i.focus(); } }
+    for (const [c, v] of Object.entries(typed)) { const i = /** @type {HTMLInputElement | null} */ (el.querySelector(`.${c}`)); if (i) i.value = v; }
+    if (focused) { const i = /** @type {HTMLInputElement | null} */ (el.querySelector(`.${focused}`)); if (i) i.focus(); }
   }
 
   // ---------- home screen: "Sync your devices?" ----------
@@ -733,7 +836,21 @@
 
   function onSubmit(/** @type {SubmitEvent} */ e) {
     e.preventDefault();
-    const i = /** @type {HTMLInputElement | null} */ (/** @type {HTMLElement} */ (e.target).querySelector('.sync-code-input'));
+    const form = /** @type {HTMLElement} */ (e.target);
+    if (form.classList.contains('sync-relay-form')) {
+      const val = (/** @type {string} */ c) => { const i = /** @type {HTMLInputElement | null} */ (form.querySelector(`.${c}`)); return i ? i.value : ''; };
+      const res = Core.parseRelay(val('sync-relay-server'), val('sync-relay-user'), val('sync-relay-pass'), Date.now());
+      if (res.error !== undefined) { relayNote = { text: res.error, error: true }; render(); return; }
+      saveRelay(res.relay);
+      relayEditing = false;
+      relayNote = null;
+      // the form is gone now: the next render starts from what was saved
+      form.querySelectorAll('input').forEach((i) => { i.value = ''; });
+      render();
+      runRelayTest();
+      return;
+    }
+    const i = /** @type {HTMLInputElement | null} */ (form.querySelector('.sync-code-input'));
     if (i) joinWithCode(i.value);
   }
   function onClick(/** @type {MouseEvent} */ e) {
@@ -750,6 +867,16 @@
     else if (act === 'stop-link') { wantCode = false; stopLinking(); }
     else if (act === 'unlink') { const id = b.dataset.id || ''; const m = members[id]; if (m && confirm(I18n.Tf('Unlink {0}? Its music stays on it, it just stops syncing.', m.name))) unlink(id); }
     else if (act === 'leave') { if (confirm(I18n.T('Stop syncing this device? Everything stays on it.'))) leave(); }
+    else if (act === 'relay-edit') {
+      relayEditing = true; relayNote = null; render();
+      const f = /** @type {HTMLElement | null} */ (document.querySelector('.sync-section .sync-relay-server'));
+      if (f) f.focus();
+    }
+    else if (act === 'relay-cancel') { relayEditing = false; relayNote = null; render(); }
+    else if (act === 'relay-test') runRelayTest();
+    else if (act === 'relay-remove') {
+      if (confirm(I18n.T('Remove the relay server? Your linked devices stop using it too.'))) { saveRelay({ urls: [], username: '', credential: '', t: Date.now() }); relayNote = null; render(); }
+    }
     else if (act === 'invite-setup') { inviteStep = 'theme'; renderInvite(); }
     else if (act === 'invite-dismiss') { write(K.invite, 'dismissed'); renderInvite(); }
     else if (act === 'theme-yes' || act === 'theme-no') { write(K.cats, { ...read(K.cats, {}), look: act === 'theme-yes' }); inviteStep = 'pair'; render(); }
@@ -808,6 +935,8 @@
     // other devices' Encore data, for encore.js
     listenDbs: () => (catsOn().history ? Object.entries(listens).filter(([id]) => id !== device.id && members[id] && !members[id].del).map(([, e]) => e.db).filter(Boolean) : []),
     status: () => ({ device, group: !!group, members, connected: [...conns].filter(([, s]) => s.ok).map(([id]) => id) }),
+    // the ICE servers new connections get (the relay from Settings → Sync among them), for the smoke test
+    iceServers: () => /** @type {{ config?: { iceServers?: RTCIceServer[] } }} */ (serverOpts()).config?.iceServers || [],
     link: startLinking,
     join: joinWithCode,
     handleLink,

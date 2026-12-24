@@ -180,7 +180,85 @@
     return out;
   }
 
-  const api = { hash, fingerprint, sha256, stampList, mergeList, stampMap, mergeMap, mergeById, pruneMeta, isGone };
+  // ---------- relay server (TURN) ----------
+  // Two devices on networks that block direct connections (mobile data, guest or office Wi-Fi) can still reach
+  // each other through a relay: a TURN server the user sets in Settings → Sync. It only passes on the encrypted
+  // WebRTC traffic; it never sees the data. The setting travels to linked devices with the rest of the state, the
+  // newer one winning, so it only has to be typed on one device. { urls: [] } is a removed relay (it spreads too).
+  /** @typedef {{ urls: string[], username: string, credential: string, t: number }} Relay */
+  const RELAY_MAX_URLS = 4;
+  const RELAY_MAX_LEN = 256;
+  const HOST = '(?:\\[[0-9a-f:.]+\\]|[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*)';
+  const TURN_URL = new RegExp(`^turns?:${HOST}(?::(\\d{1,5}))?(?:\\?transport=(?:udp|tcp))?$`, 'i');
+  // a username or password: plain text on one line
+  const plain = (/** @type {unknown} */ s) => typeof s === 'string' && s.length > 0 && s.length <= RELAY_MAX_LEN && !/[\u0000-\u001f\u007f]/.test(s);
+
+  // one relay address as typed: turn:host:port, turns:host, or just host[:port] (taken as turn:)
+  /** @param {unknown} raw @returns {string | null} */
+  function relayUrl(raw) {
+    let s = String(raw == null ? '' : raw).trim();
+    if (!s) return null;
+    if (!/^[a-z]+:/i.test(s) || /^[^:/]+:\d+$/.test(s)) s = `turn:${s}`;
+    s = s.replace(/^turn(s?):\/\//i, 'turn$1:'); // turn://host is a common slip
+    const m = TURN_URL.exec(s);
+    if (!m) return null;
+    if (m[1] && (+m[1] < 1 || +m[1] > 65535)) return null;
+    return s.replace(/^turns?/i, (x) => x.toLowerCase());
+  }
+
+  // what's stored, or what a linked device sent: a relay as Uriel saves it, or null when it isn't one
+  /** @param {unknown} r @returns {Relay | null} */
+  function cleanRelay(r) {
+    if (!r || typeof r !== 'object') return null;
+    const o = /** @type {Record<string, unknown>} */ (r);
+    if (typeof o.t !== 'number' || !isFinite(o.t) || o.t < 0 || !Array.isArray(o.urls)) return null;
+    if (!o.urls.length) return { urls: [], username: '', credential: '', t: o.t }; // removed
+    if (o.urls.length > RELAY_MAX_URLS || !o.urls.every((u) => typeof u === 'string' && relayUrl(u) === u)) return null;
+    if (!plain(o.username) || !plain(o.credential)) return null;
+    return { urls: [...new Set(/** @type {string[]} */ (o.urls))], username: /** @type {string} */ (o.username), credential: /** @type {string} */ (o.credential), t: o.t };
+  }
+
+  // the form in Settings → Sync: addresses separated by spaces, commas or lines, a username and a password
+  /** @param {unknown} servers @param {unknown} username @param {unknown} password @param {number} now
+   *  @returns {{ relay: Relay, error?: undefined } | { error: string, relay?: undefined }} */
+  function parseRelay(servers, username, password, now) {
+    const parts = String(servers == null ? '' : servers).split(/[\s,;]+/).filter(Boolean);
+    if (!parts.length) return { error: 'Enter the address of your relay server, like turn:relay.example.com:3478.' };
+    /** @type {string[]} */
+    const urls = [];
+    for (const p of parts) {
+      const u = relayUrl(p);
+      // what was typed stays out of the message: it's shown translated, and only Uriel's own words may be (i18n.js)
+      if (!u) return { error: "That isn't a relay address. A relay address looks like turn:relay.example.com:3478." };
+      if (!urls.includes(u)) urls.push(u);
+    }
+    if (urls.length > RELAY_MAX_URLS) return { error: 'A relay server can have up to 4 addresses.' };
+    const user = String(username == null ? '' : username).trim();
+    const pass = String(password == null ? '' : password);
+    if (!plain(user) || !plain(pass)) return { error: 'A relay server needs its username and password.' };
+    return { relay: { urls, username: user, credential: pass, t: now } };
+  }
+
+  // the newer relay wins; at the same moment the content decides, so every device ends up with the same one
+  /** @param {unknown} local @param {unknown} remote @returns {{ value: Relay | null, changed: boolean }} */
+  function mergeRelay(local, remote) {
+    const mine = cleanRelay(local);
+    const theirs = cleanRelay(remote);
+    if (!theirs) return { value: mine, changed: false };
+    if (!mine || theirs.t > mine.t || (theirs.t === mine.t && fingerprint(theirs) > fingerprint(mine))) {
+      return { value: theirs, changed: !mine || fingerprint(theirs) !== fingerprint(mine) };
+    }
+    return { value: mine, changed: false };
+  }
+
+  // the ICE servers WebRTC gets: the STUN servers that find a direct route, then the relay for when there's none
+  /** @param {unknown} relay @param {RTCIceServer[]} stun @returns {RTCIceServer[]} */
+  function iceServers(relay, stun) {
+    const r = cleanRelay(relay);
+    return r && r.urls.length ? [...stun, { urls: r.urls, username: r.username, credential: r.credential }] : [...stun];
+  }
+
+  const api = { hash, fingerprint, sha256, stampList, mergeList, stampMap, mergeMap, mergeById, pruneMeta, isGone, relayUrl, cleanRelay, parseRelay, mergeRelay, iceServers };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.UrielSyncCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
