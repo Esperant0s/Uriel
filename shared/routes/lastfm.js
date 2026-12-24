@@ -10,7 +10,7 @@ const path = require('path');
 
 /** @param {import('../server').LastfmDeps} deps */
 module.exports = function createLastfm(deps) {
-  const { DATA_DIR, canStoreSpotifyAuth, lastfmGet, safeJsonParse, spotifySafeStorage } = deps;
+  const { DATA_DIR, canStoreSpotifyAuth, httpGetJson, safeJsonParse, spotifySafeStorage } = deps;
 
   // ---------- Last.fm scrobbling ----------
   // Every profile can connect its own Last.fm account (the page sends the open profile's id). The session key, and a
@@ -24,6 +24,11 @@ module.exports = function createLastfm(deps) {
   const LASTFM_API_KEY = '4b4f73bda181868353f9b438604adf52';
   const LASTFM_API_SECRET = '716cc0a784bb62835de5bd674e65eb57';
   const LASTFM_KEY_RE = /^[a-f0-9]{32}$/i;
+  // one call of Last.fm's api with Uriel's own key (song info, similar songs and artists, tags): its JSON, or null
+  function lastfmGet(/** @type {Record<string, string>} */ params) {
+    const q = new URLSearchParams({ ...params, api_key: LASTFM_API_KEY, format: 'json', autocorrect: '1' });
+    return httpGetJson(`https://ws.audioscrobbler.com/2.0/?${q}`, 6000);
+  }
   const LASTFM_PROFILE_RE = /^(?:default|[a-z0-9]{4,16})$/;
   const lastfmAuthPath = path.join(DATA_DIR, 'lastfm-auth.enc');
   /** @typedef {{ sk: string, user: string, key?: string, secret?: string }} LastfmAccount */
@@ -311,6 +316,6 @@ module.exports = function createLastfm(deps) {
       { prefix: '/api/lastfm/', handle: routeLastfm },
       { path: '/api/play-count', handle: routePlayCount },
     ],
-    LASTFM_API_KEY, lastfmText,
+    LASTFM_API_KEY, lastfmGet, lastfmText,
   };
 };

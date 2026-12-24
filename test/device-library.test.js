@@ -107,3 +107,61 @@ test('turning it off empties the found songs', async () => {
   await call('/api/device-music', { enabled: true });
   assert.equal((await library()).length, 2);
 });
+
+test('a computer looks in its Music folder with subfolders, and in the downloads folder at the top only', () => {
+  assert.deepEqual(lib.computerFolders('/home/a/Music', '/home/a/Downloads'), [
+    { dir: '/home/a/Music', deep: true, source: 'music' },
+    { dir: '/home/a/Downloads', deep: false, source: 'downloads' },
+  ]);
+  // downloads saved into the Music folder: one folder, looked at once
+  assert.deepEqual(lib.computerFolders('/home/a/Music', '/home/a/Music/'), [{ dir: '/home/a/Music', deep: true, source: 'music' }]);
+});
+
+test('the scan keeps the newest scan\'s songs and watchers, follows changes and stops', async () => {
+  const scans = [];
+  let watching = 0;
+  let onChange = null;
+  let songs = null;
+  let enabled = true;
+  const scan = lib.createDeviceScan({
+    folders: () => [{ dir: '/music', deep: true, source: 'music' }],
+    enabled: () => enabled,
+    setSongs: (list) => { songs = list; },
+    // each scan ends when the test says so
+    scan: () => new Promise((resolve) => scans.push(resolve)),
+    watch: (folders, change) => { watching++; onChange = change; return () => { watching--; }; },
+  });
+  const first = scan.rescan();
+  const second = scan.rescan();
+  scans[1]([{ id: 'new' }]);
+  await second;
+  // the older scan ends last: its songs and watchers are not used
+  scans[0]([{ id: 'old' }]);
+  await first;
+  assert.deepEqual(songs, [{ id: 'new' }]);
+  assert.equal(watching, 1);
+
+  // a change in a folder scans again, with one set of watchers after it
+  onChange();
+  assert.equal(scans.length, 3);
+  assert.equal(watching, 0, 'the old watchers close when the next scan starts');
+  scans[2]([{ id: 'changed' }]);
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(songs, [{ id: 'changed' }]);
+  assert.equal(watching, 1);
+
+  // turned off: no songs and no watchers
+  enabled = false;
+  await scan.rescan();
+  assert.deepEqual(songs, []);
+  assert.equal(watching, 0);
+  assert.equal(scans.length, 3, 'nothing is scanned');
+
+  enabled = true;
+  const again = scan.rescan();
+  scans[3]([]);
+  await again;
+  assert.equal(watching, 1);
+  scan.stop();
+  assert.equal(watching, 0);
+});
