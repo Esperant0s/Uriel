@@ -148,6 +148,7 @@ declare global {
     UrielSync?: {
       listenDbs(): unknown[];
       status(): unknown;
+      iceServers(): RTCIceServer[];
       link(...args: never[]): unknown;
       join(...args: never[]): unknown;
       handleLink(...args: never[]): unknown;
