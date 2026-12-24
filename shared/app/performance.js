@@ -35,7 +35,20 @@ window.UrielApp.performance = function ({ applyM3Cover, audioEngine, isPhoneApp,
 
   // auto battery saver: perf mode while a laptop runs on battery (the stored setting is left alone)
   let batterySaver = false;
-  function storedPerfMode() { const v = localStorage.getItem('uriel_perf_mode'); return v === '1' || v === 'true'; }
+  // low-end devices start in performance mode until it's switched off: blur, glows and moving backgrounds are what
+  // make a cheap phone or an old laptop stutter. Ported from riff-muriel (#40 there).
+  const lowEndDevice = (() => {
+    try {
+      const mem = Number(/** @type {{ deviceMemory?: number }} */ (navigator).deviceMemory) || 0;
+      const cores = Number(navigator.hardwareConcurrency) || 0;
+      return (mem > 0 && mem <= 3) || (isPhoneApp && cores > 0 && cores <= 4);
+    } catch (e) { return false; }
+  })();
+  function storedPerfMode() {
+    const v = localStorage.getItem('uriel_perf_mode');
+    if (v === null) return lowEndDevice;
+    return v === '1' || v === 'true';
+  }
   function applyPerfMode(/** @type {boolean} */ on) {
     on = !!on || batterySaver;
     document.body.classList.toggle('perf', on);
@@ -104,7 +117,7 @@ window.UrielApp.performance = function ({ applyM3Cover, audioEngine, isPhoneApp,
   updateTvkVisualizerOpacity(parseInt(localStorage.getItem('uriel_tvk_visualizer_opacity') || '85', 10));
 
   const btnPerfMode = document.getElementById('btn-perf-mode');
-  const initialPerfMode = localStorage.getItem('uriel_perf_mode') === '1' || localStorage.getItem('uriel_perf_mode') === 'true';
+  const initialPerfMode = storedPerfMode();
   applyPerfMode(initialPerfMode);
   // the battery saver had no switch: on battery it forced performance mode with no way back
   const btnBatterySaver = document.getElementById('btn-battery-saver');

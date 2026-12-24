@@ -103,6 +103,14 @@ public class UrielAudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
                 break
             }
         }
+        // headphones unplugged or a Bluetooth speaker gone: the page pauses instead of playing out of the phone's
+        // speaker. Ported from riff-muriel (#32 there).
+        NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] note in
+            guard let self = self,
+                  let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+                  AVAudioSession.RouteChangeReason(rawValue: raw) == .oldDeviceUnavailable else { return }
+            self.notifyListeners("route", data: ["reason": "deviceGone"])
+        }
     }
 
     // once the song plays again iOS keeps the app running by itself; this only bridges the moment until then
