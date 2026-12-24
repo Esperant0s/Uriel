@@ -115,4 +115,7 @@ async function lookup(id, { probe = true } = {}) {
   return null;
 }
 
-module.exports = { lookup, videoId, pickFormats, botBlocked, VOS_UA, playerBody, playerHeaders };
+// fetched once in the background when the server starts, so the first song doesn't wait for it (riff-muriel)
+function prewarm() { visitorId(false).catch(() => {}); }
+
+module.exports = { lookup, videoId, pickFormats, botBlocked, prewarm, VOS_UA, playerBody, playerHeaders };
