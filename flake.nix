@@ -1,5 +1,5 @@
 {
-  description = "Uriel - a desktop audio player (Electron)";
+  description = "Uriel - a lightweight music player (Electron)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -11,7 +11,8 @@
       mkUriel = pkgs:
         pkgs.buildNpmPackage rec {
           pname = "uriel";
-          version = "42.0.0";
+          # the same version as package.json, so it never needs changing here
+          version = (builtins.fromJSON (builtins.readFile ./package.json)).version;
           src = self;
 
           npmDepsHash = "sha256-fptxs7GYEi3F9BTI6amByNVcX28QElIE6e0baFr4WzI=";
@@ -57,7 +58,7 @@
             '';
 
           meta = with pkgs.lib; {
-            description = "Uriel - audio player made for humans";
+            description = "Uriel - a lightweight music player";
             homepage = "https://github.com/Esperant0s/Uriel";
             license = licenses.mit;
             mainProgram = "uriel";

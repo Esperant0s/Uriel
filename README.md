@@ -1,6 +1,6 @@
 # Uriel
 
-A lightweight desktop music player for Windows, Linux and macOS. Stream from YouTube, YouTube Music and SoundCloud, download for offline listening, and keep a local library — no account, no subscription.
+A lightweight music player for Windows, Linux, macOS, Android and iPhone. Stream from YouTube, YouTube Music and SoundCloud, download for offline listening, and keep a local library — no account, no subscription.
 
 Uriel is a fork of [Muriel](https://github.com/cloverscripts/riff-muriel) by cloverscripts, which is based on
 [Riff](https://github.com/rootscripts/riff) by rootscripts (MIT). It adds in-app updates, finds the music already on
@@ -27,11 +27,21 @@ Once installed, Uriel checks for updates when it opens and can download and inst
 ## Features
 
 - **Streaming & downloads** — YouTube, YouTube Music and SoundCloud via yt-dlp and ffmpeg (installed automatically on first run)
+- **Phone apps** — Android and iPhone: songs you play stay on the phone for offline listening, the music already on the phone shows in My files, and play, pause and skip work from the lock screen. Lyrics show on the iPhone lock screen and in the Dynamic Island; Android has controls in the notification
 - **Local library** — reads tags and album art, folders and playlists, original files stay untouched
-- **Lyrics** — online synced lyrics, LRC files, manual timing, fullscreen karaoke
-- **Audio** — EQ, presets, real-time speed, reverb, and a small editor for trimming and exporting clips
-- **Compact layout** — slim navigation rail, slide-over drawer for now playing, lyrics and the queue
+- **Lyrics** — online synced lyrics, translations, LRC files, an editor to write and time your own, fullscreen karaoke and a TV karaoke mode
+- **Themes** — ready-made themes (Plain, Light, From the cover, System and a dozen more) and a theme maker for your own: seven colours, corners, font, see-through panels, glass and background, with a live preview
+- **Song colours** — the cover background takes each song's colours and blends them with your theme, so it stays in the theme's colours; the accent can follow the song too
+- **Home & discovery** — My Wave and For you picks from what you play, and smart shuffle, which mixes songs of the same genres into the queue
+- **Uriel Encore** — your top songs, artists, minutes and streaks for the week, month, year or all time, kept on your device
+- **Imports** — Spotify and Apple Music (a link or the export files), YouTube Music liked songs and playlists, and playlist links
+- **Profiles & backups** — separate profiles, each with its own playlists, favourites, history and settings; back up and restore a profile or export playlists as JSON
+- **Last.fm** — scrobbles what each profile plays
+- **Languages** — the interface in other languages, translated the first time each word is needed
+- **Audio** — EQ, presets, real-time speed, reverb, crossfade, sleep timer, and a small editor for trimming and exporting clips
+- **Compact layout** — slim navigation rail, slide-over drawer for now playing, lyrics and the queue, a mini player, and a command palette (Ctrl+K)
 - **Custom background** — image, GIF or video, with optional glass blur on the interface; pauses while Uriel is hidden
+- **Desktop extras** — plugins and Discord status
 - **Performance settings** — lightweight thumbnails, blur on/off, visualizer frame-rate cap, memory trimming in the background, hardware acceleration toggle
 
 ## Getting started
