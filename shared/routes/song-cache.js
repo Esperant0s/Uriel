@@ -41,7 +41,6 @@ module.exports = function createSongCache(deps) {
   // priority: 'play' when the listener is waiting for this song (phones play from the cache), otherwise
   // 'background' (caching a song that already plays, or the next one); a background download that failed
   // isn't tried again until its backoff has passed
-
   /** @returns {Promise<void>} */
   async function downloadTrackToDisk(/** @type {string} */ trackUrl, /** @type {string} */ trackId, /** @type {string} */ platform, /** @type {DownloadMeta} */ meta = {}, priority = 'background', clients = YT_PLAYER_CLIENTS) {
     const cleanId = cleanTrackId(trackId);
