@@ -39,10 +39,19 @@ jobs:
       - name: Build portable exe
         shell: bash
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          # Code signing with Azure Artifact Signing (docs/code-signing.md); unsigned while these are empty. Only
+          # main's builds are signed: they're the ones that go out.
+          AZURE_TENANT_ID: ${{ github.ref == 'refs/heads/main' && secrets.AZURE_TENANT_ID || '' }}
+          AZURE_CLIENT_ID: ${{ github.ref == 'refs/heads/main' && secrets.AZURE_CLIENT_ID || '' }}
+          AZURE_CLIENT_SECRET: ${{ github.ref == 'refs/heads/main' && secrets.AZURE_CLIENT_SECRET || '' }}
+          AZURE_SIGNING_ENDPOINT: ${{ github.ref == 'refs/heads/main' && vars.AZURE_SIGNING_ENDPOINT || '' }}
+          AZURE_SIGNING_ACCOUNT: ${{ github.ref == 'refs/heads/main' && vars.AZURE_SIGNING_ACCOUNT || '' }}
+          AZURE_SIGNING_PROFILE: ${{ github.ref == 'refs/heads/main' && vars.AZURE_SIGNING_PROFILE || '' }}
+          AZURE_SIGNING_PUBLISHER: ${{ github.ref == 'refs/heads/main' && vars.AZURE_SIGNING_PUBLISHER || '' }}
         run: |
           node tools/build-info.mjs shared/build-info.js windows
-          npx electron-builder --win portable --x64 --publish never -c.artifactName='Uriel.${ext}'
+          source .github/signing-env.sh win "$RUNNER_TEMP/electron-builder.json"
+          npx electron-builder --config "$RUNNER_TEMP/electron-builder.json" --win portable --x64 --publish never -c.artifactName='Uriel.${ext}'
           ls -la dist
           cp dist/Uriel.exe Uriel.exe
 
@@ -73,4 +82,4 @@ jobs:
             --prerelease \
             --target "$GITHUB_SHA" \
             --title "Uriel for Windows (latest build)" \
-            --notes "Uriel $ver. Portable build of ${GITHUB_SHA::7} (run ${{ github.run_number }}). No install needed: download Uriel.exe and run it. Windows SmartScreen may warn because the exe is unsigned: More info -> Run anyway.<!-- uriel-downloads-before: $before --><!-- uriel-version: $ver --><!-- muriel-version: $ver -->"
+            --notes "Uriel $ver. Portable build of ${GITHUB_SHA::7} (run ${{ github.run_number }}). No install needed: download Uriel.exe and run it. Windows SmartScreen may warn about a new or unsigned exe: More info -> Run anyway.<!-- uriel-downloads-before: $before --><!-- uriel-version: $ver --><!-- muriel-version: $ver -->"
