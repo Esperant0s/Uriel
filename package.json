@@ -68,7 +68,7 @@
       "!tools/**",
       "!docs/**",
       "!capacitor.config.json",
-      "!.claude/**",
+      "!.*/**",
       "!shared/globals.d.ts",
       "!*.md",
       "!strip_comments.js",

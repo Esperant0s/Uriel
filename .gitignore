@@ -19,3 +19,7 @@ dist-ipa/
 
 # copied in by the pages workflow
 site/play/share-link.js
+
+# local editor and tool settings
+.*/
+!.github/
